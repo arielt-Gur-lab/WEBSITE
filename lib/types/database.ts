@@ -1,0 +1,419 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      themes: {
+        Row: {
+          id: string
+          slug: string
+          name: string
+          description: string
+          icon: string | null
+          order: number
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          slug: string
+          name: string
+          description: string
+          icon?: string | null
+          order?: number
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          slug?: string
+          name?: string
+          description?: string
+          icon?: string | null
+          order?: number
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      projects: {
+        Row: {
+          id: string
+          slug: string
+          title: string
+          description: string
+          theme_id: string | null
+          status: 'active' | 'completed' | 'paused'
+          start_date: string | null
+          end_date: string | null
+          funding: string | null
+          image_url: string | null
+          image_display_width: number | null
+          image_display_height: number | null
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          slug: string
+          title: string
+          description: string
+          theme_id?: string | null
+          status?: 'active' | 'completed' | 'paused'
+          start_date?: string | null
+          end_date?: string | null
+          funding?: string | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          slug?: string
+          title?: string
+          description?: string
+          theme_id?: string | null
+          status?: 'active' | 'completed' | 'paused'
+          start_date?: string | null
+          end_date?: string | null
+          funding?: string | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      people: {
+        Row: {
+          id: string
+          slug: string
+          first_name: string
+          last_name: string
+          email: string | null
+          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          orcid: string | null
+          bio: string | null
+          image_url: string | null
+          image_display_width: number | null
+          image_display_height: number | null
+          joined_year: number
+          left_year: number | null
+          is_alumni: boolean
+          display_order: number
+          phone: string | null
+          professional_title: string | null
+          linkedin_url: string | null
+          researchgate_url: string | null
+          googlescholar_url: string | null
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          slug: string
+          first_name: string
+          last_name: string
+          email?: string | null
+          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          orcid?: string | null
+          bio?: string | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          joined_year: number
+          left_year?: number | null
+          is_alumni?: boolean
+          display_order?: number
+          phone?: string | null
+          professional_title?: string | null
+          linkedin_url?: string | null
+          researchgate_url?: string | null
+          googlescholar_url?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          slug?: string
+          first_name?: string
+          last_name?: string
+          email?: string | null
+          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          orcid?: string | null
+          bio?: string | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          joined_year?: number
+          left_year?: number | null
+          is_alumni?: boolean
+          display_order?: number
+          phone?: string | null
+          professional_title?: string | null
+          linkedin_url?: string | null
+          researchgate_url?: string | null
+          googlescholar_url?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      publications: {
+        Row: {
+          id: string
+          doi: string | null
+          title: string
+          authors: string[]
+          journal: string
+          year: number
+          volume: string | null
+          pages: string | null
+          abstract: string | null
+          citation_string: string
+          pdf_url: string | null
+          external_url: string | null
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          doi?: string | null
+          title: string
+          authors: string[]
+          journal: string
+          year: number
+          volume?: string | null
+          pages?: string | null
+          abstract?: string | null
+          citation_string: string
+          pdf_url?: string | null
+          external_url?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          doi?: string | null
+          title?: string
+          authors?: string[]
+          journal?: string
+          year?: number
+          volume?: string | null
+          pages?: string | null
+          abstract?: string | null
+          citation_string?: string
+          pdf_url?: string | null
+          external_url?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      capabilities: {
+        Row: {
+          id: string
+          slug: string
+          name: string
+          description: string
+          category: string
+          equipment: string[] | null
+          image_url: string | null
+          image_display_width: number | null
+          image_display_height: number | null
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          slug: string
+          name: string
+          description: string
+          category: string
+          equipment?: string[] | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          slug?: string
+          name?: string
+          description?: string
+          category?: string
+          equipment?: string[] | null
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      pathogens: {
+        Row: {
+          id: string
+          scientific_name: string
+          common_name: string | null
+          taxonomy: Json | null
+          description: string | null
+        }
+        Insert: {
+          id?: string
+          scientific_name: string
+          common_name?: string | null
+          taxonomy?: Json | null
+          description?: string | null
+        }
+        Update: {
+          id?: string
+          scientific_name?: string
+          common_name?: string | null
+          taxonomy?: Json | null
+          description?: string | null
+        }
+      }
+      host_plants: {
+        Row: {
+          id: string
+          scientific_name: string
+          common_name: string
+          crop_type: string | null
+          description: string | null
+        }
+        Insert: {
+          id?: string
+          scientific_name: string
+          common_name: string
+          crop_type?: string | null
+          description?: string | null
+        }
+        Update: {
+          id?: string
+          scientific_name?: string
+          common_name?: string
+          crop_type?: string | null
+          description?: string | null
+        }
+      }
+      news_items: {
+        Row: {
+          id: string
+          slug: string
+          title: string
+          summary: string
+          content: string
+          published_date: string
+          image_url: string | null
+          image_display_width: number | null
+          image_display_height: number | null
+          linked_project_id: string | null
+          linked_publication_id: string | null
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          slug: string
+          title: string
+          summary: string
+          content: string
+          published_date: string
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          linked_project_id?: string | null
+          linked_publication_id?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          slug?: string
+          title?: string
+          summary?: string
+          content?: string
+          published_date?: string
+          image_url?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          linked_project_id?: string | null
+          linked_publication_id?: string | null
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+      }
+      admin_allowlist: {
+        Row: {
+          id: string
+          email: string
+          added_at: string
+          added_by: string | null
+        }
+        Insert: {
+          id?: string
+          email: string
+          added_at?: string
+          added_by?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          added_at?: string
+          added_by?: string | null
+        }
+      }
+      doi_cache: {
+        Row: {
+          doi: string
+          metadata: Json
+          fetched_at: string
+        }
+        Insert: {
+          doi: string
+          metadata: Json
+          fetched_at?: string
+        }
+        Update: {
+          doi?: string
+          metadata?: Json
+          fetched_at?: string
+        }
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+      project_status: 'active' | 'completed' | 'paused'
+    }
+  }
+}

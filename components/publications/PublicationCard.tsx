@@ -1,0 +1,81 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ExternalLink } from "lucide-react"
+
+interface Publication {
+  id: string
+  doi: string | null
+  title: string
+  authors: string[]
+  journal: string
+  year: number
+  volume: string | null
+  pages: string | null
+  abstract: string | null
+  citation_string: string
+  pdf_url: string | null
+  external_url: string | null
+}
+
+interface PublicationCardProps {
+  publication: Publication
+}
+
+export default function PublicationCard({ publication }: PublicationCardProps) {
+  const { doi, title, authors, journal, year, volume, pages, abstract, pdf_url, external_url } = publication
+  
+  const shortAbstract = abstract && abstract.length > 250 
+    ? abstract.slice(0, 250) + '...' 
+    : abstract
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg font-normal leading-relaxed">
+          {authors.join(', ')} ({year}). {title}.{' '}
+          <em className="font-medium">{journal}</em>
+          {volume && `, ${volume}`}
+          {pages && `, ${pages}`}.
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {shortAbstract && (
+          <p className="text-sm text-muted-foreground mb-4">
+            {shortAbstract}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3 text-sm">
+          {doi && (
+            <a
+              href={`https://doi.org/${doi}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline flex items-center gap-1"
+            >
+              DOI: {doi} <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {pdf_url && (
+            <a
+              href={pdf_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline flex items-center gap-1"
+            >
+              PDF <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {external_url && (
+            <a
+              href={external_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline flex items-center gap-1"
+            >
+              Publisher <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

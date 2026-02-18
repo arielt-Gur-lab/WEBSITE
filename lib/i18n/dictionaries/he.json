@@ -1,0 +1,62 @@
+{
+  "site": {
+    "title": "מעבדה לפתולוגיה של צמחים",
+    "subtitle": "מכון שמיר למחקר",
+    "description": "מחקר בפתולוגיה של צמחים, אבחון מולקולרי, בקרה ביולוגית ואפידמיולוגיה של מחלות"
+  },
+  "nav": {
+    "home": "בית",
+    "research": "מחקר",
+    "projects": "פרויקטים",
+    "people": "אנשים",
+    "publications": "פרסומים",
+    "capabilities": "יכולות",
+    "join": "הצטרפו אלינו",
+    "news": "חדשות",
+    "contact": "צור קשר"
+  },
+  "footer": {
+    "quickLinks": "קישורים מהירים",
+    "contact": "צור קשר",
+    "rights": "כל הזכויות שמורות"
+  },
+  "common": {
+    "readMore": "קרא עוד",
+    "viewAll": "הצג הכל",
+    "loading": "טוען...",
+    "error": "שגיאה",
+    "save": "שמור",
+    "cancel": "ביטול",
+    "edit": "ערוך",
+    "delete": "מחק",
+    "search": "חיפוש",
+    "filter": "סינון",
+    "clear": "נקה סינונים"
+  },
+  "publications": {
+    "title": "פרסומים",
+    "description": "פרסומי מחקר עם ביקורת עמיתים מהמעבדה שלנו",
+    "searchPlaceholder": "חפש לפי כותרת, מחברים או כתב עת...",
+    "filterByYear": "סנן לפי שנה",
+    "allYears": "כל השנים",
+    "showing": "מציג",
+    "of": "מתוך",
+    "noResults": "לא נמצאו פרסומים התואמים את הסינונים",
+    "tryAdjusting": "נסה להתאים את החיפוש או הסינונים שלך"
+  },
+  "admin": {
+    "dashboard": "לוח בקרה למנהל",
+    "welcome": "ברוך שובך",
+    "signOut": "התנתק",
+    "viewPublicSite": "צפה באתר הציבורי",
+    "quickActions": "פעולות מהירות"
+  },
+  "auth": {
+    "login": "התחברות מנהל",
+    "emailPlaceholder": "admin@shamir.example.org",
+    "sendMagicLink": "שלח קישור קסם",
+    "checkEmail": "בדוק את הדוא\"ל שלך עבור קישור הקסם להתחברות!",
+    "authorizationNote": "רק מנהלים מורשים יכולים לגשת ללוח הבקרה.",
+    "allowlistNote": "הדוא\"ל שלך חייב להיות ברשימת המורשים."
+  }
+}

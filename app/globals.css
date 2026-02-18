@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Olive/Gold color palette based on #9b9443 */
+    --background: 0 0% 100%;
+    --foreground: 45 35% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 45 35% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 45 35% 20%;
+    /* Primary: Olive/Gold #9b9443 (HSL: 49° 39% 44%) */
+    --primary: 49 39% 44%;
+    --primary-foreground: 48 96% 98%;
+    /* Secondary: Lighter olive for accents */
+    --secondary: 48 30% 85%;
+    --secondary-foreground: 49 39% 30%;
+    /* Muted: Very light olive/beige */
+    --muted: 45 20% 94%;
+    --muted-foreground: 45 15% 45%;
+    /* Accent: Medium olive for highlights */
+    --accent: 48 35% 75%;
+    --accent-foreground: 49 39% 25%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 45 20% 88%;
+    --input: 45 20% 88%;
+    --ring: 49 39% 44%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark mode with olive tones */
+    --background: 45 25% 8%;
+    --foreground: 48 30% 92%;
+    --card: 45 20% 12%;
+    --card-foreground: 48 30% 92%;
+    --popover: 45 20% 12%;
+    --popover-foreground: 48 30% 92%;
+    /* Primary: Brighter olive for dark mode */
+    --primary: 49 50% 55%;
+    --primary-foreground: 45 25% 8%;
+    /* Secondary: Darker olive */
+    --secondary: 48 20% 22%;
+    --secondary-foreground: 48 30% 90%;
+    /* Muted: Dark olive-gray */
+    --muted: 45 15% 18%;
+    --muted-foreground: 45 15% 60%;
+    /* Accent: Medium olive for dark mode */
+    --accent: 48 25% 30%;
+    --accent-foreground: 48 30% 92%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 45 15% 20%;
+    --input: 45 15% 20%;
+    --ring: 49 50% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+  }
+  
+  /* Better link colors - not too green */
+  a:hover {
+    @apply text-foreground/80;
+  }
+  
+  /* Enhanced focus indicators for accessibility */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+  
+  /* Skip to content link - hidden until focused */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0.5rem;
+    z-index: 100;
+    padding: 0.75rem 1.5rem;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 600;
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: left 0.2s ease;
+  }
+  .skip-link:focus {
+    left: 0.5rem;
+    outline: 2px solid hsl(var(--foreground));
+    outline-offset: 2px;
+  }
+
+  /* Respect reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  .reduce-motion *,
+  .reduce-motion *::before,
+  .reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Font size utilities for accessibility toolbar - applied to html */
+  html.font-size-large {
+    font-size: 1.125rem;
+  }
+  html.font-size-large h1 { font-size: 2.5rem; }
+  html.font-size-large h2 { font-size: 2rem; }
+  html.font-size-large h3 { font-size: 1.5rem; }
+
+  html.font-size-xlarge {
+    font-size: 1.25rem;
+  }
+  html.font-size-xlarge h1 { font-size: 2.75rem; }
+  html.font-size-xlarge h2 { font-size: 2.25rem; }
+  html.font-size-xlarge h3 { font-size: 1.75rem; }
+
+  /* High contrast mode - applied to html for variable cascade */
+  html.high-contrast {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --muted-foreground: 0 0% 20%;
+    --primary: 49 39% 30%;
+    --primary-foreground: 0 0% 100%;
+    --border: 0 0% 20%;
+  }
+  html.high-contrast.dark {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --muted-foreground: 0 0% 80%;
+    --primary: 49 50% 70%;
+    --primary-foreground: 0 0% 0%;
+  }
+
+  /* Screen reader only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  
+  .sr-only:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: inherit;
+    margin: inherit;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+}

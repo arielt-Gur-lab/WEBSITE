@@ -1,0 +1,104 @@
+"use server"
+
+import { createClient } from "@/lib/supabase/server"
+import { revalidatePath } from "next/cache"
+
+export async function createPerson(data: {
+  first_name: string
+  last_name: string
+  slug: string
+  email: string | null
+  lab_role: string
+  orcid: string | null
+  bio: string | null
+  image_url: string | null
+  image_display_width?: number | null
+  image_display_height?: number | null
+  joined_year: number
+  phone?: string | null
+  professional_title?: string | null
+  linkedin_url?: string | null
+  researchgate_url?: string | null
+  googlescholar_url?: string | null
+}) {
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    return { error: 'Not authenticated' }
+  }
+
+  const { data: person, error } = await supabase
+    .from('people')
+    // @ts-ignore
+    .insert({
+      ...data,
+      updated_by: user.id,
+    })
+    .select()
+    .single()
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath('/admin/people')
+  revalidatePath('/people')
+  
+  return { data: person, error: null }
+}
+
+export async function updatePerson(id: string, data: any) {
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    return { error: 'Not authenticated' }
+  }
+
+  const { data: person, error } = await supabase
+    .from('people')
+    // @ts-ignore
+    .update({
+      ...data,
+      updated_by: user.id,
+    })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath('/admin/people')
+  revalidatePath('/people')
+  
+  return { data: person, error: null }
+}
+
+export async function deletePerson(id: string) {
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    return { error: 'Not authenticated' }
+  }
+
+  const { error } = await supabase
+    .from('people')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath('/admin/people')
+  revalidatePath('/people')
+  
+  return { error: null }
+}

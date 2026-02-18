@@ -1,0 +1,62 @@
+{
+  "site": {
+    "title": "Plant Pathology Lab",
+    "subtitle": "Shamir Research Institute",
+    "description": "Research in plant pathology, molecular diagnostics, biological control, and disease epidemiology"
+  },
+  "nav": {
+    "home": "Home",
+    "research": "Research",
+    "projects": "Projects",
+    "people": "People",
+    "publications": "Publications",
+    "capabilities": "Capabilities",
+    "join": "Join Us",
+    "news": "News",
+    "contact": "Contact"
+  },
+  "footer": {
+    "quickLinks": "Quick Links",
+    "contact": "Contact",
+    "rights": "All rights reserved"
+  },
+  "common": {
+    "readMore": "Read More",
+    "viewAll": "View All",
+    "loading": "Loading...",
+    "error": "Error",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "search": "Search",
+    "filter": "Filter",
+    "clear": "Clear Filters"
+  },
+  "publications": {
+    "title": "Publications",
+    "description": "Peer-reviewed research publications from our lab",
+    "searchPlaceholder": "Search by title, authors, or journal...",
+    "filterByYear": "Filter by Year",
+    "allYears": "All Years",
+    "showing": "Showing",
+    "of": "of",
+    "noResults": "No publications found matching your filters",
+    "tryAdjusting": "Try adjusting your search or filters"
+  },
+  "admin": {
+    "dashboard": "Admin Dashboard",
+    "welcome": "Welcome back",
+    "signOut": "Sign Out",
+    "viewPublicSite": "View Public Site",
+    "quickActions": "Quick Actions"
+  },
+  "auth": {
+    "login": "Admin Login",
+    "emailPlaceholder": "admin@shamir.example.org",
+    "sendMagicLink": "Send Magic Link",
+    "checkEmail": "Check your email for the magic link to log in!",
+    "authorizationNote": "Only authorized administrators can access the admin panel.",
+    "allowlistNote": "Your email must be in the allowlist."
+  }
+}

@@ -1,0 +1,252 @@
+"use client"
+
+import { useState, useEffect, useCallback, useRef } from "react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Loader2 } from "lucide-react"
+
+type ImageSourceType = "url" | "file"
+
+export interface ImageDisplaySize {
+  width: number | null
+  height: number | null
+}
+
+interface ImageSourceFieldProps {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  hint?: string
+  previewSize?: "sm" | "md" | "lg"
+  previewAspect?: "square" | "auto"
+  required?: boolean
+  /** Optional: show natural dimensions and allow setting display size */
+  showDimensions?: boolean
+  displayWidth?: number | null
+  displayHeight?: number | null
+  onDisplaySizeChange?: (width: number | null, height: number | null) => void
+}
+
+const sizeClasses = {
+  sm: "h-24 w-24",
+  md: "h-32 w-32",
+  lg: "h-40 w-auto",
+}
+
+function inferSourceType(value: string): ImageSourceType {
+  if (!value) return "url"
+  if (value.startsWith("/") && !value.startsWith("//")) return "file"
+  return "url"
+}
+
+export function ImageSourceField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder = "https://example.com/image.jpg",
+  hint,
+  previewSize = "md",
+  previewAspect = "auto",
+  required = false,
+  showDimensions = false,
+  displayWidth = null,
+  displayHeight = null,
+  onDisplaySizeChange,
+}: ImageSourceFieldProps) {
+  const [sourceType, setSourceType] = useState<ImageSourceType>(() => inferSourceType(value))
+  const [publicFiles, setPublicFiles] = useState<string[]>([])
+  const [loadingFiles, setLoadingFiles] = useState(false)
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
+  const imgRef = useRef<HTMLImageElement | null>(null)
+
+  useEffect(() => {
+    setSourceType(inferSourceType(value))
+  }, [value])
+
+  const fetchPublicFiles = useCallback(async () => {
+    setLoadingFiles(true)
+    try {
+      const res = await fetch("/api/public-files")
+      const data = await res.json()
+      setPublicFiles(Array.isArray(data) ? data : [])
+    } catch {
+      setPublicFiles([])
+    } finally {
+      setLoadingFiles(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (sourceType === "file") fetchPublicFiles()
+  }, [sourceType, fetchPublicFiles])
+
+  const onImageLoad = useCallback(() => {
+    const img = imgRef.current
+    if (img && img.naturalWidth && img.naturalHeight) {
+      setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+    } else {
+      setNaturalSize(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!value) setNaturalSize(null)
+  }, [value])
+
+  const previewClass =
+    previewAspect === "square"
+      ? `${sizeClasses[previewSize]} object-cover`
+      : previewSize === "lg"
+        ? "h-40 w-auto object-cover"
+        : previewSize === "md"
+          ? "h-32 w-auto object-cover"
+          : "h-24 w-24 object-cover"
+
+  const previewSrc = value
+
+  return (
+    <div>
+      <Label>{label}{required ? " *" : ""}</Label>
+      {hint && (
+        <p className="text-xs text-muted-foreground mb-1.5">{hint}</p>
+      )}
+
+      <div className="flex gap-2 mt-2 mb-2">
+        <Button
+          type="button"
+          variant={sourceType === "url" ? "default" : "outline"}
+          size="sm"
+          onClick={() => {
+            setSourceType("url")
+            if (value && value.startsWith("/") && !value.startsWith("//")) onChange("")
+          }}
+        >
+          Image URL
+        </Button>
+        <Button
+          type="button"
+          variant={sourceType === "file" ? "default" : "outline"}
+          size="sm"
+          onClick={() => {
+            setSourceType("file")
+            if (value && !value.startsWith("/")) onChange("")
+          }}
+        >
+          From Public Folder
+        </Button>
+      </div>
+
+      {sourceType === "file" ? (
+        <div className="flex gap-2 items-center">
+          <Select
+            value={value || undefined}
+            onValueChange={(v) => onChange(v)}
+            disabled={loadingFiles}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={loadingFiles ? "Loading…" : "Select an image file"} />
+            </SelectTrigger>
+            <SelectContent>
+              {publicFiles.map((filePath) => (
+                <SelectItem key={filePath} value={filePath}>
+                  {filePath.split("/").pop()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={fetchPublicFiles}
+            disabled={loadingFiles}
+            title="Refresh list"
+          >
+            <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
+      ) : (
+        <Input
+          id={id}
+          type="url"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          required={required}
+        />
+      )}
+
+      {previewSrc && (
+        <div className="mt-2 space-y-2">
+          {showDimensions && naturalSize && (
+            <p className="text-xs text-muted-foreground">
+              Natural dimensions: {naturalSize.width} × {naturalSize.height} px
+            </p>
+          )}
+          {showDimensions && onDisplaySizeChange && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor={`${id}-display-width`} className="text-xs">Display width (px)</Label>
+                <Input
+                  id={`${id}-display-width`}
+                  type="number"
+                  min={1}
+                  placeholder={naturalSize ? String(naturalSize.width) : "auto"}
+                  value={displayWidth ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    const n = v === "" ? null : parseInt(v, 10)
+                    onDisplaySizeChange(Number.isNaN(n) ? null : n, displayHeight ?? null)
+                  }}
+                />
+              </div>
+              <div>
+                <Label htmlFor={`${id}-display-height`} className="text-xs">Display height (px)</Label>
+                <Input
+                  id={`${id}-display-height`}
+                  type="number"
+                  min={1}
+                  placeholder={naturalSize ? String(naturalSize.height) : "auto"}
+                  value={displayHeight ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    const n = v === "" ? null : parseInt(v, 10)
+                    onDisplaySizeChange(displayWidth ?? null, Number.isNaN(n) ? null : n)
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground col-span-2">
+                Leave empty to use natural size.
+              </p>
+            </div>
+          )}
+          <img
+            ref={showDimensions ? imgRef : undefined}
+            src={previewSrc}
+            alt="Preview"
+            className={`${previewClass} rounded-md border border-border`}
+            style={
+              showDimensions && (displayWidth != null || displayHeight != null)
+                ? {
+                    width: displayWidth ?? undefined,
+                    height: displayHeight ?? undefined,
+                    objectFit: "cover",
+                  }
+                : undefined
+            }
+            onLoad={showDimensions ? onImageLoad : undefined}
+            onError={(e) => {
+              e.currentTarget.style.display = "none"
+              if (showDimensions) setNaturalSize(null)
+            }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
