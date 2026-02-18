@@ -27,6 +27,19 @@ export async function getProjects() {
   return (data || []) as any[]
 }
 
+export async function getProjectBySlug(slug: string) {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('projects')
+    .select(`
+      *,
+      theme:themes(*)
+    `)
+    .eq('slug', slug)
+    .maybeSingle()
+  return data as any
+}
+
 export async function getPeople() {
   const supabase = await createClient()
   const { data } = await supabase

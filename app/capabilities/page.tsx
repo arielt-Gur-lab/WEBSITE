@@ -32,8 +32,7 @@ export default async function CapabilitiesPage() {
                         <img 
                           src={cap.image_url} 
                           alt={cap.name}
-                          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                          style={{ transformOrigin: "center center" }}
+className="h-full w-full object-cover object-center transition-[transform] duration-500 ease-out group-hover:scale-105"
                         />
                       </div>
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
