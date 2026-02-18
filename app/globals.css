@@ -66,15 +66,19 @@
   
   html {
     scroll-behavior: smooth;
-  }
-  
-  body {
-    @apply bg-background text-foreground;
+    /* Site-wide background - on html so it always fills viewport */
     background-image: url('/BG.png');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
+    background-color: hsl(var(--background));
+  }
+  
+  body {
+    @apply text-foreground;
+    /* Transparent so html background shows through */
+    background-color: transparent;
   }
   
   /* Better link colors - not too green */
