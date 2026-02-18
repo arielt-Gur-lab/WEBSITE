@@ -25,7 +25,7 @@ export default async function CapabilitiesPage() {
             {capabilities.map((cap: any) => (
               <Card key={cap.id} className="overflow-hidden group cursor-pointer hover:shadow-xl transition-all">
                 {/* Image with Overlay Title */}
-                <div className="relative aspect-square bg-muted">
+                <div className="relative aspect-square bg-muted overflow-hidden">
                   {cap.image_url ? (
                     <>
                       <img 
