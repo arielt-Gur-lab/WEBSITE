@@ -33,7 +33,7 @@ export default function HeroSection() {
         className="absolute inset-0 w-full h-full object-cover"
         aria-hidden
       >
-        <source src="/hero_main.mp4" type="video/mp4" />
+        <source src="https://gitlab.com/rel-public/gurlab/-/raw/master/public/hero_main.mp4" type="video/mp4" />
       </video>
       {/* Dark Overlay for Text Readability */}
       <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
