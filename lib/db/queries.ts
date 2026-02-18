@@ -1,4 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
+import type { Database } from '@/lib/types/database'
+
+type NewsItemRow = Database['public']['Tables']['news_items']['Row']
+export type NewsItemWithPublishedAt = Omit<NewsItemRow, 'published_date'> & { published_at: unknown }
 
 export async function getThemes() {
   const supabase = await createClient()
@@ -68,7 +72,7 @@ export async function getNewsItems() {
   }))
 }
 
-export async function getNewsItemBySlug(slug: string) {
+export async function getNewsItemBySlug(slug: string): Promise<NewsItemWithPublishedAt | null> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('news_items')
@@ -79,9 +83,9 @@ export async function getNewsItemBySlug(slug: string) {
   const d = data as Record<string, unknown>
   return {
     ...d,
-    image_url: d.image_url ?? null,
+    image_url: (d.image_url ?? null) as string | null,
     published_at: d.published_date ?? d.published_at,
-  }
+  } as NewsItemWithPublishedAt
 }
 
 export async function getGalleryImages() {

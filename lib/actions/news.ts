@@ -2,6 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import type { Database } from "@/lib/types/database"
+
+type NewsItemInsert = Database["public"]["Tables"]["news_items"]["Insert"]
 
 export async function createNewsItem(data: {
   title: string
@@ -24,16 +27,22 @@ export async function createNewsItem(data: {
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9-]/g, '') || 'news'
   const uniqueSlug = `${slug}-${Date.now()}`
-  const row = {
-    ...rest,
+  const row: NewsItemInsert = {
+    title: rest.title,
+    summary: rest.summary ?? '',
+    content: rest.content ?? '',
+    image_url: rest.image_url,
+    image_display_width: rest.image_display_width ?? null,
+    image_display_height: rest.image_display_height ?? null,
     slug: uniqueSlug,
     published_date: published_at,
     updated_by: user.id,
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Supabase generated types infer 'never' for insert
   const { data: newsItem, error } = await supabase
     .from('news_items')
-    .insert(row)
+    .insert(row as any)
     .select()
     .single()
 
@@ -59,6 +68,7 @@ export async function updateNewsItem(id: string, data: any) {
 
   const { data: newsItem, error } = await supabase
     .from('news_items')
+    // @ts-expect-error Supabase generated types infer 'never' for update
     .update(row)
     .eq('id', id)
     .select()

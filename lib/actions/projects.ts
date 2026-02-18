@@ -12,6 +12,8 @@ export async function createProject(data: {
   start_date: string | null
   end_date: string | null
   image_url: string | null
+  image_display_width?: number | null
+  image_display_height?: number | null
 }) {
   const supabase = await createClient()
 
@@ -50,6 +52,8 @@ export async function updateProject(id: string, data: {
   start_date?: string | null
   end_date?: string | null
   image_url?: string | null
+  image_display_width?: number | null
+  image_display_height?: number | null
 }) {
   const supabase = await createClient()
 

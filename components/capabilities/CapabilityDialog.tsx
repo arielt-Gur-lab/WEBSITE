@@ -24,6 +24,8 @@ interface Capability {
   name: string
   description: string | null
   image_url: string | null
+  image_display_width?: number | null
+  image_display_height?: number | null
 }
 
 interface CapabilityDialogProps {
