@@ -299,6 +299,7 @@ interface EditJoinUsPageDialogProps {
   onOpenChange: (open: boolean) => void
   joinWhy: string
   joinOpenings: JoinOpening[]
+  joinOpeningsEnabled: boolean
   joinBeforeApply: string
 }
 
@@ -314,10 +315,12 @@ export function EditJoinUsPageDialog({
   onOpenChange,
   joinWhy,
   joinOpenings,
+  joinOpeningsEnabled,
   joinBeforeApply,
 }: EditJoinUsPageDialogProps) {
   const [why, setWhy] = useState(joinWhy)
   const [openings, setOpenings] = useState<JoinOpening[]>(joinOpenings)
+  const [openingsEnabled, setOpeningsEnabled] = useState(joinOpeningsEnabled)
   const [beforeApply, setBeforeApply] = useState(joinBeforeApply)
   const [loading, setLoading] = useState(false)
   const { toast } = useToast()
@@ -327,9 +330,10 @@ export function EditJoinUsPageDialog({
     if (open) {
       setWhy(joinWhy)
       setOpenings(joinOpenings)
+      setOpeningsEnabled(joinOpeningsEnabled)
       setBeforeApply(joinBeforeApply)
     }
-  }, [open, joinWhy, joinOpenings, joinBeforeApply])
+  }, [open, joinWhy, joinOpenings, joinOpeningsEnabled, joinBeforeApply])
 
   const addOpening = () => setOpenings([...openings, { ...DEFAULT_OPENING }])
   const removeOpening = (i: number) => setOpenings(openings.filter((_, idx) => idx !== i))
@@ -345,6 +349,7 @@ export function EditJoinUsPageDialog({
     try {
       await updateSiteSetting("join_why", why)
       await updateSiteSetting("join_openings", JSON.stringify(openings))
+      await updateSiteSetting("join_openings_enabled", openingsEnabled ? "true" : "false")
       await updateSiteSetting("join_before_apply", beforeApply)
       toast({ title: "Join Us page updated!" })
       onOpenChange(false)
@@ -383,6 +388,18 @@ export function EditJoinUsPageDialog({
             </div>
 
             <div>
+              <div className="flex items-center space-x-2 mb-2">
+                <input
+                  type="checkbox"
+                  id="join_openings_enabled"
+                  checked={openingsEnabled}
+                  onChange={(e) => setOpeningsEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded border-input"
+                />
+                <Label htmlFor="join_openings_enabled" className="cursor-pointer">
+                  Show Current Openings section on Join page
+                </Label>
+              </div>
               <div className="flex items-center justify-between mb-2">
                 <Label>Current Openings</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addOpening}>

@@ -39,6 +39,7 @@ export default async function JoinPage() {
   const joinWhy = settings?.join_why || DEFAULT_JOIN_WHY
   const joinBeforeApply = settings?.join_before_apply || DEFAULT_BEFORE_APPLY
   const contactEmail = settings?.contact_email || DEFAULT_EMAIL
+  const joinOpeningsEnabled = settings?.join_openings_enabled !== "false"
 
   let openings: { title: string; text: string; requirements: string; startDate: string }[] =
     DEFAULT_OPENINGS
@@ -60,22 +61,31 @@ export default async function JoinPage() {
 
       <ContentSection>
         <div className="max-w-5xl space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 lg:gap-8 items-start">
+          {joinOpeningsEnabled ? (
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 lg:gap-8 items-start">
+              <div>
+                <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
+                <div className="prose prose-lg dark:prose-invert max-w-none">
+                  <MarkdownContent>{joinWhy}</MarkdownContent>
+                </div>
+              </div>
+
+              <DnaColumnSeparator className="hidden lg:block" />
+              <DnaSeparator className="lg:hidden my-6" />
+
+              <div>
+                <h2 className="font-serif text-2xl font-bold mb-4">Current Openings</h2>
+                <OpeningCards openings={openings} />
+              </div>
+            </div>
+          ) : (
             <div>
               <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
               <div className="prose prose-lg dark:prose-invert max-w-none">
                 <MarkdownContent>{joinWhy}</MarkdownContent>
               </div>
             </div>
-
-            <DnaColumnSeparator className="hidden lg:block" />
-            <DnaSeparator className="lg:hidden my-6" />
-
-            <div>
-              <h2 className="font-serif text-2xl font-bold mb-4">Current Openings</h2>
-              <OpeningCards openings={openings} />
-            </div>
-          </div>
+          )}
 
           <div className="prose prose-lg dark:prose-invert max-w-none">
             <MarkdownContent>{joinBeforeApply}</MarkdownContent>
@@ -92,7 +102,7 @@ export default async function JoinPage() {
               </a>
             </p>
             <Button asChild>
-              <a href={`mailto:${contactEmail}`}>Contact Us</a>
+              <a href="/contact">Contact Us</a>
             </Button>
           </div>
         </div>

@@ -10,6 +10,7 @@ export type SiteSettingKey =
   | "join_page_content"
   | "join_why"
   | "join_openings"
+  | "join_openings_enabled"
   | "join_before_apply"
   | "announcement_enabled"
   | "announcement_text"

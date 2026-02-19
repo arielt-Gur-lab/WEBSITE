@@ -43,6 +43,7 @@ const DEFAULTS: Record<string, string> = {
   join_page_content: "",
   join_why: "",
   join_openings: "[]",
+  join_openings_enabled: "true",
   join_before_apply: "",
   announcement_enabled: "false",
   announcement_text: "",
@@ -74,6 +75,8 @@ export default function AdminDashboardClient({
   } catch {
     joinOpenings = []
   }
+
+  const joinOpeningsEnabled = siteSettings.join_openings_enabled !== "false"
 
   const announcementEnabled = siteSettings.announcement_enabled === "true"
   const announcementText = siteSettings.announcement_text ?? DEFAULTS.announcement_text
@@ -248,6 +251,7 @@ export default function AdminDashboardClient({
         onOpenChange={setJoinUsPageOpen}
         joinWhy={joinWhy}
         joinOpenings={joinOpenings}
+        joinOpeningsEnabled={joinOpeningsEnabled}
         joinBeforeApply={joinBeforeApply}
       />
 
