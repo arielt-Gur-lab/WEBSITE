@@ -1,13 +1,31 @@
 interface LeafSeparatorProps {
   className?: string;
+  /** When true, rotates the leaf-rows image 90° for use as a vertical column separator */
+  vertical?: boolean;
 }
 
-export default function LeafSeparator({ className = '' }: LeafSeparatorProps) {
-  // Section separator using the leaf rows image
+export default function LeafSeparator({ className = '', vertical = false }: LeafSeparatorProps) {
+  if (vertical) {
+    return (
+      <div
+        className={`shrink-0 w-16 lg:w-24 self-stretch min-h-[240px] ${className}`}
+        style={{
+          backgroundImage: 'url(/leaf-rows.png)',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center center',
+          backgroundSize: 'contain',
+          transform: 'rotate(90deg)',
+          opacity: 0.7,
+        }}
+        aria-hidden="true"
+      />
+    );
+  }
+
   return (
-    <div 
-      className={`w-full my-8 ${className}`} 
-      style={{ 
+    <div
+      className={`w-full my-8 ${className}`}
+      style={{
         height: '80px',
         backgroundImage: 'url(/leaf-rows.png)',
         backgroundRepeat: 'no-repeat',
