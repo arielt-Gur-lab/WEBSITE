@@ -46,7 +46,7 @@ export default async function RootLayout({
         <Header />
         {navbarLeafSeparatorEnabled && (
           <div
-            className="h-10 -mt-2 -mb-3 w-full relative z-[60] pointer-events-none"
+            className="h-10 -mt-2 -mb-3 w-full relative z-[50]"
             style={{
               backgroundImage: "url(/leaf-rows-repeat.png)",
               backgroundRepeat: "repeat-x",

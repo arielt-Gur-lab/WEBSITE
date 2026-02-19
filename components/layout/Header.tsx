@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Menu, ChevronDown } from "lucide-react"
+import { NavDropdown } from "./NavDropdown"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 
@@ -28,7 +29,7 @@ export default function Header() {
   const [aboutOpen, setAboutOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-visible" role="banner">
+    <header className="sticky top-0 z-[40] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-visible" role="banner">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
@@ -61,76 +62,22 @@ export default function Header() {
             >
               Home
             </Link>
-            {/* Research dropdown */}
-            <div className="relative group">
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                  isActiveInGroup(pathname, researchItems)
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground"
-                )}
-                aria-expanded="false"
-                aria-haspopup="true"
-                aria-label="Research submenu"
-              >
-                Research
-                <ChevronDown className="h-4 w-4" aria-hidden />
-              </button>
-              <div className="absolute left-0 top-full pt-1 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
-                <div className="rounded-md border bg-background py-1 shadow-md min-w-[180px]">
-                  {researchItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "block px-4 py-2 text-sm hover:bg-muted",
-                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
-                      )}
-                      aria-current={pathname === item.href ? "page" : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-            {/* About dropdown */}
-            <div className="relative group">
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                  isActiveInGroup(pathname, aboutItems)
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground"
-                )}
-                aria-expanded="false"
-                aria-haspopup="true"
-                aria-label="About submenu"
-              >
-                About
-                <ChevronDown className="h-4 w-4" aria-hidden />
-              </button>
-              <div className="absolute left-0 top-full pt-1 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
-                <div className="rounded-md border bg-background py-1 shadow-md min-w-[160px]">
-                  {aboutItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "block px-4 py-2 text-sm hover:bg-muted",
-                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
-                      )}
-                      aria-current={pathname === item.href ? "page" : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
+            {/* Research dropdown - portaled so it appears above separator */}
+            <NavDropdown
+              label="Research"
+              items={researchItems}
+              pathname={pathname}
+              isActive={isActiveInGroup(pathname, researchItems)}
+              ariaLabel="Research submenu"
+            />
+            {/* About dropdown - portaled so it appears above separator */}
+            <NavDropdown
+              label="About"
+              items={aboutItems}
+              pathname={pathname}
+              isActive={isActiveInGroup(pathname, aboutItems)}
+              ariaLabel="About submenu"
+            />
             <Link
               href="/publications"
               className={cn(
