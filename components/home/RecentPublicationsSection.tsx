@@ -26,8 +26,6 @@ export default function RecentPublicationsSection({ publications }: { publicatio
       if (shouldBlink) {
         sessionStorage.removeItem(RETURN_BLINK_KEY)
         setBlinkViewMore(true)
-        const t = setTimeout(() => setBlinkViewMore(false), 1500)
-        return () => clearTimeout(t)
       }
     } else {
       sessionStorage.setItem(RETURN_BLINK_KEY, "1")
@@ -52,7 +50,7 @@ export default function RecentPublicationsSection({ publications }: { publicatio
           asChild
           className={
             blinkViewMore
-              ? "animate-pulse ring-2 ring-primary ring-offset-2"
+              ? "animate-[soft-pulse_2.5s_ease-in-out_infinite]"
               : ""
           }
         >

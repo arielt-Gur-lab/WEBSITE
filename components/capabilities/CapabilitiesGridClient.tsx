@@ -17,17 +17,22 @@ export default function CapabilitiesGridClient({
   capabilities: Cap[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
+  const centerIndex = Math.floor(capabilities.length / 2)
+  const [focusedIndex, setFocusedIndex] = useState(centerIndex)
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null)
+
+  const effectiveIndex = hoverIndex !== null ? hoverIndex : focusedIndex
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
+    if (!container || capabilities.length === 0) return
 
     const cards = container.querySelectorAll("[data-cap-index]")
 
     const updateFocused = () => {
+      if (hoverIndex !== null) return
       const viewportCenter = window.innerHeight / 2
-      let closest = 0
+      let closest = centerIndex
       let closestDist = Infinity
 
       cards.forEach((card, i) => {
@@ -48,7 +53,7 @@ export default function CapabilitiesGridClient({
     updateFocused()
 
     return () => window.removeEventListener("scroll", scrollHandler)
-  }, [capabilities.length])
+  }, [capabilities.length, centerIndex, hoverIndex])
 
   if (capabilities.length === 0) {
     return (
@@ -67,8 +72,10 @@ export default function CapabilitiesGridClient({
         <Card
           key={cap.id}
           data-cap-index={i}
+          onMouseEnter={() => setHoverIndex(i)}
+          onMouseLeave={() => setHoverIndex(null)}
           className={`overflow-hidden group cursor-pointer transition-all duration-500 ease-out ${
-            focusedIndex === i
+            effectiveIndex === i
               ? "scale-105 shadow-xl ring-2 ring-primary/30 z-10"
               : "scale-[0.97] opacity-90 hover:opacity-100"
           }`}

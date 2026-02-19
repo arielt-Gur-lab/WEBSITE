@@ -9,7 +9,7 @@ export default function ScrollToTop() {
 
   useEffect(() => {
     const toggle = () => {
-      setVisible(window.scrollY > 400)
+      setVisible(window.scrollY > 200)
     }
     toggle()
     window.addEventListener("scroll", toggle, { passive: true })
@@ -25,12 +25,12 @@ export default function ScrollToTop() {
   return (
     <Button
       size="icon"
-      variant="secondary"
-      className="fixed bottom-6 right-6 z-40 h-12 w-12 rounded-full shadow-lg opacity-90 hover:opacity-100 transition-opacity"
+      variant="default"
+      className="fixed bottom-8 left-8 z-[100] h-14 w-14 rounded-full shadow-xl bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/20"
       onClick={scrollToTop}
       aria-label="Scroll to top"
     >
-      <ArrowUp className="h-5 w-5" />
+      <ArrowUp className="h-6 w-6" />
     </Button>
   )
 }

@@ -189,8 +189,8 @@ export default function Header() {
             >
               Home
             </Link>
-            {/* Research expandable */}
-            <div>
+            {/* Research expandable - smooth height transition to prevent jump */}
+            <div className="overflow-hidden">
               <button
                 type="button"
                 onClick={() => setResearchOpen(!researchOpen)}
@@ -201,10 +201,16 @@ export default function Header() {
                 aria-expanded={researchOpen}
               >
                 Research
-                <ChevronDown className={cn("h-4 w-4 transition-transform", researchOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", researchOpen && "rotate-180")} />
               </button>
-              {researchOpen && (
-                <div className="pl-4 space-y-1">
+              <div
+                className={cn(
+                  "grid transition-[grid-template-rows] duration-300 ease-out",
+                  researchOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                )}
+              >
+                <div className="overflow-hidden">
+                <div className="pl-4 pt-1 space-y-1">
                   {researchItems.map((item) => (
                     <Link
                       key={item.href}
@@ -220,10 +226,11 @@ export default function Header() {
                     </Link>
                   ))}
                 </div>
-              )}
+                </div>
+              </div>
             </div>
-            {/* About expandable */}
-            <div>
+            {/* About expandable - smooth height transition */}
+            <div className="overflow-hidden">
               <button
                 type="button"
                 onClick={() => setAboutOpen(!aboutOpen)}
@@ -234,10 +241,16 @@ export default function Header() {
                 aria-expanded={aboutOpen}
               >
                 About
-                <ChevronDown className={cn("h-4 w-4 transition-transform", aboutOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", aboutOpen && "rotate-180")} />
               </button>
-              {aboutOpen && (
-                <div className="pl-4 space-y-1">
+              <div
+                className={cn(
+                  "grid transition-[grid-template-rows] duration-300 ease-out",
+                  aboutOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                )}
+              >
+                <div className="overflow-hidden">
+                <div className="pl-4 pt-1 space-y-1">
                   {aboutItems.map((item) => (
                     <Link
                       key={item.href}
@@ -253,7 +266,8 @@ export default function Header() {
                     </Link>
                   ))}
                 </div>
-              )}
+                </div>
+              </div>
             </div>
             <Link
               href="/publications"
