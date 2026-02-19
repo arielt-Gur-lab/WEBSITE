@@ -29,13 +29,15 @@ export default function PublicationCard({ publication }: PublicationCardProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg font-normal leading-relaxed">
-          {authors.join(', ')} ({year}). {title}.{' '}
-          <em className="font-medium">{journal}</em>
+      <CardHeader className="space-y-1">
+        <CardTitle className="text-lg font-medium leading-snug">
+          {title}
+        </CardTitle>
+        <p className="text-sm text-muted-foreground font-normal">
+          {authors.join(', ')} ({year}). <em>{journal}</em>
           {volume && `, ${volume}`}
           {pages && `, ${pages}`}.
-        </CardTitle>
+        </p>
       </CardHeader>
       <CardContent>
         {shortAbstract && (
