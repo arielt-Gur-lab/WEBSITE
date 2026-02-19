@@ -28,7 +28,7 @@ export default function Header() {
   const [aboutOpen, setAboutOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" role="banner">
+    <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-visible" role="banner">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
@@ -294,6 +294,18 @@ export default function Header() {
           </div>
         </nav>
       </div>
+      {/* Leaf row separator - overlaps slightly into header and content */}
+      <div
+        className="h-10 -mt-2 -mb-3 relative z-10"
+        style={{
+          backgroundImage: "url(/leaf-rows-repeat.png)",
+          backgroundRepeat: "repeat-x",
+          backgroundPosition: "center",
+          backgroundSize: "auto 40px",
+          opacity: 0.85,
+        }}
+        aria-hidden="true"
+      />
     </header>
   )
 }
