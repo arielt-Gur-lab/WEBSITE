@@ -36,8 +36,8 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
 
   return (
     <div className="space-y-8">
-      {/* Icon Bar - horizontally scrollable on mobile for readability */}
-      <div className="flex overflow-x-auto overflow-y-hidden justify-start md:justify-center gap-6 md:gap-8 pb-2 -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory [scrollbar-width:thin]">
+      {/* Icon Bar - horizontally scrollable on mobile, extra padding to avoid cut-off */}
+      <div className="flex overflow-x-auto overflow-y-visible justify-start md:justify-center gap-6 md:gap-8 py-4 pb-2 -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory [scrollbar-width:thin]">
         {imageThemes.map((theme) => (
           <button
             key={theme.id}

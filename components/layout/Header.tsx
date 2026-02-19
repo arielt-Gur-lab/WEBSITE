@@ -21,11 +21,7 @@ function isActiveInGroup(pathname: string, items: { href: string }[]) {
   return items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)))
 }
 
-interface HeaderProps {
-  showLeafSeparator?: boolean
-}
-
-export default function Header({ showLeafSeparator = true }: HeaderProps) {
+export default function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [researchOpen, setResearchOpen] = useState(false)
@@ -82,7 +78,7 @@ export default function Header({ showLeafSeparator = true }: HeaderProps) {
                 Research
                 <ChevronDown className="h-4 w-4" aria-hidden />
               </button>
-              <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
+              <div className="absolute left-0 top-full pt-1 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
                 <div className="rounded-md border bg-background py-1 shadow-md min-w-[180px]">
                   {researchItems.map((item) => (
                     <Link
@@ -117,7 +113,7 @@ export default function Header({ showLeafSeparator = true }: HeaderProps) {
                 About
                 <ChevronDown className="h-4 w-4" aria-hidden />
               </button>
-              <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
+              <div className="absolute left-0 top-full pt-1 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
                 <div className="rounded-md border bg-background py-1 shadow-md min-w-[160px]">
                   {aboutItems.map((item) => (
                     <Link
@@ -298,19 +294,6 @@ export default function Header({ showLeafSeparator = true }: HeaderProps) {
           </div>
         </nav>
       </div>
-      {showLeafSeparator && (
-        <div
-          className="h-10 -mt-2 -mb-3 relative z-10"
-          style={{
-            backgroundImage: "url(/leaf-rows-repeat.png)",
-            backgroundRepeat: "repeat-x",
-            backgroundPosition: "center",
-            backgroundSize: "auto 40px",
-            opacity: 0.85,
-          }}
-          aria-hidden="true"
-        />
-      )}
     </header>
   )
 }
