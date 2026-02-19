@@ -3,24 +3,29 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { Menu } from "lucide-react"
+import { Menu, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 
-const navItems = [
-  { href: "/", label: "Home" },
-  { href: "/research", label: "Research" },
-  { href: "/projects", label: "Projects" },
-  { href: "/people", label: "People" },
+const researchItems = [
+  { href: "/research", label: "Research Areas" },
   { href: "/publications", label: "Publications" },
-  { href: "/capabilities", label: "Capabilities" },
-  { href: "/gallery", label: "Gallery" },
+  { href: "/projects", label: "Projects" },
+]
+const aboutItems = [
+  { href: "/people", label: "People" },
   { href: "/join", label: "Join Us" },
 ]
+
+function isActiveInGroup(pathname: string, items: { href: string }[]) {
+  return items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)))
+}
 
 export default function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [researchOpen, setResearchOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" role="banner">
@@ -46,21 +51,106 @@ export default function Header() {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
+            <Link
+              href="/"
+              className={cn(
+                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/" ? "page" : undefined}
+            >
+              Home
+            </Link>
+            {/* Research dropdown */}
+            <div className="relative group">
+              <button
+                type="button"
                 className={cn(
-                  "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                  pathname === item.href
+                  "flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                  isActiveInGroup(pathname, researchItems)
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground"
                 )}
-                aria-current={pathname === item.href ? 'page' : undefined}
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-label="Research submenu"
               >
-                {item.label}
-              </Link>
-            ))}
+                Research
+                <ChevronDown className="h-4 w-4" aria-hidden />
+              </button>
+              <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
+                <div className="rounded-md border bg-background py-1 shadow-md min-w-[180px]">
+                  {researchItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "block px-4 py-2 text-sm hover:bg-muted",
+                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
+                      )}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* About dropdown */}
+            <div className="relative group">
+              <button
+                type="button"
+                className={cn(
+                  "flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                  isActiveInGroup(pathname, aboutItems)
+                    ? "text-primary bg-primary/10"
+                    : "text-muted-foreground"
+                )}
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-label="About submenu"
+              >
+                About
+                <ChevronDown className="h-4 w-4" aria-hidden />
+              </button>
+              <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
+                <div className="rounded-md border bg-background py-1 shadow-md min-w-[160px]">
+                  {aboutItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "block px-4 py-2 text-sm hover:bg-muted",
+                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
+                      )}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <Link
+              href="/capabilities"
+              className={cn(
+                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/capabilities" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/capabilities" ? "page" : undefined}
+            >
+              Capabilities
+            </Link>
+            <Link
+              href="/gallery"
+              className={cn(
+                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/gallery" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/gallery" ? "page" : undefined}
+            >
+              Gallery
+            </Link>
           </nav>
 
           {/* Mobile Menu Button */}
@@ -80,22 +170,105 @@ export default function Header() {
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
           <nav id="mobile-menu" className="md:hidden py-4 space-y-1" aria-label="Mobile navigation">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/" ? "page" : undefined}
+            >
+              Home
+            </Link>
+            {/* Research expandable */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setResearchOpen(!researchOpen)}
                 className={cn(
-                  "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                  pathname === item.href
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground"
+                  "flex w-full items-center justify-between px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                  isActiveInGroup(pathname, researchItems) ? "text-primary bg-primary/10" : "text-muted-foreground"
                 )}
-                aria-current={pathname === item.href ? 'page' : undefined}
+                aria-expanded={researchOpen}
               >
-                {item.label}
-              </Link>
-            ))}
+                Research
+                <ChevronDown className={cn("h-4 w-4 transition-transform", researchOpen && "rotate-180")} />
+              </button>
+              {researchOpen && (
+                <div className="pl-4 space-y-1">
+                  {researchItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "block px-3 py-2 text-sm transition-colors hover:text-primary rounded-md",
+                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
+                      )}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* About expandable */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setAboutOpen(!aboutOpen)}
+                className={cn(
+                  "flex w-full items-center justify-between px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                  isActiveInGroup(pathname, aboutItems) ? "text-primary bg-primary/10" : "text-muted-foreground"
+                )}
+                aria-expanded={aboutOpen}
+              >
+                About
+                <ChevronDown className={cn("h-4 w-4 transition-transform", aboutOpen && "rotate-180")} />
+              </button>
+              {aboutOpen && (
+                <div className="pl-4 space-y-1">
+                  {aboutItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "block px-3 py-2 text-sm transition-colors hover:text-primary rounded-md",
+                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
+                      )}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Link
+              href="/capabilities"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/capabilities" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/capabilities" ? "page" : undefined}
+            >
+              Capabilities
+            </Link>
+            <Link
+              href="/gallery"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+                pathname === "/gallery" ? "text-primary bg-primary/10" : "text-muted-foreground"
+              )}
+              aria-current={pathname === "/gallery" ? "page" : undefined}
+            >
+              Gallery
+            </Link>
           </nav>
         )}
       </div>
