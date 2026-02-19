@@ -32,4 +32,5 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   revalidatePath("/")
   revalidatePath("/join")
   revalidatePath("/contact")
+  return {}
 }

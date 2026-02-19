@@ -43,7 +43,7 @@ export function EditContactEmailDialog({
     setLoading(true)
     try {
       const result = await updateSiteSetting("contact_email", value)
-      if (result.error) throw new Error(result.error)
+      if (result?.error) throw new Error(result.error)
       toast({ title: "Contact email updated!" })
       onOpenChange(false)
       router.refresh()
@@ -213,7 +213,7 @@ export function EditJoinUsPageDialog({
     setLoading(true)
     try {
       const result = await updateSiteSetting("join_page_content", value)
-      if (result.error) throw new Error(result.error)
+      if (result?.error) throw new Error(result.error)
       toast({ title: "Join Us page updated!" })
       onOpenChange(false)
       router.refresh()
