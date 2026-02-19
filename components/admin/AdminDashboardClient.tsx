@@ -91,7 +91,7 @@ export default function AdminDashboardClient({
       <div className="grid md:grid-cols-3 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Research Themes</CardTitle>
+            <CardTitle>Research Areas</CardTitle>
             <CardDescription>{counts.themes} themes</CardDescription>
           </CardHeader>
           <CardContent>

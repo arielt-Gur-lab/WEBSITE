@@ -18,10 +18,10 @@ export default async function ResearchPage() {
       <ContentSection>
         <div className="space-y-12">
           <div>
-            <h2 className="font-serif text-3xl font-bold mb-6">Research Themes</h2>
+            <h2 className="font-serif text-3xl font-bold mb-6">Research Areas</h2>
             {themes.length === 0 ? (
               <p className="text-muted-foreground text-center py-8">
-                No research themes available yet.
+                No research areas available yet.
               </p>
             ) : (
               <div className="grid md:grid-cols-2 gap-8">

@@ -8,7 +8,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 - **Admin CMS**: Edit content through Supabase without Git workflows
 - **DOI Import**: Magic import of publications from Crossref by DOI
 - **Inline Editing**: Edit buttons appear on content when logged in as admin
-- **Email Auth**: Passwordless login via magic links
+- **Email Auth**: Passwordless login via OTP (6-digit code)
 - **Accessible**: WCAG 2.1 Level AA compliant
 - **I18n Ready**: Structured for future Hebrew translation with RTL support
 
@@ -81,9 +81,14 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 4. **Enable Email Authentication in Supabase**:
    - Go to Authentication → Providers
    - Enable "Email" provider
-   - Enable "Magic Link" (OTP optional)
    - Disable password authentication if desired
-   - Configure email templates (optional)
+   - **Configure email template for OTP**: Go to Authentication → Email Templates → Magic Link
+     - Replace the template body to send a 6-digit code instead of a link:
+     ```
+     <h2>One-time login code</h2>
+     <p>Your admin login code is: {{ .Token }}</p>
+     <p>This code expires in 1 hour.</p>
+     ```
 
 5. **Add admin email to allowlist** (or edit `supabase/seed.sql` before running):
    In Supabase SQL Editor:
@@ -113,9 +118,10 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 
 2. **Admin login**:
    - Go to `/auth/login`
-   - Enter your allowlisted email
-   - Check email for magic link
-   - Click link to authenticate
+   - Enter your allowlisted email and choose session duration (1h or 24h)
+   - Click "Send code"
+   - Check email for the 6-digit code
+   - Enter the code and click "Verify"
    - Should redirect to `/admin`
 
 3. **Test DOI import** (after login):

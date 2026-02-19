@@ -31,9 +31,9 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-serif font-bold mb-2">Research Themes</h1>
+            <h1 className="text-3xl font-serif font-bold mb-2">Research Areas</h1>
             <p className="text-muted-foreground">
-              Manage research themes and focus areas
+              Manage research areas and focus areas
             </p>
           </div>
           <Button onClick={() => setCreateOpen(true)}>

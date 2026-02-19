@@ -29,7 +29,7 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
   if (imageThemes.length === 0) {
     return (
       <p className="text-muted-foreground text-center py-8">
-        No research themes with images available yet.
+        No research areas with images available yet.
       </p>
     );
   }

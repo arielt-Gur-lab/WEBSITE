@@ -2,6 +2,7 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { AdminActivityLog } from "@/components/admin/AdminActivityLog"
+import { SessionExpiryChecker } from "@/components/admin/SessionExpiryChecker"
 
 export default async function AdminLayout({
   children,
@@ -27,6 +28,7 @@ export default async function AdminLayout({
 
   return (
     <div className="min-h-screen bg-muted/30">
+      <SessionExpiryChecker />
       {/* Admin Header */}
       <div className="border-b bg-background">
         <div className="container mx-auto px-4 py-4">

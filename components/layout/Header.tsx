@@ -9,7 +9,7 @@ import { useState } from "react"
 
 const researchItems = [
   { href: "/research", label: "Research Areas" },
-  { href: "/publications", label: "Publications" },
+  { href: "/capabilities", label: "Capabilities" },
   { href: "/projects", label: "Projects" },
 ]
 const aboutItems = [
@@ -132,14 +132,14 @@ export default function Header() {
               </div>
             </div>
             <Link
-              href="/capabilities"
+              href="/publications"
               className={cn(
                 "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/capabilities" ? "text-primary bg-primary/10" : "text-muted-foreground"
+                pathname === "/publications" ? "text-primary bg-primary/10" : "text-muted-foreground"
               )}
-              aria-current={pathname === "/capabilities" ? "page" : undefined}
+              aria-current={pathname === "/publications" ? "page" : undefined}
             >
-              Capabilities
+              Publications
             </Link>
             <Link
               href="/gallery"
@@ -248,15 +248,15 @@ export default function Header() {
               )}
             </div>
             <Link
-              href="/capabilities"
+              href="/publications"
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
                 "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/capabilities" ? "text-primary bg-primary/10" : "text-muted-foreground"
+                pathname === "/publications" ? "text-primary bg-primary/10" : "text-muted-foreground"
               )}
-              aria-current={pathname === "/capabilities" ? "page" : undefined}
+              aria-current={pathname === "/publications" ? "page" : undefined}
             >
-              Capabilities
+              Publications
             </Link>
             <Link
               href="/gallery"

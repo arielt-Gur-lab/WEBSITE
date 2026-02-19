@@ -33,14 +33,35 @@ export async function updateSession(request: NextRequest) {
   // Check if accessing admin routes
   if (request.nextUrl.pathname.startsWith('/admin')) {
     if (!user) {
-      // Redirect to login if not authenticated
       const url = request.nextUrl.clone()
       url.pathname = '/auth/login'
       url.searchParams.set('redirect', request.nextUrl.pathname)
       return NextResponse.redirect(url)
     }
 
-    // Check if user is in admin allowlist
+    // Check admin session expiry (1h or 24h chosen at login)
+    const expiresAtCookie = request.cookies.get('admin_session_expires_at')?.value
+    if (expiresAtCookie) {
+      const expiresAt = parseInt(expiresAtCookie, 10)
+      if (!isNaN(expiresAt) && Math.floor(Date.now() / 1000) > expiresAt) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/auth/login'
+        url.searchParams.set('redirect', request.nextUrl.pathname)
+        url.searchParams.set('expired', '1')
+        const redirectResponse = NextResponse.redirect(url)
+        redirectResponse.cookies.delete('admin_session_expires_at')
+        // Clear Supabase auth cookies
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+        const projectRef = supabaseUrl ? new URL(supabaseUrl).hostname.split('.')[0] : ''
+        if (projectRef) {
+          redirectResponse.cookies.delete(`sb-${projectRef}-auth-token`)
+          redirectResponse.cookies.delete(`sb-${projectRef}-auth-token.0`)
+          redirectResponse.cookies.delete(`sb-${projectRef}-auth-token.1`)
+        }
+        return redirectResponse
+      }
+    }
+
     const { data: allowed } = await supabase
       .from('admin_allowlist')
       .select('email')
@@ -48,7 +69,6 @@ export async function updateSession(request: NextRequest) {
       .single()
 
     if (!allowed) {
-      // Redirect to home if not authorized
       const url = request.nextUrl.clone()
       url.pathname = '/'
       return NextResponse.redirect(url)
