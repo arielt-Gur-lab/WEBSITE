@@ -5,13 +5,13 @@ interface DnaColumnSeparatorProps {
 export default function DnaColumnSeparator({ className = "" }: DnaColumnSeparatorProps) {
   return (
     <div
-      className={`shrink-0 w-10 lg:w-14 self-stretch min-h-[200px] ${className}`}
+      className={`shrink-0 w-16 lg:w-24 self-stretch min-h-[240px] bg-muted/30 ${className}`}
       style={{
-        backgroundImage: "url(/DNA-column.png)",
+        backgroundImage: "url(/DNA-colum.png)",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "center center",
         backgroundSize: "contain",
-        opacity: 0.8,
+        opacity: 0.9,
       }}
       aria-hidden="true"
     />

@@ -95,7 +95,7 @@ export default async function ContactPage() {
                   </Button>
                   
                   <p className="text-xs text-muted-foreground">
-                    Note: This is a demo form. In production, this would connect to an email service.
+                    Note: Still need to connect to an email service.
                   </p>
                 </form>
               </CardContent>

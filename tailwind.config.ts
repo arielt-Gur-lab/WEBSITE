@@ -68,7 +68,7 @@ const config = {
           to: { height: "0" },
         },
         "marquee-right": {
-          "0%": { transform: "translateX(100%)" },
+          "0%": { transform: "translateX(0)" },
           "100%": { transform: "translateX(-50%)" },
         },
       },

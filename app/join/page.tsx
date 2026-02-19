@@ -3,6 +3,7 @@ import ContentSection from "@/components/shared/ContentSection"
 import { Button } from "@/components/ui/button"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import DnaColumnSeparator from "@/components/shared/DnaColumnSeparator"
+import DnaSeparator from "@/components/shared/DnaSeparator"
 import OpeningCards from "@/components/join/OpeningCards"
 import { getSiteSettings } from "@/lib/db/queries"
 
@@ -68,6 +69,7 @@ export default async function JoinPage() {
             </div>
 
             <DnaColumnSeparator className="hidden lg:block" />
+            <DnaSeparator className="lg:hidden my-6" />
 
             <div>
               <h2 className="font-serif text-2xl font-bold mb-4">Current Openings</h2>

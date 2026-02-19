@@ -22,9 +22,9 @@ export default function AnnouncementBanner({ text }: AnnouncementBannerProps) {
       aria-live="polite"
       style={{ ["--marquee-duration" as string]: `${duration}s` }}
     >
-      <div className="flex animate-marquee-right whitespace-nowrap">
-        <span className="inline-block pl-[100vw] pr-8">{text}</span>
-        <span className="inline-block pl-[100vw] pr-8" aria-hidden="true">
+      <div className="flex animate-marquee-right whitespace-nowrap w-max">
+        <span className="inline-block pr-12">{text}</span>
+        <span className="inline-block pr-12" aria-hidden="true">
           {text}
         </span>
       </div>
