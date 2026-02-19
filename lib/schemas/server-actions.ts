@@ -8,6 +8,14 @@ const urlOrNull = z.union([
   z.null(),
 ]).transform((v) => (v === '' || v === null ? null : v))
 
+/** Accepts full URLs, relative paths (/...), empty string, or null */
+const imageUrlOrNull = z.union([
+  z.string().url().max(2048),
+  z.string().regex(/^\//).max(2048), // relative path e.g. /public/image.jpg
+  z.literal(''),
+  z.null(),
+]).transform((v) => (v === '' || v === null ? null : v))
+
 export const updatePublicationSchema = z.object({
   doi: z.string().max(256).optional().nullable(),
   title: z.string().min(1).max(2048).optional(),
@@ -30,7 +38,7 @@ export const updatePersonSchema = z.object({
   lab_role: labRole.optional(),
   orcid: z.string().max(64).optional().nullable().or(z.literal('')),
   bio: z.string().max(10000).optional().nullable().or(z.literal('')),
-  image_url: urlOrNull.optional(),
+  image_url: imageUrlOrNull.optional(),
   image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
   image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
   joined_year: z.number().int().min(1900).max(2100).optional(),
@@ -50,7 +58,7 @@ export const updateNewsItemSchema = z.object({
   content: z.string().max(50000).optional(),
   published_at: z.string().optional(),
   published_date: z.string().optional(),
-  image_url: urlOrNull.optional(),
+  image_url: imageUrlOrNull.optional(),
   image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
   image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
   linked_project_id: z.string().uuid().optional().nullable().or(z.literal('')),
@@ -75,7 +83,7 @@ export const updateCapabilitySchema = z.object({
   description: z.string().max(5000).optional(),
   category: z.string().max(128).optional(),
   equipment: z.array(z.string()).optional().nullable(),
-  image_url: urlOrNull.optional(),
+  image_url: imageUrlOrNull.optional(),
   image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
   image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
 }).strict()
