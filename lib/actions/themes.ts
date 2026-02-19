@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export async function createTheme(data: {
   name: string
@@ -30,6 +31,14 @@ export async function createTheme(data: {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "create",
+    entity_type: "theme",
+    entity_id: theme.id,
+    entity_label: data.name,
+    user,
+  })
 
   revalidatePath('/admin/themes')
   revalidatePath('/research')
@@ -66,6 +75,14 @@ export async function updateTheme(id: string, data: {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "update",
+    entity_type: "theme",
+    entity_id: id,
+    entity_label: theme.name,
+    user,
+  })
+
   revalidatePath('/admin/themes')
   revalidatePath('/research')
   
@@ -81,6 +98,9 @@ export async function deleteTheme(id: string) {
     return { error: 'Not authenticated' }
   }
 
+  const { data: existing } = await supabase.from('themes').select('name').eq('id', id).single()
+  const entityLabel = existing?.name ?? `Theme ${id}`
+
   const { error } = await supabase
     .from('themes')
     .delete()
@@ -89,6 +109,14 @@ export async function deleteTheme(id: string) {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "theme",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
 
   revalidatePath('/admin/themes')
   revalidatePath('/research')

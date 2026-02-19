@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export async function createPerson(data: {
   first_name: string
@@ -43,6 +44,14 @@ export async function createPerson(data: {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "create",
+    entity_type: "person",
+    entity_id: person.id,
+    entity_label: `${data.first_name} ${data.last_name}`.trim(),
+    user,
+  })
+
   revalidatePath('/admin/people')
   revalidatePath('/people')
   
@@ -73,6 +82,14 @@ export async function updatePerson(id: string, data: any) {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "update",
+    entity_type: "person",
+    entity_id: id,
+    entity_label: `${person.first_name} ${person.last_name}`.trim(),
+    user,
+  })
+
   revalidatePath('/admin/people')
   revalidatePath('/people')
   
@@ -88,6 +105,11 @@ export async function deletePerson(id: string) {
     return { error: 'Not authenticated' }
   }
 
+  const { data: existing } = await supabase.from('people').select('first_name, last_name').eq('id', id).single()
+  const entityLabel = existing
+    ? `${existing.first_name} ${existing.last_name}`.trim()
+    : `Person ${id}`
+
   const { error } = await supabase
     .from('people')
     .delete()
@@ -96,6 +118,14 @@ export async function deletePerson(id: string) {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "person",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
 
   revalidatePath('/admin/people')
   revalidatePath('/people')

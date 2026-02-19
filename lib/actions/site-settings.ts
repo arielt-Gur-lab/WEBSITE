@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export type SiteSettingKey =
   | "contact_email"
@@ -34,6 +35,13 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "site_setting",
+    entity_label: key,
+    user,
+  })
 
   revalidatePath("/", "layout")
   return {}

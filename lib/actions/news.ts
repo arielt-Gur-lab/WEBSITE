@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import type { Database } from "@/lib/types/database"
+import { logAdminAction } from "./admin-log"
 
 type NewsItemInsert = Database["public"]["Tables"]["news_items"]["Insert"]
 
@@ -47,6 +48,15 @@ export async function createNewsItem(data: {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "create",
+    entity_type: "news_item",
+    entity_id: newsItem.id,
+    entity_label: rest.title,
+    user,
+  })
+
   revalidatePath('/admin/news')
   revalidatePath('/news')
   revalidatePath('/')
@@ -75,6 +85,15 @@ export async function updateNewsItem(id: string, data: any) {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "news_item",
+    entity_id: id,
+    entity_label: newsItem.title,
+    user,
+  })
+
   revalidatePath('/admin/news')
   revalidatePath('/news')
   revalidatePath('/')
@@ -86,8 +105,19 @@ export async function deleteNewsItem(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
+  const { data: existing } = await supabase.from('news_items').select('title').eq('id', id).single()
+  const entityLabel = existing?.title ?? `News ${id}`
+
   const { error } = await supabase.from('news_items').delete().eq('id', id)
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "news_item",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
   
   revalidatePath('/admin/news')
   revalidatePath('/news')

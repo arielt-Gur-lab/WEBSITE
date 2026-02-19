@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export async function createProject(data: {
   title: string
@@ -36,6 +37,14 @@ export async function createProject(data: {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "create",
+    entity_type: "project",
+    entity_id: project.id,
+    entity_label: data.title,
+    user,
+  })
 
   revalidatePath('/admin/projects')
   revalidatePath('/projects')
@@ -78,6 +87,14 @@ export async function updateProject(id: string, data: {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "update",
+    entity_type: "project",
+    entity_id: id,
+    entity_label: project.title,
+    user,
+  })
+
   revalidatePath('/admin/projects')
   revalidatePath('/projects')
   
@@ -93,6 +110,9 @@ export async function deleteProject(id: string) {
     return { error: 'Not authenticated' }
   }
 
+  const { data: existing } = await supabase.from('projects').select('title').eq('id', id).single()
+  const entityLabel = existing?.title ?? `Project ${id}`
+
   const { error } = await supabase
     .from('projects')
     .delete()
@@ -101,6 +121,14 @@ export async function deleteProject(id: string) {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "project",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
 
   revalidatePath('/admin/projects')
   revalidatePath('/projects')

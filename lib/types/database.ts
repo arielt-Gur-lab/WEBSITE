@@ -367,6 +367,41 @@ export type Database = {
           updated_by?: string | null
         }
       }
+      admin_activity_log: {
+        Row: {
+          id: string
+          action: string
+          entity_type: string
+          entity_id: string | null
+          entity_label: string
+          user_id: string | null
+          user_email: string
+          details: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          action: string
+          entity_type: string
+          entity_id?: string | null
+          entity_label: string
+          user_id?: string | null
+          user_email: string
+          details?: Json | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          action?: string
+          entity_type?: string
+          entity_id?: string | null
+          entity_label?: string
+          user_id?: string | null
+          user_email?: string
+          details?: Json | null
+          created_at?: string
+        }
+      }
       admin_allowlist: {
         Row: {
           id: string

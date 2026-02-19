@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export async function createCapability(data: {
   name: string
@@ -22,6 +23,15 @@ export async function createCapability(data: {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "create",
+    entity_type: "capability",
+    entity_id: capability.id,
+    entity_label: data.name,
+    user,
+  })
+
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')
   return { data: capability, error: null }
@@ -41,6 +51,15 @@ export async function updateCapability(id: string, data: any) {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "capability",
+    entity_id: id,
+    entity_label: capability.name,
+    user,
+  })
+
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')
   return { data: capability, error: null }
@@ -51,8 +70,19 @@ export async function deleteCapability(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
+  const { data: existing } = await supabase.from('capabilities').select('name').eq('id', id).single()
+  const entityLabel = existing?.name ?? `Capability ${id}`
+
   const { error } = await supabase.from('capabilities').delete().eq('id', id)
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "capability",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
   
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { generateAPACitation } from '@/lib/utils/citation'
+import { logAdminAction } from './admin-log'
 
 export async function savePublicationFromDOI(metadata: {
   title: string
@@ -52,6 +53,14 @@ export async function savePublicationFromDOI(metadata: {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "create",
+    entity_type: "publication",
+    entity_id: data.id,
+    entity_label: metadata.title,
+    user,
+  })
+
   // Revalidate publications page
   revalidatePath('/publications')
   
@@ -84,6 +93,14 @@ export async function updatePublication(id: string, updates: any) {
     return { error: error.message }
   }
 
+  await logAdminAction({
+    action: "update",
+    entity_type: "publication",
+    entity_id: id,
+    entity_label: data.title,
+    user,
+  })
+
   revalidatePath('/publications')
   
   return { data, error: null }
@@ -98,6 +115,9 @@ export async function deletePublication(id: string) {
     return { error: 'Not authenticated' }
   }
 
+  const { data: existing } = await supabase.from('publications').select('title').eq('id', id).single()
+  const entityLabel = existing?.title ?? `Publication ${id}`
+
   const { error } = await supabase
     .from('publications')
     .delete()
@@ -106,6 +126,14 @@ export async function deletePublication(id: string) {
   if (error) {
     return { error: error.message }
   }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "publication",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
 
   revalidatePath('/publications')
   

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { logAdminAction } from "./admin-log"
 
 export async function createGalleryImage(data: {
   title: string
@@ -26,6 +27,15 @@ export async function createGalleryImage(data: {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "create",
+    entity_type: "gallery_image",
+    entity_id: galleryImage.id,
+    entity_label: data.title,
+    user,
+  })
+
   revalidatePath('/admin/gallery')
   revalidatePath('/gallery')
   return { data: galleryImage, error: null }
@@ -45,6 +55,15 @@ export async function updateGalleryImage(id: string, data: any) {
     .single()
 
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "gallery_image",
+    entity_id: id,
+    entity_label: galleryImage.title,
+    user,
+  })
+
   revalidatePath('/admin/gallery')
   revalidatePath('/gallery')
   return { data: galleryImage, error: null }
@@ -55,8 +74,19 @@ export async function deleteGalleryImage(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
+  const { data: existing } = await supabase.from('gallery_images').select('title').eq('id', id).single()
+  const entityLabel = existing?.title ?? `Gallery image ${id}`
+
   const { error } = await supabase.from('gallery_images').delete().eq('id', id)
   if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "delete",
+    entity_type: "gallery_image",
+    entity_id: id,
+    entity_label: entityLabel,
+    user,
+  })
   
   revalidatePath('/admin/gallery')
   revalidatePath('/gallery')

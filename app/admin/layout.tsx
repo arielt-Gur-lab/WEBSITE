@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { AdminActivityLog } from "@/components/admin/AdminActivityLog"
 
 export default async function AdminLayout({
   children,
@@ -113,6 +114,11 @@ export default async function AdminLayout({
 
       {/* Admin Content */}
       <div className="container mx-auto px-4 py-8">{children}</div>
+
+      {/* Activity Log - fixed at bottom */}
+      <div className="container mx-auto px-4">
+        <AdminActivityLog />
+      </div>
     </div>
   )
 }
