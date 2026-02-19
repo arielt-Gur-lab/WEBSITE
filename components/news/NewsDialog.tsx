@@ -36,15 +36,13 @@ interface NewsDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-// Convert ISO string to datetime-local format (YYYY-MM-DDTHH:mm)
-function toDatetimeLocal(isoString: string): string {
+// Convert ISO string to date format (YYYY-MM-DD)
+function toDateOnly(isoString: string): string {
   const date = new Date(isoString)
   const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${year}-${month}-${day}T${hours}:${minutes}`
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
 
 export default function NewsDialog({
@@ -60,9 +58,9 @@ export default function NewsDialog({
     image_url: newsItem?.image_url || "",
     image_display_width: newsItem?.image_display_width ?? null,
     image_display_height: newsItem?.image_display_height ?? null,
-    published_at: newsItem?.published_at 
-      ? toDatetimeLocal(newsItem.published_at) 
-      : toDatetimeLocal(new Date().toISOString()),
+    published_at: newsItem?.published_at
+      ? toDateOnly(newsItem.published_at)
+      : toDateOnly(new Date().toISOString()),
   })
   const { toast } = useToast()
   const router = useRouter()
@@ -80,8 +78,8 @@ export default function NewsDialog({
         image_display_width: newsItem.image_display_width ?? null,
         image_display_height: newsItem.image_display_height ?? null,
         published_at: newsItem.published_at
-          ? toDatetimeLocal(newsItem.published_at)
-          : toDatetimeLocal(new Date().toISOString()),
+          ? toDateOnly(newsItem.published_at)
+          : toDateOnly(new Date().toISOString()),
       })
     } else {
       setFormData({
@@ -91,7 +89,7 @@ export default function NewsDialog({
         image_url: "",
         image_display_width: null,
         image_display_height: null,
-        published_at: toDatetimeLocal(new Date().toISOString()),
+        published_at: toDateOnly(new Date().toISOString()),
       })
     }
   }, [newsItem, open])
@@ -101,8 +99,8 @@ export default function NewsDialog({
     setLoading(true)
 
     try {
-      // Convert datetime-local back to ISO string
-      const published_at = new Date(formData.published_at).toISOString()
+      // Date-only: use noon UTC to avoid timezone edge cases
+      const published_at = new Date(formData.published_at + "T12:00:00Z").toISOString()
 
       const result = isEdit
         ? await updateNewsItem(newsItem.id, {
@@ -171,10 +169,10 @@ export default function NewsDialog({
 
           {/* Published Date */}
           <div>
-            <Label htmlFor="published_at">Published Date & Time *</Label>
+            <Label htmlFor="published_at">Published Date *</Label>
             <Input
               id="published_at"
-              type="datetime-local"
+              type="date"
               value={formData.published_at}
               onChange={(e) => setFormData({ ...formData, published_at: e.target.value })}
               required

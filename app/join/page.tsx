@@ -1,9 +1,9 @@
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
-import DnaSeparator from "@/components/shared/DnaSeparator"
+import DnaColumnSeparator from "@/components/shared/DnaColumnSeparator"
+import OpeningCards from "@/components/join/OpeningCards"
 import { getSiteSettings } from "@/lib/db/queries"
 
 export const revalidate = 3600
@@ -58,43 +58,20 @@ export default async function JoinPage() {
       />
 
       <ContentSection>
-        <div className="max-w-3xl space-y-8">
-          <div>
-            <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
-            <div className="prose prose-lg dark:prose-invert max-w-none">
-              <MarkdownContent>{joinWhy}</MarkdownContent>
+        <div className="max-w-5xl space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 lg:gap-8 items-start">
+            <div>
+              <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
+              <div className="prose prose-lg dark:prose-invert max-w-none">
+                <MarkdownContent>{joinWhy}</MarkdownContent>
+              </div>
             </div>
-          </div>
 
-          <DnaSeparator />
+            <DnaColumnSeparator className="hidden lg:block" />
 
-          <div>
-            <h2 className="font-serif text-2xl font-bold mb-6">Current Openings</h2>
-            <div className="space-y-4">
-              {openings.map((op, i) => (
-                <Card key={i}>
-                  <CardHeader>
-                    <CardTitle>{op.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="prose dark:prose-invert max-w-none">
-                      <MarkdownContent>{op.text}</MarkdownContent>
-                    </div>
-                    <div className="space-y-2 text-sm">
-                      {op.requirements && (
-                        <p>
-                          <strong>Requirements:</strong> {op.requirements}
-                        </p>
-                      )}
-                      {op.startDate && (
-                        <p>
-                          <strong>Start date:</strong> {op.startDate}
-                        </p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+            <div>
+              <h2 className="font-serif text-2xl font-bold mb-4">Current Openings</h2>
+              <OpeningCards openings={openings} />
             </div>
           </div>
 
