@@ -1,6 +1,10 @@
 import Link from "next/link"
 
-export default function Footer() {
+interface FooterProps {
+  contactEmail?: string
+}
+
+export default function Footer({ contactEmail = "liorgur@gri.org.il" }: FooterProps) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -87,10 +91,10 @@ export default function Footer() {
               </p>
               <p className="mt-2">
                 <a
-                  href="mailto:liorgur@gri.org.il"
+                  href={`mailto:${contactEmail}`}
                   className="hover:text-primary transition-colors"
                 >
-                  liorgur@gri.org.il
+                  {contactEmail}
                 </a>
               </p>
             </address>

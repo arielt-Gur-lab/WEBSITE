@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { getSiteSettings } from "@/lib/db/queries"
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient"
 
 export const dynamic = "force-dynamic"
@@ -16,7 +17,7 @@ export default async function AdminDashboard() {
     redirect("/auth/login")
   }
 
-  // Get entity counts and themes (for Quick Add Project dialog)
+  // Get entity counts, themes, and site settings
   const [
     themesCountRes,
     themesListRes,
@@ -25,6 +26,7 @@ export default async function AdminDashboard() {
     pubsRes,
     capsRes,
     newsRes,
+    siteSettings,
   ] = await Promise.all([
     supabase.from("themes").select("*", { count: "exact", head: true }),
     supabase.from("themes").select("id, name").order("name", { ascending: true }),
@@ -33,6 +35,7 @@ export default async function AdminDashboard() {
     supabase.from("publications").select("*", { count: "exact", head: true }),
     supabase.from("capabilities").select("*", { count: "exact", head: true }),
     supabase.from("news_items").select("*", { count: "exact", head: true }),
+    getSiteSettings().catch(() => ({})),
   ])
 
   const counts = {
@@ -44,16 +47,15 @@ export default async function AdminDashboard() {
     news: newsRes.count || 0,
   }
 
-  const themes = (themesListRes.data || []).map((t) => ({
-    id: t.id,
-    name: t.name,
-  }))
+  const themesData = (themesListRes.data || []) as { id: string; name: string }[]
+  const themes = themesData.map((t) => ({ id: t.id, name: t.name }))
 
   return (
     <AdminDashboardClient
       counts={counts}
       themes={themes}
       userEmail={user.email || ""}
+      siteSettings={siteSettings || {}}
     />
   )
 }

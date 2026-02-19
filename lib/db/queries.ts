@@ -101,6 +101,16 @@ export async function getNewsItemBySlug(slug: string): Promise<NewsItemWithPubli
   } as NewsItemWithPublishedAt
 }
 
+export async function getSiteSettings(): Promise<Record<string, string>> {
+  const supabase = await createClient()
+  const { data } = await supabase.from("site_settings").select("key, value")
+  const out: Record<string, string> = {}
+  for (const row of data || []) {
+    out[row.key] = row.value ?? ""
+  }
+  return out
+}
+
 export async function getGalleryImages() {
   const supabase = await createClient()
   const { data } = await supabase

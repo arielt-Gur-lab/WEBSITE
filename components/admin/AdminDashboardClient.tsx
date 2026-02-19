@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/button"
 import PersonDialog from "@/components/people/PersonDialog"
 import ProjectDialog from "@/components/projects/ProjectDialog"
 import NewsDialog from "@/components/news/NewsDialog"
-import { Plus } from "lucide-react"
+import {
+  EditContactEmailDialog,
+  EditMainPageTextDialog,
+  EditJoinUsPageDialog,
+} from "@/components/admin/SiteSettingsDialogs"
+import { Plus, Mail, FileText, Type } from "lucide-react"
 
 interface Theme {
   id: string
@@ -25,16 +30,34 @@ interface AdminDashboardClientProps {
   }
   themes: Theme[]
   userEmail: string
+  siteSettings: Record<string, string>
+}
+
+const DEFAULTS: Record<string, string> = {
+  contact_email: "liorgur@gri.org.il",
+  hero_title: "Advancing Plant Health Through Science",
+  hero_description:
+    "Our lab focuses on understanding plant-pathogen interactions, developing rapid diagnostic tools, and creating sustainable disease management strategies.",
+  join_page_content: "",
 }
 
 export default function AdminDashboardClient({
   counts,
   themes,
   userEmail,
+  siteSettings,
 }: AdminDashboardClientProps) {
   const [personOpen, setPersonOpen] = useState(false)
   const [projectOpen, setProjectOpen] = useState(false)
   const [newsOpen, setNewsOpen] = useState(false)
+  const [contactEmailOpen, setContactEmailOpen] = useState(false)
+  const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
+  const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
+
+  const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
+  const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
+  const heroDescription = siteSettings.hero_description ?? DEFAULTS.hero_description
+  const joinPageContent = siteSettings.join_page_content ?? DEFAULTS.join_page_content
 
   return (
     <div className="space-y-8">
@@ -143,6 +166,41 @@ export default function AdminDashboardClient({
 
       <Card>
         <CardHeader>
+          <CardTitle>Site Content</CardTitle>
+          <CardDescription>
+            Edit hardcoded text shown across the public site
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => setContactEmailOpen(true)}
+          >
+            <Mail className="h-4 w-4 mr-2" />
+            Edit Contact Email
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => setMainPageTextOpen(true)}
+          >
+            <Type className="h-4 w-4 mr-2" />
+            Edit Main Page Text
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => setJoinUsPageOpen(true)}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Edit Join Us Page
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
@@ -156,6 +214,23 @@ export default function AdminDashboardClient({
           </div>
         </CardContent>
       </Card>
+
+      <EditContactEmailDialog
+        open={contactEmailOpen}
+        onOpenChange={setContactEmailOpen}
+        initialValue={contactEmail}
+      />
+      <EditMainPageTextDialog
+        open={mainPageTextOpen}
+        onOpenChange={setMainPageTextOpen}
+        heroTitle={heroTitle}
+        heroDescription={heroDescription}
+      />
+      <EditJoinUsPageDialog
+        open={joinUsPageOpen}
+        onOpenChange={setJoinUsPageOpen}
+        initialValue={joinPageContent}
+      />
 
       <PersonDialog open={personOpen} onOpenChange={setPersonOpen} />
       <ProjectDialog

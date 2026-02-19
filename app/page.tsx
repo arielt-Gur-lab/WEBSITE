@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import ContentSection from "@/components/shared/ContentSection";
-import { getThemes, getPublications, getNewsItems } from "@/lib/db/queries";
+import { getThemes, getPublications, getNewsItems, getSiteSettings } from "@/lib/db/queries";
 import HeroSection from "@/components/home/HeroSection";
 import LeafSeparator from "@/components/shared/LeafSeparator";
 import ThemeIconBar from "@/components/shared/ThemeIconBar";
@@ -12,10 +12,11 @@ import RecentPublicationCard from "@/components/home/RecentPublicationCard";
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [themes, publications, newsItems] = await Promise.all([
+  const [themes, publications, newsItems, siteSettings] = await Promise.all([
     getThemes(),
     getPublications(),
     getNewsItems(),
+    getSiteSettings().catch(() => ({})) as Promise<Record<string, string>>,
   ]);
 
   const recentPublications = publications.slice(0, 5);
@@ -23,7 +24,10 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSection />
+      <HeroSection
+        heroTitle={siteSettings?.hero_title}
+        heroDescription={siteSettings?.hero_description}
+      />
 
       <div>
         <ContentSection>

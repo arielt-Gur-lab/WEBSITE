@@ -5,12 +5,13 @@ import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "@/components/ui/toaster"
 import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
+import { getSiteSettings } from "@/lib/db/queries"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-const merriweather = Merriweather({ 
+const merriweather = Merriweather({
   weight: ["300", "400", "700"],
   subsets: ["latin"],
-  variable: "--font-serif"
+  variable: "--font-serif",
 })
 
 export const metadata: Metadata = {
@@ -18,11 +19,14 @@ export const metadata: Metadata = {
   description: "Research in plant pathology, molecular diagnostics, biological control, and disease epidemiology",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
+  const contactEmail = settings?.contact_email || "liorgur@gri.org.il"
+
   return (
     <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
       <body className="min-h-screen flex flex-col">
@@ -37,7 +41,7 @@ export default function RootLayout({
         <main id="main-content" className="flex-1" tabIndex={-1}>
           {children}
         </main>
-        <Footer />
+        <Footer contactEmail={contactEmail} />
         <AccessibilityToolbar />
         <Toaster />
       </body>

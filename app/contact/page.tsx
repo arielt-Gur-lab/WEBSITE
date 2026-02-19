@@ -4,10 +4,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { getSiteSettings } from "@/lib/db/queries"
 
 export const revalidate = 3600
 
-export default function ContactPage() {
+const DEFAULT_EMAIL = "liorgur@gri.org.il"
+
+export default async function ContactPage() {
+  const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
+  const contactEmail = settings?.contact_email || DEFAULT_EMAIL
+
   return (
     <>
       <PageHeader
@@ -41,10 +47,10 @@ export default function ContactPage() {
                 <p className="text-muted-foreground">
                   General inquiries:{" "}
                   <a 
-                    href="mailto:liorgur@gri.org.il" 
+                    href={`mailto:${contactEmail}`}
                     className="text-primary hover:underline"
                   >
-                    liorgur@gri.org.il
+                    {contactEmail}
                   </a>
                 </p>
                 

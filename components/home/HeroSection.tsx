@@ -2,9 +2,21 @@
 
 import { useEffect, useState } from "react"
 
-export default function HeroSection() {
+const DEFAULT_TITLE = "Advancing Plant Health Through Science"
+const DEFAULT_DESCRIPTION =
+  "Our lab focuses on understanding plant-pathogen interactions, developing rapid diagnostic tools, and creating sustainable disease management strategies."
+
+interface HeroSectionProps {
+  heroTitle?: string
+  heroDescription?: string
+}
+
+export default function HeroSection({
+  heroTitle = DEFAULT_TITLE,
+  heroDescription = DEFAULT_DESCRIPTION,
+}: HeroSectionProps) {
   const [typedText, setTypedText] = useState("")
-  const fullText = "Advancing Plant Health Through Science"
+  const fullText = heroTitle || DEFAULT_TITLE
   const [showCursor, setShowCursor] = useState(true)
 
   useEffect(() => {
@@ -56,8 +68,7 @@ export default function HeroSection() {
                 typedText.length === fullText.length ? 'opacity-100' : 'opacity-0'
               }`}
             >
-              Our lab focuses on understanding plant-pathogen interactions, developing 
-              rapid diagnostic tools, and creating sustainable disease management strategies.
+              {heroDescription}
             </p>
           </div>
           
