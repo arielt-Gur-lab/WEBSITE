@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { updateCapabilitySchema } from "@/lib/schemas/server-actions"
 
 export async function createCapability(data: {
   name: string
@@ -37,7 +38,12 @@ export async function createCapability(data: {
   return { data: capability, error: null }
 }
 
-export async function updateCapability(id: string, data: any) {
+export async function updateCapability(id: string, data: unknown) {
+  const parsed = updateCapabilitySchema.safeParse(data)
+  if (!parsed.success) {
+    return { error: 'Invalid capability data: ' + parsed.error.message }
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
@@ -45,7 +51,7 @@ export async function updateCapability(id: string, data: any) {
   const { data: capability, error } = await supabase
     .from('capabilities')
     // @ts-ignore
-    .update({ ...data, updated_by: user.id })
+    .update({ ...parsed.data, updated_by: user.id })
     .eq('id', id)
     .select()
     .single()

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { updatePersonSchema } from "@/lib/schemas/server-actions"
 
 export async function createPerson(data: {
   first_name: string
@@ -58,7 +59,12 @@ export async function createPerson(data: {
   return { data: person, error: null }
 }
 
-export async function updatePerson(id: string, data: any) {
+export async function updatePerson(id: string, data: unknown) {
+  const parsed = updatePersonSchema.safeParse(data)
+  if (!parsed.success) {
+    return { error: 'Invalid person data: ' + parsed.error.message }
+  }
+
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -71,7 +77,7 @@ export async function updatePerson(id: string, data: any) {
     .from('people')
     // @ts-ignore
     .update({
-      ...data,
+      ...parsed.data,
       updated_by: user.id,
     })
     .eq('id', id)

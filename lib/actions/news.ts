@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import type { Database } from "@/lib/types/database"
 import { logAdminAction } from "./admin-log"
+import { updateNewsItemSchema } from "@/lib/schemas/server-actions"
 
 type NewsItemInsert = Database["public"]["Tables"]["news_items"]["Insert"]
 
@@ -63,18 +64,23 @@ export async function createNewsItem(data: {
   return { data: newsItem, error: null }
 }
 
-export async function updateNewsItem(id: string, data: any) {
+export async function updateNewsItem(id: string, data: unknown) {
+  const parsed = updateNewsItemSchema.safeParse(data)
+  if (!parsed.success) {
+    return { error: 'Invalid news item data: ' + parsed.error.message }
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  const { published_at, ...rest } = data
+  const { published_at, published_date, ...rest } = parsed.data
+  const effectiveDate = published_at ?? published_date
   const row = {
     ...rest,
-    ...(published_at !== undefined && { published_date: published_at }),
+    ...(effectiveDate !== undefined && { published_date: effectiveDate }),
     updated_by: user.id,
   }
-  delete (row as any).published_at
 
   const { data: newsItem, error } = await supabase
     .from('news_items')

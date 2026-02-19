@@ -4,6 +4,7 @@ import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ExternalLink } from "lucide-react"
 import { getPeople } from "@/lib/db/queries"
+import { getSafeSocialUrl } from "@/lib/utils/url"
 import Image from "next/image"
 
 export const revalidate = 3600
@@ -107,21 +108,30 @@ export default async function PeoplePage() {
                             ORCID <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
-                        {(person as { linkedin_url?: string | null }).linkedin_url && (
-                          <a href={(person as { linkedin_url?: string | null }).linkedin_url!} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                            LinkedIn <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                        {(person as { researchgate_url?: string | null }).researchgate_url && (
-                          <a href={(person as { researchgate_url?: string | null }).researchgate_url!} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                            ResearchGate <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                        {(person as { googlescholar_url?: string | null }).googlescholar_url && (
-                          <a href={(person as { googlescholar_url?: string | null }).googlescholar_url!} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                            Google Scholar <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
+                        {(() => {
+                          const linkedin = getSafeSocialUrl((person as { linkedin_url?: string | null }).linkedin_url)
+                          const researchgate = getSafeSocialUrl((person as { researchgate_url?: string | null }).researchgate_url)
+                          const googlescholar = getSafeSocialUrl((person as { googlescholar_url?: string | null }).googlescholar_url)
+                          return (
+                            <>
+                              {linkedin && (
+                                <a href={linkedin} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                  LinkedIn <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                              {researchgate && (
+                                <a href={researchgate} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                  ResearchGate <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                              {googlescholar && (
+                                <a href={googlescholar} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                  Google Scholar <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </>
+                          )
+                        })()}
                       </div>
                     </CardContent>
                   )}

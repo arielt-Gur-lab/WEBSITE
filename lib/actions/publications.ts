@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { generateAPACitation } from '@/lib/utils/citation'
 import { logAdminAction } from './admin-log'
+import { updatePublicationSchema } from '@/lib/schemas/server-actions'
 
 export async function savePublicationFromDOI(metadata: {
   title: string
@@ -61,13 +62,19 @@ export async function savePublicationFromDOI(metadata: {
     user,
   })
 
-  // Revalidate publications page
+  revalidatePath('/admin/publications')
   revalidatePath('/publications')
-  
+  revalidatePath('/')
+
   return { data, error: null }
 }
 
-export async function updatePublication(id: string, updates: any) {
+export async function updatePublication(id: string, updates: unknown) {
+  const parsed = updatePublicationSchema.safeParse(updates)
+  if (!parsed.success) {
+    return { error: 'Invalid publication data: ' + parsed.error.message }
+  }
+
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -77,7 +84,7 @@ export async function updatePublication(id: string, updates: any) {
   }
 
   const updateData = {
-    ...updates,
+    ...parsed.data,
     updated_by: user.id,
   }
 
@@ -101,8 +108,10 @@ export async function updatePublication(id: string, updates: any) {
     user,
   })
 
+  revalidatePath('/admin/publications')
   revalidatePath('/publications')
-  
+  revalidatePath('/')
+
   return { data, error: null }
 }
 
@@ -135,7 +144,9 @@ export async function deletePublication(id: string) {
     user,
   })
 
+  revalidatePath('/admin/publications')
   revalidatePath('/publications')
-  
+  revalidatePath('/')
+
   return { error: null }
 }

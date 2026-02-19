@@ -1,0 +1,81 @@
+import { z } from 'zod'
+
+const labRole = z.enum(['pi', 'postdoc', 'phd_student', 'msc_student', 'tech', 'alumni'])
+
+const urlOrNull = z.union([
+  z.string().url().max(2048),
+  z.literal(''),
+  z.null(),
+]).transform((v) => (v === '' || v === null ? null : v))
+
+export const updatePublicationSchema = z.object({
+  doi: z.string().max(256).optional().nullable(),
+  title: z.string().min(1).max(2048).optional(),
+  authors: z.array(z.string()).optional(),
+  journal: z.string().max(512).optional(),
+  year: z.number().int().min(1800).max(2100).optional(),
+  volume: z.string().max(64).optional().nullable(),
+  pages: z.string().max(64).optional().nullable(),
+  abstract: z.string().max(10000).optional().nullable(),
+  citation_string: z.string().optional(),
+  pdf_url: urlOrNull.optional(),
+  external_url: urlOrNull.optional(),
+}).strict()
+
+export const updatePersonSchema = z.object({
+  slug: z.string().min(1).max(256).optional(),
+  first_name: z.string().min(1).max(256).optional(),
+  last_name: z.string().min(1).max(256).optional(),
+  email: z.string().email().optional().nullable().or(z.literal('')),
+  lab_role: labRole.optional(),
+  orcid: z.string().max(64).optional().nullable().or(z.literal('')),
+  bio: z.string().max(10000).optional().nullable().or(z.literal('')),
+  image_url: urlOrNull.optional(),
+  image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
+  image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+  joined_year: z.number().int().min(1900).max(2100).optional(),
+  left_year: z.number().int().min(1900).max(2100).optional().nullable(),
+  is_alumni: z.boolean().optional(),
+  display_order: z.number().int().min(0).optional(),
+  phone: z.string().max(64).optional().nullable().or(z.literal('')),
+  professional_title: z.string().max(256).optional().nullable().or(z.literal('')),
+  linkedin_url: urlOrNull.optional(),
+  researchgate_url: urlOrNull.optional(),
+  googlescholar_url: urlOrNull.optional(),
+}).strict()
+
+export const updateNewsItemSchema = z.object({
+  title: z.string().min(1).max(512).optional(),
+  summary: z.string().max(2000).optional(),
+  content: z.string().max(50000).optional(),
+  published_at: z.string().optional(),
+  published_date: z.string().optional(),
+  image_url: urlOrNull.optional(),
+  image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
+  image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+  linked_project_id: z.string().uuid().optional().nullable().or(z.literal('')),
+  linked_publication_id: z.string().uuid().optional().nullable().or(z.literal('')),
+}).strict()
+
+export const updateGalleryImageSchema = z.object({
+  title: z.string().min(1).max(256).optional(),
+  description: z.string().max(2000).optional().nullable().or(z.literal('')),
+  image_url: z.string().max(2048).optional(),
+  thumbnail_url: urlOrNull.optional(),
+  image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
+  image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+  category: z.string().max(128).optional(),
+  taken_date: z.string().optional().nullable().or(z.literal('')),
+  tags: z.array(z.string()).optional(),
+}).strict()
+
+export const updateCapabilitySchema = z.object({
+  slug: z.string().min(1).max(256).optional(),
+  name: z.string().min(1).max(256).optional(),
+  description: z.string().max(5000).optional(),
+  category: z.string().max(128).optional(),
+  equipment: z.array(z.string()).optional().nullable(),
+  image_url: urlOrNull.optional(),
+  image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
+  image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+}).strict()

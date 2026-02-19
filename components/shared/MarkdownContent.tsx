@@ -24,6 +24,24 @@ interface MarkdownContentProps {
   className?: string
 }
 
+const SAFE_URL_SCHEMES = ['http:', 'https:', 'mailto:']
+/** Returns a safe href or '#' for XSS-prone schemes (javascript:, data:, //, etc.). */
+function sanitizeHref(href: string | undefined | null): string {
+  if (!href || typeof href !== 'string') return '#'
+  const trimmed = href.trim()
+  if (!trimmed) return '#'
+  const lower = trimmed.toLowerCase()
+  if (lower.startsWith('#')) return href
+  if (lower.startsWith('//') || lower.startsWith('/\\')) return '#'
+  if (lower.startsWith('/')) return href
+  try {
+    const parsed = new URL(trimmed)
+    return SAFE_URL_SCHEMES.includes(parsed.protocol) ? href : '#'
+  } catch {
+    return '#'
+  }
+}
+
 /**
  * - Bullets: only dash (-). Normalize "-item" → "- item".
  * - Asterisk (*) is only for **bold** and *italic*, so escape "* " at line start so it doesn't become a list.
@@ -62,7 +80,10 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
             return <code className={proseClasses.code} {...props}>{children}</code>
           },
           pre: ({ children }) => <pre className={proseClasses.pre}>{children}</pre>,
-          a: ({ href, children }) => <a href={href} className={proseClasses.a} target="_blank" rel="noopener noreferrer">{children}</a>,
+          a: ({ href, children }) => {
+            const safeHref = sanitizeHref(href)
+            return <a href={safeHref} className={proseClasses.a} target="_blank" rel="noopener noreferrer">{children}</a>
+          },
           hr: () => <hr className={proseClasses.hr} />,
         }}
       >

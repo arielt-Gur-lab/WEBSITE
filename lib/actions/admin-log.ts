@@ -38,7 +38,7 @@ export async function logAdminAction(params: LogParams): Promise<void> {
   try {
     const supabase = await createClient()
     // @ts-ignore - Supabase type generation issue
-    await supabase.from("admin_activity_log").insert({
+    const { error } = await supabase.from("admin_activity_log").insert({
       action: params.action,
       entity_type: params.entity_type,
       entity_id: params.entity_id ?? null,
@@ -47,6 +47,9 @@ export async function logAdminAction(params: LogParams): Promise<void> {
       user_email: params.user.email ?? "unknown",
       details: params.details ?? null,
     })
+    if (error) {
+      console.error("[admin-log] Insert failed:", error.message, error.code)
+    }
   } catch (err) {
     console.error("[admin-log] Failed to log action:", err)
   }

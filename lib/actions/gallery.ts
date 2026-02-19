@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { updateGalleryImageSchema } from "@/lib/schemas/server-actions"
 
 export async function createGalleryImage(data: {
   title: string
@@ -41,7 +42,12 @@ export async function createGalleryImage(data: {
   return { data: galleryImage, error: null }
 }
 
-export async function updateGalleryImage(id: string, data: any) {
+export async function updateGalleryImage(id: string, data: unknown) {
+  const parsed = updateGalleryImageSchema.safeParse(data)
+  if (!parsed.success) {
+    return { error: 'Invalid gallery image data: ' + parsed.error.message }
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
@@ -49,7 +55,7 @@ export async function updateGalleryImage(id: string, data: any) {
   const { data: galleryImage, error } = await supabase
     .from('gallery_images')
     // @ts-ignore
-    .update({ ...data, updated_by: user.id })
+    .update({ ...parsed.data, updated_by: user.id })
     .eq('id', id)
     .select()
     .single()
