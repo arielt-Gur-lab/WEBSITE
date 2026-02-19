@@ -103,7 +103,7 @@ export async function getNewsItemBySlug(slug: string): Promise<NewsItemWithPubli
 
 export async function getSiteSettings(): Promise<Record<string, string>> {
   const supabase = await createClient()
-  const { data } = await supabase.from("site_settings").select("key, value")
+  const { data } = await (supabase as any).from("site_settings").select("key, value")
   const out: Record<string, string> = {}
   for (const row of data || []) {
     out[row.key] = row.value ?? ""

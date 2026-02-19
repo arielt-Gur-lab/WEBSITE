@@ -20,7 +20,8 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
     return { error: "Not authenticated" }
   }
 
-  const { error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
     .from("site_settings")
     .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
 
