@@ -27,7 +27,7 @@ export async function createCapability(data: {
   await logAdminAction({
     action: "create",
     entity_type: "capability",
-    entity_id: capability.id,
+    entity_id: (capability as { id: string })?.id,
     entity_label: data.name,
     user,
   })
@@ -56,7 +56,7 @@ export async function updateCapability(id: string, data: any) {
     action: "update",
     entity_type: "capability",
     entity_id: id,
-    entity_label: capability.name,
+    entity_label: (capability as { name?: string })?.name ?? "Capability",
     user,
   })
 
@@ -71,7 +71,7 @@ export async function deleteCapability(id: string) {
   if (!user) return { error: 'Not authenticated' }
 
   const { data: existing } = await supabase.from('capabilities').select('name').eq('id', id).single()
-  const entityLabel = existing?.name ?? `Capability ${id}`
+  const entityLabel = (existing as { name?: string } | null)?.name ?? `Capability ${id}`
 
   const { error } = await supabase.from('capabilities').delete().eq('id', id)
   if (error) return { error: error.message }

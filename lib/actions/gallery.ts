@@ -31,7 +31,7 @@ export async function createGalleryImage(data: {
   await logAdminAction({
     action: "create",
     entity_type: "gallery_image",
-    entity_id: galleryImage.id,
+    entity_id: (galleryImage as { id?: string })?.id,
     entity_label: data.title,
     user,
   })
@@ -60,7 +60,7 @@ export async function updateGalleryImage(id: string, data: any) {
     action: "update",
     entity_type: "gallery_image",
     entity_id: id,
-    entity_label: galleryImage.title,
+    entity_label: (galleryImage as { title?: string })?.title ?? "",
     user,
   })
 
@@ -75,7 +75,7 @@ export async function deleteGalleryImage(id: string) {
   if (!user) return { error: 'Not authenticated' }
 
   const { data: existing } = await supabase.from('gallery_images').select('title').eq('id', id).single()
-  const entityLabel = existing?.title ?? `Gallery image ${id}`
+  const entityLabel = (existing as { title?: string } | null)?.title ?? `Gallery image ${id}`
 
   const { error } = await supabase.from('gallery_images').delete().eq('id', id)
   if (error) return { error: error.message }

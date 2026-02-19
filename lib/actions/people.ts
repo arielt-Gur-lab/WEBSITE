@@ -47,7 +47,7 @@ export async function createPerson(data: {
   await logAdminAction({
     action: "create",
     entity_type: "person",
-    entity_id: person.id,
+    entity_id: (person as { id?: string })?.id,
     entity_label: `${data.first_name} ${data.last_name}`.trim(),
     user,
   })
@@ -86,7 +86,7 @@ export async function updatePerson(id: string, data: any) {
     action: "update",
     entity_type: "person",
     entity_id: id,
-    entity_label: `${person.first_name} ${person.last_name}`.trim(),
+    entity_label: `${(person as { first_name?: string }).first_name ?? ""} ${(person as { last_name?: string }).last_name ?? ""}`.trim(),
     user,
   })
 
@@ -106,9 +106,8 @@ export async function deletePerson(id: string) {
   }
 
   const { data: existing } = await supabase.from('people').select('first_name, last_name').eq('id', id).single()
-  const entityLabel = existing
-    ? `${existing.first_name} ${existing.last_name}`.trim()
-    : `Person ${id}`
+  const ex = existing as { first_name?: string; last_name?: string } | null
+  const entityLabel = ex ? `${ex.first_name ?? ""} ${ex.last_name ?? ""}`.trim() : `Person ${id}`
 
   const { error } = await supabase
     .from('people')

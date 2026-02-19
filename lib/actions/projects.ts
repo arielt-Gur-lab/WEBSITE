@@ -41,7 +41,7 @@ export async function createProject(data: {
   await logAdminAction({
     action: "create",
     entity_type: "project",
-    entity_id: project.id,
+    entity_id: (project as { id?: string })?.id,
     entity_label: data.title,
     user,
   })
@@ -91,7 +91,7 @@ export async function updateProject(id: string, data: {
     action: "update",
     entity_type: "project",
     entity_id: id,
-    entity_label: project.title,
+    entity_label: (project as { title?: string })?.title ?? "",
     user,
   })
 
@@ -111,7 +111,7 @@ export async function deleteProject(id: string) {
   }
 
   const { data: existing } = await supabase.from('projects').select('title').eq('id', id).single()
-  const entityLabel = existing?.title ?? `Project ${id}`
+  const entityLabel = (existing as { title?: string } | null)?.title ?? `Project ${id}`
 
   const { error } = await supabase
     .from('projects')

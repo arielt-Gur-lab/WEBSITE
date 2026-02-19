@@ -52,7 +52,7 @@ export async function createNewsItem(data: {
   await logAdminAction({
     action: "create",
     entity_type: "news_item",
-    entity_id: newsItem.id,
+    entity_id: (newsItem as { id?: string })?.id,
     entity_label: rest.title,
     user,
   })
@@ -90,7 +90,7 @@ export async function updateNewsItem(id: string, data: any) {
     action: "update",
     entity_type: "news_item",
     entity_id: id,
-    entity_label: newsItem.title,
+    entity_label: (newsItem as { title?: string })?.title ?? "",
     user,
   })
 
@@ -106,7 +106,7 @@ export async function deleteNewsItem(id: string) {
   if (!user) return { error: 'Not authenticated' }
 
   const { data: existing } = await supabase.from('news_items').select('title').eq('id', id).single()
-  const entityLabel = existing?.title ?? `News ${id}`
+  const entityLabel = (existing as { title?: string } | null)?.title ?? `News ${id}`
 
   const { error } = await supabase.from('news_items').delete().eq('id', id)
   if (error) return { error: error.message }

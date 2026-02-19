@@ -37,6 +37,7 @@ type LogParams = {
 export async function logAdminAction(params: LogParams): Promise<void> {
   try {
     const supabase = await createClient()
+    // @ts-ignore - Supabase type generation issue
     await supabase.from("admin_activity_log").insert({
       action: params.action,
       entity_type: params.entity_type,
@@ -55,6 +56,7 @@ export async function getAdminActivityLog(
   limit = 50
 ): Promise<ActivityLogEntry[]> {
   const supabase = await createClient()
+  // @ts-ignore - Supabase type generation issue
   const { data, error } = await supabase
     .from("admin_activity_log")
     .select("id, action, entity_type, entity_id, entity_label, user_id, user_email, details, created_at")

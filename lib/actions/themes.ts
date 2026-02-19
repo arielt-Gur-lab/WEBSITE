@@ -35,7 +35,7 @@ export async function createTheme(data: {
   await logAdminAction({
     action: "create",
     entity_type: "theme",
-    entity_id: theme.id,
+    entity_id: (theme as { id?: string })?.id,
     entity_label: data.name,
     user,
   })
@@ -79,7 +79,7 @@ export async function updateTheme(id: string, data: {
     action: "update",
     entity_type: "theme",
     entity_id: id,
-    entity_label: theme.name,
+    entity_label: (theme as { name?: string })?.name ?? "",
     user,
   })
 
@@ -99,7 +99,7 @@ export async function deleteTheme(id: string) {
   }
 
   const { data: existing } = await supabase.from('themes').select('name').eq('id', id).single()
-  const entityLabel = existing?.name ?? `Theme ${id}`
+  const entityLabel = (existing as { name?: string } | null)?.name ?? `Theme ${id}`
 
   const { error } = await supabase
     .from('themes')

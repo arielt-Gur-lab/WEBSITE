@@ -56,7 +56,7 @@ export async function savePublicationFromDOI(metadata: {
   await logAdminAction({
     action: "create",
     entity_type: "publication",
-    entity_id: data.id,
+    entity_id: (data as { id?: string })?.id,
     entity_label: metadata.title,
     user,
   })
@@ -97,7 +97,7 @@ export async function updatePublication(id: string, updates: any) {
     action: "update",
     entity_type: "publication",
     entity_id: id,
-    entity_label: data.title,
+    entity_label: (data as { title?: string })?.title ?? "",
     user,
   })
 
@@ -116,7 +116,7 @@ export async function deletePublication(id: string) {
   }
 
   const { data: existing } = await supabase.from('publications').select('title').eq('id', id).single()
-  const entityLabel = existing?.title ?? `Publication ${id}`
+  const entityLabel = (existing as { title?: string } | null)?.title ?? `Publication ${id}`
 
   const { error } = await supabase
     .from('publications')
