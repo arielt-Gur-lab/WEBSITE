@@ -11,6 +11,8 @@ export type SiteSettingKey =
   | "join_why"
   | "join_openings"
   | "join_before_apply"
+  | "announcement_enabled"
+  | "announcement_text"
 
 export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   const supabase = await createClient()
@@ -32,9 +34,6 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
     return { error: error.message }
   }
 
-  revalidatePath("/admin")
-  revalidatePath("/")
-  revalidatePath("/join")
-  revalidatePath("/contact")
+  revalidatePath("/", "layout")
   return {}
 }

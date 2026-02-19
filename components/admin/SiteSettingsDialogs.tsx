@@ -18,6 +18,105 @@ import { useToast } from "@/components/ui/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 
+interface EditAnnouncementDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  enabled: boolean
+  text: string
+}
+
+export function EditAnnouncementDialog({
+  open,
+  onOpenChange,
+  enabled,
+  text,
+}: EditAnnouncementDialogProps) {
+  const [isEnabled, setIsEnabled] = useState(enabled)
+  const [value, setValue] = useState(text)
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (open) {
+      setIsEnabled(enabled)
+      setValue(text)
+    }
+  }, [open, enabled, text])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await updateSiteSetting("announcement_enabled", isEnabled ? "true" : "false")
+      await updateSiteSetting("announcement_text", value)
+      toast({ title: "Announcement updated!" })
+      onOpenChange(false)
+      router.refresh()
+    } catch (err: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to update",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Edit Announcement Banner</DialogTitle>
+            <DialogDescription>
+              A scrolling message shown below the nav on all pages. Enable and edit the text.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="announcement_enabled"
+                checked={isEnabled}
+                onChange={(e) => setIsEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-input"
+              />
+              <Label
+                htmlFor="announcement_enabled"
+                className="text-sm font-medium leading-none cursor-pointer"
+              >
+                Show announcement banner
+              </Label>
+            </div>
+            <div>
+              <Label htmlFor="announcement_text">Message text</Label>
+              <Textarea
+                id="announcement_text"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="e.g. Lab symposium next week. All welcome!"
+                rows={4}
+                className="mt-2"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 interface EditContactEmailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void

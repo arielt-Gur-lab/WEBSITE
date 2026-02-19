@@ -11,9 +11,10 @@ import {
   EditContactEmailDialog,
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
+  EditAnnouncementDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, Mail, FileText, Type } from "lucide-react"
+import { Plus, Mail, FileText, Type, Megaphone } from "lucide-react"
 
 interface Theme {
   id: string
@@ -43,6 +44,8 @@ const DEFAULTS: Record<string, string> = {
   join_why: "",
   join_openings: "[]",
   join_before_apply: "",
+  announcement_enabled: "false",
+  announcement_text: "",
 }
 
 export default function AdminDashboardClient({
@@ -57,6 +60,7 @@ export default function AdminDashboardClient({
   const [contactEmailOpen, setContactEmailOpen] = useState(false)
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
+  const [announcementOpen, setAnnouncementOpen] = useState(false)
 
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
@@ -70,6 +74,9 @@ export default function AdminDashboardClient({
   } catch {
     joinOpenings = []
   }
+
+  const announcementEnabled = siteSettings.announcement_enabled === "true"
+  const announcementText = siteSettings.announcement_text ?? DEFAULTS.announcement_text
 
   return (
     <div className="space-y-8">
@@ -187,6 +194,14 @@ export default function AdminDashboardClient({
           <Button
             variant="outline"
             className="w-full justify-start"
+            onClick={() => setAnnouncementOpen(true)}
+          >
+            <Megaphone className="h-4 w-4 mr-2" />
+            Edit Announcement Banner
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
             onClick={() => setContactEmailOpen(true)}
           >
             <Mail className="h-4 w-4 mr-2" />
@@ -211,22 +226,12 @@ export default function AdminDashboardClient({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild>
-              <Link href="/admin/publications">Import Publication by DOI</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/publications">View Public Site</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
+      <EditAnnouncementDialog
+        open={announcementOpen}
+        onOpenChange={setAnnouncementOpen}
+        enabled={announcementEnabled}
+        text={announcementText}
+      />
       <EditContactEmailDialog
         open={contactEmailOpen}
         onOpenChange={setContactEmailOpen}

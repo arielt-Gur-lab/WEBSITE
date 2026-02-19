@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Inter, Merriweather } from "next/font/google"
 import "./globals.css"
 import Header from "@/components/layout/Header"
+import AnnouncementBanner from "@/components/layout/AnnouncementBanner"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "@/components/ui/toaster"
 import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
@@ -26,6 +27,8 @@ export default async function RootLayout({
 }) {
   const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
   const contactEmail = settings?.contact_email || "liorgur@gri.org.il"
+  const announcementEnabled = settings?.announcement_enabled === "true"
+  const announcementText = settings?.announcement_text || ""
 
   return (
     <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
@@ -38,6 +41,9 @@ export default async function RootLayout({
           Skip to main content
         </a>
         <Header />
+        {announcementEnabled && announcementText.trim() && (
+          <AnnouncementBanner text={announcementText.trim()} />
+        )}
         <main id="main-content" className="flex-1" tabIndex={-1}>
           {children}
         </main>
