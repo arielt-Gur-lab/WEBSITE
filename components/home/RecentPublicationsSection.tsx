@@ -25,8 +25,8 @@ export default function RecentPublicationsSection({ publications }: { publicatio
       const shouldBlink = sessionStorage.getItem(RETURN_BLINK_KEY) === "1"
       if (shouldBlink) {
         sessionStorage.removeItem(RETURN_BLINK_KEY)
-        setBlinkViewMore(true)
       }
+      setBlinkViewMore(true)
     } else {
       sessionStorage.setItem(RETURN_BLINK_KEY, "1")
     }
@@ -48,11 +48,7 @@ export default function RecentPublicationsSection({ publications }: { publicatio
         <Button
           variant="outline"
           asChild
-          className={
-            blinkViewMore
-              ? "animate-[soft-pulse_2.5s_ease-in-out_infinite]"
-              : ""
-          }
+          className={blinkViewMore ? "blink-soft" : ""}
         >
           <Link href="/publications">View All</Link>
         </Button>

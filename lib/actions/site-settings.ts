@@ -15,6 +15,7 @@ export type SiteSettingKey =
   | "join_before_apply"
   | "announcement_enabled"
   | "announcement_text"
+  | "navbar_leaf_separator_enabled"
 
 export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   const supabase = await createClient()

@@ -12,9 +12,10 @@ import {
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
   EditAnnouncementDialog,
+  EditNavbarSeparatorDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, Mail, FileText, Type, Megaphone } from "lucide-react"
+import { Plus, Mail, FileText, Type, Megaphone, Layout } from "lucide-react"
 
 interface Theme {
   id: string
@@ -47,6 +48,7 @@ const DEFAULTS: Record<string, string> = {
   join_before_apply: "",
   announcement_enabled: "false",
   announcement_text: "",
+  navbar_leaf_separator_enabled: "true",
 }
 
 export default function AdminDashboardClient({
@@ -62,6 +64,7 @@ export default function AdminDashboardClient({
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
+  const [navbarSeparatorOpen, setNavbarSeparatorOpen] = useState(false)
 
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
@@ -80,6 +83,7 @@ export default function AdminDashboardClient({
 
   const announcementEnabled = siteSettings.announcement_enabled === "true"
   const announcementText = siteSettings.announcement_text ?? DEFAULTS.announcement_text
+  const navbarLeafSeparatorEnabled = siteSettings.navbar_leaf_separator_enabled !== "false"
 
   return (
     <div className="space-y-8">
@@ -197,6 +201,14 @@ export default function AdminDashboardClient({
           <Button
             variant="outline"
             className="w-full justify-start"
+            onClick={() => setNavbarSeparatorOpen(true)}
+          >
+            <Layout className="h-4 w-4 mr-2" />
+            Navbar Separator (leaf image)
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
             onClick={() => setAnnouncementOpen(true)}
           >
             <Megaphone className="h-4 w-4 mr-2" />
@@ -229,6 +241,11 @@ export default function AdminDashboardClient({
         </CardContent>
       </Card>
 
+      <EditNavbarSeparatorDialog
+        open={navbarSeparatorOpen}
+        onOpenChange={setNavbarSeparatorOpen}
+        enabled={navbarLeafSeparatorEnabled}
+      />
       <EditAnnouncementDialog
         open={announcementOpen}
         onOpenChange={setAnnouncementOpen}

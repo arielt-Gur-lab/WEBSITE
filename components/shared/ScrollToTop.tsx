@@ -26,11 +26,11 @@ export default function ScrollToTop() {
     <Button
       size="icon"
       variant="default"
-      className="fixed bottom-8 left-8 z-[100] h-14 w-14 rounded-full shadow-xl bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/20"
+      className="fixed bottom-8 left-8 z-[100] h-7 w-7 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 border border-primary-foreground/20"
       onClick={scrollToTop}
       aria-label="Scroll to top"
     >
-      <ArrowUp className="h-6 w-6" />
+      <ArrowUp className="h-3.5 w-3.5" />
     </Button>
   )
 }

@@ -32,8 +32,8 @@ export default async function HomePage() {
       <div>
         <ContentSection>
           <h2 className="font-serif text-3xl font-bold mb-2 text-center">Research Areas</h2>
-          <p className="text-muted-foreground mb-6 text-center">Exploring innovative solutions to plant health challenges</p>
-          <div className="mt-6">
+          <p className="text-muted-foreground mb-4 text-center">Exploring innovative solutions to plant health challenges</p>
+          <div className="mt-10 pt-4">
             <ThemeIconBar themes={themes} />
           </div>
         </ContentSection>

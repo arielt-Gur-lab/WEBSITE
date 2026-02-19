@@ -31,6 +31,7 @@ export default async function RootLayout({
   const contactEmail = settings?.contact_email || "liorgur@gri.org.il"
   const announcementEnabled = settings?.announcement_enabled === "true"
   const announcementText = settings?.announcement_text || ""
+  const navbarLeafSeparatorEnabled = settings?.navbar_leaf_separator_enabled !== "false"
 
   return (
     <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
@@ -42,7 +43,7 @@ export default async function RootLayout({
         >
           Skip to main content
         </a>
-        <Header />
+        <Header showLeafSeparator={navbarLeafSeparatorEnabled} />
         {announcementEnabled && announcementText.trim() && (
           <AnnouncementBanner text={announcementText.trim()} />
         )}

@@ -20,8 +20,11 @@ export default function CapabilitiesGridClient({
   const centerIndex = Math.floor(capabilities.length / 2)
   const [focusedIndex, setFocusedIndex] = useState(centerIndex)
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
+  const [lastHoveredIndex, setLastHoveredIndex] = useState<number>(centerIndex)
+  const [hasHoveredEver, setHasHoveredEver] = useState(false)
 
-  const effectiveIndex = hoverIndex !== null ? hoverIndex : focusedIndex
+  const effectiveIndex =
+    hoverIndex !== null ? hoverIndex : hasHoveredEver ? lastHoveredIndex : focusedIndex
 
   useEffect(() => {
     const container = containerRef.current
@@ -73,7 +76,11 @@ export default function CapabilitiesGridClient({
           key={cap.id}
           data-cap-index={i}
           onMouseEnter={() => setHoverIndex(i)}
-          onMouseLeave={() => setHoverIndex(null)}
+          onMouseLeave={() => {
+            setHoverIndex(null)
+            setLastHoveredIndex(i)
+            setHasHoveredEver(true)
+          }}
           className={`overflow-hidden group cursor-pointer transition-all duration-500 ease-out ${
             effectiveIndex === i
               ? "scale-105 shadow-xl ring-2 ring-primary/30 z-10"

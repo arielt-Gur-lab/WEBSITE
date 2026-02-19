@@ -166,7 +166,10 @@
   /* Subtle slow pulse for View All - gentle, continuous */
   @keyframes soft-pulse {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.85; }
+    50% { opacity: 0.82; }
+  }
+  .blink-soft {
+    animation: soft-pulse 2.5s ease-in-out infinite;
   }
 
   /* Screen reader only */

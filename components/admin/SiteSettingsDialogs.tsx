@@ -16,7 +16,7 @@ import {
 import { updateSiteSetting, type SiteSettingKey } from "@/lib/actions/site-settings"
 import { useToast } from "@/components/ui/use-toast"
 import { useRouter } from "next/navigation"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Loader2, Plus, Trash2, Layout } from "lucide-react"
 
 interface EditAnnouncementDialogProps {
   open: boolean
@@ -100,6 +100,87 @@ export function EditAnnouncementDialog({
                 rows={4}
                 className="mt-2"
               />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface EditNavbarSeparatorDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  enabled: boolean
+}
+
+export function EditNavbarSeparatorDialog({
+  open,
+  onOpenChange,
+  enabled,
+}: EditNavbarSeparatorDialogProps) {
+  const [isEnabled, setIsEnabled] = useState(enabled)
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (open) setIsEnabled(enabled)
+  }, [open, enabled])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await updateSiteSetting("navbar_leaf_separator_enabled", isEnabled ? "true" : "false")
+      toast({ title: "Navbar separator updated!" })
+      onOpenChange(false)
+      router.refresh()
+    } catch (err: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to update",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Navbar Separator</DialogTitle>
+            <DialogDescription>
+              Show or hide the leaf-row image below the navigation bar.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="navbar_leaf_separator_enabled"
+                checked={isEnabled}
+                onChange={(e) => setIsEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-input"
+              />
+              <Label
+                htmlFor="navbar_leaf_separator_enabled"
+                className="text-sm font-medium leading-none cursor-pointer"
+              >
+                Show leaf-row separator below navbar
+              </Label>
             </div>
           </div>
           <DialogFooter>
