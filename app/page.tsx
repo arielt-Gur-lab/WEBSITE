@@ -7,7 +7,7 @@ import { getThemes, getPublications, getNewsItems, getSiteSettings } from "@/lib
 import HeroSection from "@/components/home/HeroSection";
 import LeafSeparator from "@/components/shared/LeafSeparator";
 import ThemeIconBar from "@/components/shared/ThemeIconBar";
-import RecentPublicationCard from "@/components/home/RecentPublicationCard";
+import RecentPublicationsSection from "@/components/home/RecentPublicationsSection";
 
 export const revalidate = 3600;
 
@@ -40,49 +40,15 @@ export default async function HomePage() {
         <LeafSeparator />
 
         <ContentSection className="bg-gradient-to-b from-background to-muted/20">
-          <div className="flex justify-between items-center mb-8 -ml-2 md:-ml-4">
-            <div>
-              <h2 className="font-serif text-3xl font-bold mb-2">Recent Publications</h2>
-              <p className="text-muted-foreground">Latest research findings and discoveries</p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link href="/publications">View All</Link>
-            </Button>
-          </div>
-          {recentPublications.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">
-              No publications available yet.
-            </p>
-          ) : (
-            <div className="relative">
-              {/* Vertical timeline line */}
-              <div className="absolute left-0 top-0 bottom-0 w-1 rounded-full opacity-30" style={{background: 'linear-gradient(to bottom, hsl(var(--primary)), #9b9443, #7a7635)'}}></div>
-              <div className="absolute left-0 top-0 bottom-0 w-1 rounded-full animate-pulse" style={{background: 'linear-gradient(to bottom, hsl(var(--primary) / 0.5), #9b9443aa, #7a7635aa)'}}></div>
-
-              <div className="pl-6 space-y-0">
-                {recentPublications.map((pub) => (
-                  <div key={pub.id} className="relative flex items-center gap-3 py-4">
-                    {/* Dot centered on the timeline line (line is 4px at left 0, so center at 2px) */}
-                    <div className="absolute top-1/2 -translate-y-1/2 w-0 z-10" style={{ left: "2px" }}>
-                      <div className="w-5 h-5 rounded-full border-4 border-background shadow-lg -translate-x-1/2" style={{background: 'linear-gradient(to bottom right, hsl(var(--primary)), #9b9443)'}}></div>
-                    </div>
-                    {/* Year */}
-                    <div className="pl-6 flex-shrink-0">
-                      <span className="text-xs font-bold text-primary whitespace-nowrap px-2 py-0.5 rounded-md bg-primary/15 border border-primary/30">
-                        {pub.year}
-                      </span>
-                    </div>
-                    {/* Title box: title + authors; hover expands to show abstract if available */}
-                    <RecentPublicationCard
-                      title={pub.title}
-                      authors={pub.authors}
-                      abstract={pub.abstract}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <RecentPublicationsSection
+            publications={recentPublications.map((p) => ({
+              id: p.id,
+              title: p.title,
+              authors: p.authors,
+              abstract: p.abstract,
+              year: p.year,
+            }))}
+          />
         </ContentSection>
 
         {/* Leaf separator between sections */}

@@ -36,13 +36,13 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
 
   return (
     <div className="space-y-8">
-      {/* Icon Bar */}
-      <div className="flex flex-wrap justify-center gap-6 md:gap-8">
+      {/* Icon Bar - horizontally scrollable on mobile for readability */}
+      <div className="flex overflow-x-auto overflow-y-hidden justify-start md:justify-center gap-6 md:gap-8 pb-2 -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory [scrollbar-width:thin]">
         {imageThemes.map((theme) => (
           <button
             key={theme.id}
             onClick={() => setSelectedId(theme.id)}
-            className="group flex flex-col items-center gap-3 transition-all duration-300"
+            className="group flex flex-col items-center gap-3 transition-all duration-300 flex-shrink-0 snap-center"
             aria-label={`Select ${theme.name}`}
           >
             {/* Icon Container */}
@@ -85,9 +85,9 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
         ))}
       </div>
 
-      {/* Description Area - fixed min-height so section doesn't jump when changing theme */}
+      {/* Scrollable card under selected row - smooth transition, scrollable content */}
       <div
-        className="mx-auto max-w-3xl min-h-[220px] rounded-xl bg-muted/30 p-6 md:p-8 border border-border/50 flex flex-col justify-center"
+        className="mx-auto max-w-3xl min-h-[220px] max-h-[320px] overflow-y-auto rounded-xl bg-muted/30 p-6 md:p-8 border border-border/50 flex flex-col justify-center transition-all duration-300 ease-out [scrollbar-width:thin]"
         key={selectedTheme?.id ?? "none"}
       >
         {selectedTheme ? (

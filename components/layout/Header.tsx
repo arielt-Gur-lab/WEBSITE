@@ -167,9 +167,17 @@ export default function Header() {
           </Button>
         </div>
 
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
-          <nav id="mobile-menu" className="md:hidden py-4 space-y-1" aria-label="Mobile navigation">
+        {/* Mobile Navigation - slide-down animation instead of jump */}
+        <nav
+          id="mobile-menu"
+          className={cn(
+            "md:hidden overflow-hidden transition-[max-height,opacity,padding] duration-300 ease-out",
+            mobileMenuOpen ? "max-h-[80vh] opacity-100 py-4" : "max-h-0 opacity-0 py-0 pointer-events-none"
+          )}
+          aria-label="Mobile navigation"
+          aria-hidden={!mobileMenuOpen}
+        >
+          <div className="space-y-1">
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
@@ -269,8 +277,8 @@ export default function Header() {
             >
               Gallery
             </Link>
-          </nav>
-        )}
+          </div>
+        </nav>
       </div>
     </header>
   )

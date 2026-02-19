@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { Inter, Merriweather } from "next/font/google"
 import "./globals.css"
 import Header from "@/components/layout/Header"
+import HomeReturnTracker from "@/components/layout/HomeReturnTracker"
+import ScrollToTop from "@/components/shared/ScrollToTop"
 import AnnouncementBanner from "@/components/layout/AnnouncementBanner"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "@/components/ui/toaster"
@@ -44,12 +46,14 @@ export default async function RootLayout({
         {announcementEnabled && announcementText.trim() && (
           <AnnouncementBanner text={announcementText.trim()} />
         )}
+        <HomeReturnTracker />
         <main id="main-content" className="flex-1" tabIndex={-1}>
           {children}
         </main>
         <Footer contactEmail={contactEmail} />
         <AccessibilityToolbar />
         <Toaster />
+        <ScrollToTop />
       </body>
     </html>
   )
