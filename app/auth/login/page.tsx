@@ -50,7 +50,7 @@ function LoginForm() {
       })
       if (error) throw error
       setStep('code')
-      setMessage({ type: 'success', text: 'Check your email for the 6-digit code.' })
+      setMessage({ type: 'success', text: 'Check your email for the login code.' })
     } catch (err: unknown) {
       setMessage({
         type: 'error',
@@ -64,8 +64,8 @@ function LoginForm() {
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault()
     const token = code.replace(/\s/g, '')
-    if (!token || token.length !== 6) {
-      setMessage({ type: 'error', text: 'Please enter the 6-digit code from your email.' })
+    if (!token || token.length < 6 || token.length > 10) {
+      setMessage({ type: 'error', text: 'Please enter the full code from your email (6–10 characters).' })
       return
     }
     setLoading(true)
@@ -98,7 +98,7 @@ function LoginForm() {
           <CardDescription>
             {step === 'email'
               ? 'Enter your email to receive a one-time login code'
-              : `Enter the 6-digit code sent to ${email}`}
+              : `Enter the code sent to ${email}`}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -176,7 +176,7 @@ function LoginForm() {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="000000"
-                  maxLength={6}
+                  maxLength={10}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   disabled={loading}
@@ -203,7 +203,7 @@ function LoginForm() {
                 >
                   Back
                 </Button>
-                <Button type="submit" className="flex-1" disabled={loading || code.length !== 6}>
+                <Button type="submit" className="flex-1" disabled={loading || code.length < 6}>
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

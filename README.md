@@ -83,7 +83,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
    - Enable "Email" provider
    - Disable password authentication if desired
    - **Configure email template for OTP**: Go to Authentication → Email Templates → Magic Link
-     - Replace the template body to send a 6-digit code instead of a link:
+     - Replace the template body to send the OTP code instead of a link. **Important:** use `{{ .Token }}` (the numeric OTP) — do NOT use `{{ .TokenHash }}` (that's for links and will produce invalid codes):
      ```
      <h2>One-time login code</h2>
      <p>Your admin login code is: {{ .Token }}</p>
