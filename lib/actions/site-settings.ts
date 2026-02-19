@@ -8,6 +8,9 @@ export type SiteSettingKey =
   | "hero_title"
   | "hero_description"
   | "join_page_content"
+  | "join_why"
+  | "join_openings"
+  | "join_before_apply"
 
 export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   const supabase = await createClient()

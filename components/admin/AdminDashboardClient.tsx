@@ -11,6 +11,7 @@ import {
   EditContactEmailDialog,
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
+  type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
 import { Plus, Mail, FileText, Type } from "lucide-react"
 
@@ -39,6 +40,9 @@ const DEFAULTS: Record<string, string> = {
   hero_description:
     "Our lab focuses on understanding plant-pathogen interactions, developing rapid diagnostic tools, and creating sustainable disease management strategies.",
   join_page_content: "",
+  join_why: "",
+  join_openings: "[]",
+  join_before_apply: "",
 }
 
 export default function AdminDashboardClient({
@@ -57,7 +61,15 @@ export default function AdminDashboardClient({
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
   const heroDescription = siteSettings.hero_description ?? DEFAULTS.hero_description
-  const joinPageContent = siteSettings.join_page_content ?? DEFAULTS.join_page_content
+  const joinWhy = siteSettings.join_why ?? DEFAULTS.join_why
+  const joinBeforeApply = siteSettings.join_before_apply ?? DEFAULTS.join_before_apply
+  let joinOpenings: JoinOpening[] = []
+  try {
+    joinOpenings = JSON.parse(siteSettings.join_openings ?? DEFAULTS.join_openings) as JoinOpening[]
+    if (!Array.isArray(joinOpenings)) joinOpenings = []
+  } catch {
+    joinOpenings = []
+  }
 
   return (
     <div className="space-y-8">
@@ -229,7 +241,9 @@ export default function AdminDashboardClient({
       <EditJoinUsPageDialog
         open={joinUsPageOpen}
         onOpenChange={setJoinUsPageOpen}
-        initialValue={joinPageContent}
+        joinWhy={joinWhy}
+        joinOpenings={joinOpenings}
+        joinBeforeApply={joinBeforeApply}
       />
 
       <PersonDialog open={personOpen} onOpenChange={setPersonOpen} />
