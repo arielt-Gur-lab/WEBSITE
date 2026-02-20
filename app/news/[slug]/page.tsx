@@ -2,9 +2,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
+import ShareButtons from "@/components/shared/ShareButtons"
 import { getNewsItemBySlug } from "@/lib/db/queries"
 import { Calendar, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
 
 export const revalidate = 3600
 
@@ -59,9 +62,12 @@ export default async function NewsItemPage({ params }: PageProps) {
 
             {/* Main: title, summary, full text */}
             <div className="flex-1 min-w-0">
-              <h1 className="font-serif text-3xl md:text-4xl font-bold mb-4 text-foreground">
-                {news.title}
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground">
+                  {news.title}
+                </h1>
+                <ShareButtons title={news.title} url={`${BASE_URL}/news/${slug}`} />
+              </div>
               {news.summary && (
                 <div className="text-lg text-muted-foreground mb-6">
                   <MarkdownContent>{news.summary}</MarkdownContent>

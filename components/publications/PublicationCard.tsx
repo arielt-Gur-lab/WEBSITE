@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ExternalLink } from "lucide-react"
+import ShareButtons from "@/components/shared/ShareButtons"
 
 interface Publication {
   id: string
@@ -20,12 +21,16 @@ interface PublicationCardProps {
   publication: Publication
 }
 
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
+
 export default function PublicationCard({ publication }: PublicationCardProps) {
   const { doi, title, authors, journal, year, volume, pages, abstract, pdf_url, external_url } = publication
   
   const shortAbstract = abstract && abstract.length > 250 
     ? abstract.slice(0, 250) + '...' 
     : abstract
+
+  const shareUrl = doi ? `https://doi.org/${doi}` : `${BASE_URL}/publications`
 
   return (
     <Card>
@@ -76,6 +81,7 @@ export default function PublicationCard({ publication }: PublicationCardProps) {
               Publisher <ExternalLink className="h-3 w-3" />
             </a>
           )}
+          <ShareButtons title={title} url={shareUrl} />
         </div>
       </CardContent>
     </Card>
