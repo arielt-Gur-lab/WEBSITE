@@ -365,9 +365,12 @@ Or use Supabase CLI: `supabase db push` (migrations), then run `seed.sql` manual
 - Check API status at https://status.crossref.org
 - Review rate limits (polite pool: 50 req/sec)
 
-## Next Steps
+## Documentation
 
-See `docs/PI_DEMO_SCRIPT.md` for a guided walkthrough of all features.
+- **`docs/PI_DEMO_SCRIPT.md`** – Guided walkthrough of all features
+- **`docs/ARCHITECTURE.md`** – System architecture overview
+- **`docs/QUICKSTART.md`** – 5-minute setup guide
+- **`docs/`** – Additional implementation notes, migration instructions, and summaries
 
 ## License
 
