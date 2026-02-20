@@ -1,8 +1,19 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { getProjectPersonIds } from "@/lib/db/queries"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { updateProjectSchema } from "@/lib/schemas/server-actions"
+
+const projectInsertKeys = [
+  "title", "slug", "description", "theme_id", "status",
+  "start_date", "end_date", "funding", "image_url",
+  "image_display_width", "image_display_height",
+  "intro_text", "content", "cta_heading", "cta_text",
+  "cta_button_label", "cta_button_url",
+  "findings", "external_url", "grant_url",
+] as const
 
 export async function createProject(data: {
   title: string
@@ -12,9 +23,19 @@ export async function createProject(data: {
   status: string
   start_date: string | null
   end_date: string | null
+  funding?: string | null
   image_url: string | null
   image_display_width?: number | null
   image_display_height?: number | null
+  intro_text?: string | null
+  content?: string | null
+  cta_heading?: string | null
+  cta_text?: string | null
+  cta_button_label?: string | null
+  cta_button_url?: string | null
+  findings?: string | null
+  external_url?: string | null
+  grant_url?: string | null
 }) {
   const supabase = await createClient()
 
@@ -24,11 +45,34 @@ export async function createProject(data: {
     return { error: 'Not authenticated' }
   }
 
+  const payload: Record<string, unknown> = {
+    title: data.title,
+    slug: data.slug,
+    description: data.description || null,
+    theme_id: data.theme_id || null,
+    status: data.status,
+    start_date: data.start_date || null,
+    end_date: data.end_date || null,
+    funding: data.funding ?? null,
+    image_url: data.image_url || null,
+    image_display_width: data.image_display_width ?? null,
+    image_display_height: data.image_display_height ?? null,
+    intro_text: data.intro_text ?? null,
+    content: data.content ?? null,
+    cta_heading: data.cta_heading ?? null,
+    cta_text: data.cta_text ?? null,
+    cta_button_label: data.cta_button_label ?? null,
+    cta_button_url: data.cta_button_url ?? null,
+    findings: data.findings ?? null,
+    external_url: data.external_url ?? null,
+    grant_url: data.grant_url ?? null,
+  }
+
   const { data: project, error } = await supabase
     .from('projects')
-    // @ts-ignore - Supabase type generation issue
+    // @ts-expect-error Supabase generated types may lag schema
     .insert({
-      ...data,
+      ...payload,
       updated_by: user.id,
     })
     .select()
@@ -46,8 +90,10 @@ export async function createProject(data: {
     user,
   })
 
+  const slug = (project as { slug?: string })?.slug
   revalidatePath('/admin/projects')
   revalidatePath('/projects')
+  if (slug) revalidatePath(`/projects/${slug}`)
   
   return { data: project, error: null }
 }
@@ -60,9 +106,16 @@ export async function updateProject(id: string, data: {
   status?: string
   start_date?: string | null
   end_date?: string | null
+  funding?: string | null
   image_url?: string | null
   image_display_width?: number | null
   image_display_height?: number | null
+  intro_text?: string | null
+  content?: string | null
+  cta_heading?: string | null
+  cta_text?: string | null
+  cta_button_label?: string | null
+  cta_button_url?: string | null
 }) {
   const supabase = await createClient()
 
@@ -72,13 +125,24 @@ export async function updateProject(id: string, data: {
     return { error: 'Not authenticated' }
   }
 
+  const parsed = updateProjectSchema.safeParse(data)
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().formErrors.join(", ") || "Invalid data" }
+  }
+
+  const payload: Record<string, unknown> = { updated_by: user.id }
+  for (const k of projectInsertKeys) {
+    const v = data[k as keyof typeof data]
+    if (v !== undefined) payload[k] = v === "" ? null : v
+  }
+
+  const { data: existing } = await supabase.from('projects').select('slug').eq('id', id).single()
+  const oldSlug = (existing as { slug?: string } | null)?.slug
+
   const { data: project, error } = await supabase
     .from('projects')
-    // @ts-ignore - Supabase type generation issue
-    .update({
-      ...data,
-      updated_by: user.id,
-    })
+    // @ts-expect-error Supabase generated types may lag schema
+    .update(payload)
     .eq('id', id)
     .select()
     .single()
@@ -95,8 +159,11 @@ export async function updateProject(id: string, data: {
     user,
   })
 
+  const newSlug = (project as { slug?: string })?.slug
   revalidatePath('/admin/projects')
   revalidatePath('/projects')
+  if (newSlug) revalidatePath(`/projects/${newSlug}`)
+  if (oldSlug && oldSlug !== newSlug) revalidatePath(`/projects/${oldSlug}`)
   
   return { data: project, error: null }
 }
@@ -110,8 +177,10 @@ export async function deleteProject(id: string) {
     return { error: 'Not authenticated' }
   }
 
-  const { data: existing } = await supabase.from('projects').select('title').eq('id', id).single()
+  const { data: existing } = await supabase.from('projects').select('title, slug').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Project ${id}`
+
+  const slug = (existing as { slug?: string } | null)?.slug
 
   const { error } = await supabase
     .from('projects')
@@ -132,6 +201,41 @@ export async function deleteProject(id: string) {
 
   revalidatePath('/admin/projects')
   revalidatePath('/projects')
+  if (slug) revalidatePath(`/projects/${slug}`)
   
   return { error: null }
+}
+
+export async function setProjectPeople(projectId: string, personIds: string[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { data: project } = await supabase
+    .from('projects')
+    .select('id, slug')
+    .eq('id', projectId)
+    .single()
+  if (!project) return { error: 'Project not found' }
+
+  await supabase.from('project_people').delete().eq('project_id', projectId)
+
+  if (personIds.length > 0) {
+    const rows = personIds.map((person_id) => ({ project_id: projectId, person_id }))
+    const { error } = await supabase
+      .from('project_people')
+      // @ts-expect-error Supabase generated types may lag schema
+      .insert(rows)
+    if (error) return { error: error.message }
+  }
+
+  const slug = (project as { slug?: string })?.slug
+  revalidatePath('/admin/projects')
+  revalidatePath('/projects')
+  if (slug) revalidatePath(`/projects/${slug}`)
+  return { error: null }
+}
+
+export async function fetchProjectPersonIds(projectId: string): Promise<string[]> {
+  return getProjectPersonIds(projectId)
 }

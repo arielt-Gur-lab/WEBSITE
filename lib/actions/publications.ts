@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { getPublicationProjectIds } from '@/lib/db/queries'
 import { generateAPACitation } from '@/lib/utils/citation'
 import { logAdminAction } from './admin-log'
 import { updatePublicationSchema } from '@/lib/schemas/server-actions'
@@ -83,14 +84,15 @@ export async function updatePublication(id: string, updates: unknown) {
     return { error: 'Not authenticated' }
   }
 
+  const { project_ids, ...rest } = parsed.data
   const updateData = {
-    ...parsed.data,
+    ...rest,
     updated_by: user.id,
   }
 
   const { data, error } = await supabase
     .from('publications')
-    // @ts-ignore - Supabase type generation issue
+    // @ts-expect-error Supabase type generation issue
     .update(updateData)
     .eq('id', id)
     .select()
@@ -98,6 +100,16 @@ export async function updatePublication(id: string, updates: unknown) {
 
   if (error) {
     return { error: error.message }
+  }
+
+  if (project_ids !== undefined) {
+    await supabase.from('publication_projects').delete().eq('publication_id', id)
+    if (project_ids.length > 0) {
+      await supabase
+        .from('publication_projects')
+        // @ts-expect-error Supabase generated types may lag schema
+        .insert(project_ids.map((project_id) => ({ publication_id: id, project_id })))
+    }
   }
 
   await logAdminAction({
@@ -149,4 +161,8 @@ export async function deletePublication(id: string) {
   revalidatePath('/')
 
   return { error: null }
+}
+
+export async function fetchPublicationProjectIds(publicationId: string): Promise<string[]> {
+  return getPublicationProjectIds(publicationId)
 }

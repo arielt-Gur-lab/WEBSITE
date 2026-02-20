@@ -13,7 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { updatePublication } from "@/lib/actions/publications"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { updatePublication, fetchPublicationProjectIds } from "@/lib/actions/publications"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -33,18 +40,26 @@ interface Publication {
   external_url: string | null
 }
 
+interface Project {
+  id: string
+  title: string
+}
+
 interface EditPublicationDialogProps {
   publication: Publication
+  projects: Project[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
 export default function EditPublicationDialog({
   publication,
+  projects,
   open,
   onOpenChange,
 }: EditPublicationDialogProps) {
   const [loading, setLoading] = useState(false)
+  const [projectIds, setProjectIds] = useState<string[]>([])
   const [formData, setFormData] = useState({
     title: publication.title,
     authors: publication.authors.join(", "),
@@ -74,8 +89,15 @@ export default function EditPublicationDialog({
         pdf_url: publication.pdf_url || "",
         external_url: publication.external_url || "",
       })
+      fetchPublicationProjectIds(publication.id).then(setProjectIds)
     }
   }, [publication, open])
+
+  const toggleProject = (id: string) => {
+    setProjectIds((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    )
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -99,6 +121,7 @@ export default function EditPublicationDialog({
         doi: formData.doi || null,
         pdf_url: formData.pdf_url || null,
         external_url: formData.external_url || null,
+        project_ids: projectIds,
       })
 
       if (result.error) {
@@ -262,6 +285,31 @@ export default function EditPublicationDialog({
               placeholder="https://example.com/publication"
             />
           </div>
+
+          {projects.length > 0 && (
+            <div>
+              <Label>Related Projects</Label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Link this publication to projects for display on project pages.
+              </p>
+              <div className="max-h-40 overflow-y-auto rounded-lg border p-3 space-y-2">
+                {projects.map((p) => (
+                  <label
+                    key={p.id}
+                    className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded px-2 py-1"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={projectIds.includes(p.id)}
+                      onChange={() => toggleProject(p.id)}
+                      className="rounded border-input"
+                    />
+                    <span className="text-sm">{p.title}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
 
           <DialogFooter>
             <Button

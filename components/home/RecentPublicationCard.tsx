@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 
 interface RecentPublicationCardProps {
@@ -8,6 +7,8 @@ interface RecentPublicationCardProps {
   title: string
   authors: string[]
   abstract: string | null
+  isExpanded?: boolean
+  onToggle?: () => void
 }
 
 export default function RecentPublicationCard({
@@ -15,13 +16,14 @@ export default function RecentPublicationCard({
   title,
   authors,
   abstract,
+  isExpanded = false,
+  onToggle,
 }: RecentPublicationCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false)
   const hasAbstract = abstract && abstract.trim().length > 0
 
   const handleClick = () => {
-    if (hasAbstract) {
-      setIsExpanded((v) => !v)
+    if (hasAbstract && onToggle) {
+      onToggle()
     } else if (id) {
       window.location.href = "/publications"
     }

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next"
-import { getProjects, getNewsItems } from "@/lib/db/queries"
+import { getProjects, getNewsItems, getCapabilities } from "@/lib/db/queries"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
 
@@ -17,9 +17,10 @@ const staticRoutes: MetadataRoute.Sitemap = [
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [projects, newsItems] = await Promise.all([
+  const [projects, newsItems, capabilities] = await Promise.all([
     getProjects().catch(() => []),
     getNewsItems().catch(() => []),
+    getCapabilities().catch(() => []),
   ])
 
   const projectUrls: MetadataRoute.Sitemap = (projects as { slug?: string }[])
@@ -38,5 +39,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }))
 
-  return [...staticRoutes, ...projectUrls, ...newsUrls]
+  const capabilityUrls: MetadataRoute.Sitemap = (capabilities as { slug?: string }[])
+    .filter((c) => c?.slug)
+    .map((c) => ({
+      url: `${BASE_URL}/capabilities/${c.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    }))
+
+  return [...staticRoutes, ...projectUrls, ...newsUrls, ...capabilityUrls]
 }

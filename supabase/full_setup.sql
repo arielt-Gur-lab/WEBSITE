@@ -474,3 +474,24 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO site_settings (key, value, updated_at) VALUES
   ('join_openings_enabled', 'true', NOW())
 ON CONFLICT (key) DO NOTHING;
+
+-- === 017: Capabilities detail page ===
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS intro_text TEXT;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS content TEXT;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS cta_heading TEXT;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS cta_text TEXT;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS cta_button_label TEXT;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS cta_button_url TEXT;
+
+-- === 018: Projects detail page ===
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS intro_text TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS content TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_heading TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_text TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_button_label TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_button_url TEXT;
+
+-- === 019: Project page features (findings, external links) ===
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS findings TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS external_url TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS grant_url TEXT;

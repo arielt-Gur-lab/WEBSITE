@@ -58,6 +58,15 @@ export type Database = {
           image_url: string | null
           image_display_width: number | null
           image_display_height: number | null
+          intro_text: string | null
+          content: string | null
+          cta_heading: string | null
+          cta_text: string | null
+          cta_button_label: string | null
+          cta_button_url: string | null
+          findings: string | null
+          external_url: string | null
+          grant_url: string | null
           created_at: string
           updated_at: string
           updated_by: string | null
@@ -75,6 +84,15 @@ export type Database = {
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
+          intro_text?: string | null
+          content?: string | null
+          cta_heading?: string | null
+          cta_text?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
+          findings?: string | null
+          external_url?: string | null
+          grant_url?: string | null
           created_at?: string
           updated_at?: string
           updated_by?: string | null
@@ -92,6 +110,15 @@ export type Database = {
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
+          intro_text?: string | null
+          content?: string | null
+          cta_heading?: string | null
+          cta_text?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
+          findings?: string | null
+          external_url?: string | null
+          grant_url?: string | null
           created_at?: string
           updated_at?: string
           updated_by?: string | null
@@ -238,6 +265,12 @@ export type Database = {
           image_url: string | null
           image_display_width: number | null
           image_display_height: number | null
+          intro_text: string | null
+          content: string | null
+          cta_heading: string | null
+          cta_text: string | null
+          cta_button_label: string | null
+          cta_button_url: string | null
           created_at: string
           updated_at: string
           updated_by: string | null
@@ -252,6 +285,12 @@ export type Database = {
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
+          intro_text?: string | null
+          content?: string | null
+          cta_heading?: string | null
+          cta_text?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
           created_at?: string
           updated_at?: string
           updated_by?: string | null
@@ -266,6 +305,12 @@ export type Database = {
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
+          intro_text?: string | null
+          content?: string | null
+          cta_heading?: string | null
+          cta_text?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
           created_at?: string
           updated_at?: string
           updated_by?: string | null

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import RecentPublicationCard from "./RecentPublicationCard"
 
@@ -19,6 +19,8 @@ interface Pub {
 export default function RecentPublicationsSection({ publications }: { publications: Pub[] }) {
   const pathname = usePathname()
   const [blinkViewMore, setBlinkViewMore] = useState(false)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const prevExpandedIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (pathname === "/") {
@@ -31,6 +33,17 @@ export default function RecentPublicationsSection({ publications }: { publicatio
       sessionStorage.setItem(RETURN_BLINK_KEY, "1")
     }
   }, [pathname])
+
+  // When a card is opened, scroll it to the top of the viewport
+  useEffect(() => {
+    if (expandedId && expandedId !== prevExpandedIdRef.current) {
+      prevExpandedIdRef.current = expandedId
+      const el = document.getElementById(`pub-card-${expandedId}`)
+      el?.scrollIntoView({ behavior: "smooth", block: "start" })
+    } else if (!expandedId) {
+      prevExpandedIdRef.current = null
+    }
+  }, [expandedId])
 
   if (publications.length === 0) {
     return (
@@ -70,7 +83,11 @@ export default function RecentPublicationsSection({ publications }: { publicatio
         />
         <div className="pl-6 space-y-0">
           {publications.map((pub) => (
-            <div key={pub.id} className="relative flex items-center gap-3 py-4">
+            <div
+              key={pub.id}
+              id={`pub-card-${pub.id}`}
+              className="relative flex items-center gap-3 py-4"
+            >
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-0 z-10"
                 style={{ left: "2px" }}
@@ -93,6 +110,12 @@ export default function RecentPublicationsSection({ publications }: { publicatio
                 title={pub.title}
                 authors={pub.authors}
                 abstract={pub.abstract}
+                isExpanded={expandedId === pub.id}
+                onToggle={
+                  pub.abstract?.trim()
+                    ? () => setExpandedId((prev) => (prev === pub.id ? null : pub.id))
+                    : undefined
+                }
               />
             </div>
           ))}

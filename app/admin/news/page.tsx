@@ -12,10 +12,26 @@ export default async function AdminNewsPage() {
     .select('*')
     .order('published_date', { ascending: false })
 
-  const newsItems = (data || []).map((item: any) => ({
+  const rawItems = (data || []) as Array<Record<string, unknown>>
+  const newsItems = rawItems.map((item) => ({
     ...item,
-    published_at: item.published_date ?? item.published_at,
-  }))
+    published_at: (item.published_date ?? item.published_at ?? "") as string,
+  })) as Array<{
+    id: string
+    title: string
+    summary: string | null
+    content: string | null
+    published_at: string
+    image_url: string | null
+    created_at: string
+    updated_at: string
+    linked_project_id?: string | null
+  }>
 
-  return <NewsClient initialNewsItems={newsItems} />
+  const { data: projects } = await supabase
+    .from('projects')
+    .select('id, title')
+    .order('title', { ascending: true })
+
+  return <NewsClient initialNewsItems={newsItems} projects={projects || []} />
 }

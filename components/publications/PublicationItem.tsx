@@ -23,11 +23,17 @@ interface Publication {
   updated_at: string
 }
 
-interface PublicationItemProps {
-  publication: Publication
+interface Project {
+  id: string
+  title: string
 }
 
-export default function PublicationItem({ publication }: PublicationItemProps) {
+interface PublicationItemProps {
+  publication: Publication
+  projects: Project[]
+}
+
+export default function PublicationItem({ publication, projects }: PublicationItemProps) {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -74,6 +80,7 @@ export default function PublicationItem({ publication }: PublicationItemProps) {
 
       <EditPublicationDialog
         publication={publication}
+        projects={projects}
         open={editOpen}
         onOpenChange={setEditOpen}
       />

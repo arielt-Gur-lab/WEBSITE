@@ -1,11 +1,13 @@
 "use client"
 
 import { useRef, useEffect, useState } from "react"
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 
 interface Cap {
   id: string
+  slug: string
   name: string
   description: string | null
   image_url: string | null
@@ -71,9 +73,13 @@ export default function CapabilitiesGridClient({
       ref={containerRef}
       className="grid md:grid-cols-3 gap-6"
     >
-      {capabilities.map((cap, i) => (
-        <Card
+      {capabilities.map((cap, i) => {
+        const slug = cap.slug || cap.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
+        return (
+        <Link
           key={cap.id}
+          href={slug ? `/capabilities/${slug}` : "/capabilities"}
+          className="block"
           data-cap-index={i}
           onMouseEnter={() => setHoverIndex(i)}
           onMouseLeave={() => {
@@ -81,6 +87,8 @@ export default function CapabilitiesGridClient({
             setLastHoveredIndex(i)
             setHasHoveredEver(true)
           }}
+        >
+        <Card
           className={`overflow-hidden group cursor-pointer transition-all duration-500 ease-out ${
             effectiveIndex === i
               ? "scale-105 shadow-xl ring-2 ring-primary/30 z-10"
@@ -117,7 +125,8 @@ export default function CapabilitiesGridClient({
             </CardContent>
           )}
         </Card>
-      ))}
+        </Link>
+      )})}
     </div>
   )
 }

@@ -16,6 +16,8 @@ export async function createNewsItem(data: {
   image_display_width?: number | null
   image_display_height?: number | null
   published_at: string
+  linked_project_id?: string | null
+  linked_publication_id?: string | null
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -38,6 +40,8 @@ export async function createNewsItem(data: {
     image_display_height: rest.image_display_height ?? null,
     slug: uniqueSlug,
     published_date: published_at,
+    linked_project_id: rest.linked_project_id ?? null,
+    linked_publication_id: rest.linked_publication_id ?? null,
     updated_by: user.id,
   }
 

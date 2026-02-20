@@ -17,13 +17,20 @@ interface NewsItem {
   image_url: string | null
   created_at: string
   updated_at: string
+  linked_project_id?: string | null
+}
+
+interface Project {
+  id: string
+  title: string
 }
 
 interface NewsClientProps {
   initialNewsItems: NewsItem[]
+  projects: Project[]
 }
 
-export default function NewsClient({ initialNewsItems }: NewsClientProps) {
+export default function NewsClient({ initialNewsItems, projects }: NewsClientProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const [editNewsItem, setEditNewsItem] = useState<NewsItem | null>(null)
   const [deleteNewsItem, setDeleteNewsItem] = useState<NewsItem | null>(null)
@@ -137,6 +144,7 @@ export default function NewsClient({ initialNewsItems }: NewsClientProps) {
 
       {/* Create Dialog */}
       <NewsDialog
+        projects={projects}
         open={createOpen}
         onOpenChange={setCreateOpen}
       />
@@ -144,6 +152,7 @@ export default function NewsClient({ initialNewsItems }: NewsClientProps) {
       {/* Edit Dialog */}
       <NewsDialog
         newsItem={editNewsItem}
+        projects={projects}
         open={!!editNewsItem}
         onOpenChange={(open) => !open && setEditNewsItem(null)}
       />

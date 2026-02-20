@@ -13,6 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { createNewsItem, updateNewsItem } from "@/lib/actions/news"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
@@ -28,10 +35,17 @@ interface NewsItem {
   image_url: string | null
   image_display_width?: number | null
   image_display_height?: number | null
+  linked_project_id?: string | null
+}
+
+interface Project {
+  id: string
+  title: string
 }
 
 interface NewsDialogProps {
   newsItem?: NewsItem | null
+  projects?: Project[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -47,6 +61,7 @@ function toDateOnly(isoString: string): string {
 
 export default function NewsDialog({
   newsItem,
+  projects = [],
   open,
   onOpenChange,
 }: NewsDialogProps) {
@@ -61,6 +76,7 @@ export default function NewsDialog({
     published_at: newsItem?.published_at
       ? toDateOnly(newsItem.published_at)
       : toDateOnly(new Date().toISOString()),
+    linked_project_id: newsItem?.linked_project_id || "",
   })
   const { toast } = useToast()
   const router = useRouter()
@@ -80,6 +96,7 @@ export default function NewsDialog({
         published_at: newsItem.published_at
           ? toDateOnly(newsItem.published_at)
           : toDateOnly(new Date().toISOString()),
+        linked_project_id: newsItem.linked_project_id || "",
       })
     } else {
       setFormData({
@@ -90,6 +107,7 @@ export default function NewsDialog({
         image_display_width: null,
         image_display_height: null,
         published_at: toDateOnly(new Date().toISOString()),
+        linked_project_id: "",
       })
     }
   }, [newsItem, open])
@@ -111,6 +129,7 @@ export default function NewsDialog({
             image_display_width: formData.image_display_width ?? null,
             image_display_height: formData.image_display_height ?? null,
             published_at,
+            linked_project_id: formData.linked_project_id || null,
           })
         : await createNewsItem({
             title: formData.title,
@@ -120,6 +139,7 @@ export default function NewsDialog({
             image_display_width: formData.image_display_width ?? null,
             image_display_height: formData.image_display_height ?? null,
             published_at,
+            linked_project_id: formData.linked_project_id || null,
           })
 
       if (result.error) {
@@ -166,6 +186,33 @@ export default function NewsDialog({
               required
             />
           </div>
+
+          {projects.length > 0 && (
+            <div>
+              <Label htmlFor="linked_project">Related Project</Label>
+              <Select
+                value={formData.linked_project_id || "none"}
+                onValueChange={(v) =>
+                  setFormData({ ...formData, linked_project_id: v === "none" ? "" : v })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a project (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Link this news item to a project for display on the project page
+              </p>
+            </div>
+          )}
 
           {/* Published Date */}
           <div>

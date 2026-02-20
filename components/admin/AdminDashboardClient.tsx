@@ -22,6 +22,13 @@ interface Theme {
   name: string
 }
 
+interface Person {
+  id: string
+  first_name: string
+  last_name: string
+  slug: string
+}
+
 interface AdminDashboardClientProps {
   counts: {
     themes: number
@@ -32,6 +39,7 @@ interface AdminDashboardClientProps {
     news: number
   }
   themes: Theme[]
+  people: Person[]
   userEmail: string
   siteSettings: Record<string, string>
 }
@@ -54,6 +62,7 @@ const DEFAULTS: Record<string, string> = {
 export default function AdminDashboardClient({
   counts,
   themes,
+  people,
   userEmail,
   siteSettings,
 }: AdminDashboardClientProps) {
@@ -275,6 +284,7 @@ export default function AdminDashboardClient({
       <PersonDialog open={personOpen} onOpenChange={setPersonOpen} />
       <ProjectDialog
         themes={themes}
+        people={people}
         open={projectOpen}
         onOpenChange={setProjectOpen}
       />

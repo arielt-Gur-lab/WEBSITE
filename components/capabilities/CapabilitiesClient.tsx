@@ -9,6 +9,7 @@ import DeleteCapabilityDialog from "@/components/capabilities/DeleteCapabilityDi
 
 interface Capability {
   id: string
+  slug?: string
   name: string
   description: string | null
   image_url: string | null

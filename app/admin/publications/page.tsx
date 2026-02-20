@@ -36,6 +36,11 @@ export default async function AdminPublicationsPage() {
   
   const publications = (data as Publication[]) || []
 
+  const { data: projects } = await supabase
+    .from('projects')
+    .select('id, title')
+    .order('title', { ascending: true })
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -69,7 +74,11 @@ export default async function AdminPublicationsPage() {
           ) : (
             <div className="space-y-4">
               {publications.map((pub) => (
-                <PublicationItem key={pub.id} publication={pub} />
+                <PublicationItem
+                  key={pub.id}
+                  publication={pub}
+                  projects={projects || []}
+                />
               ))}
             </div>
           )}

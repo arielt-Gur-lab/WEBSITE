@@ -13,6 +13,13 @@ interface Theme {
   name: string
 }
 
+interface Person {
+  id: string
+  first_name: string
+  last_name: string
+  slug: string
+}
+
 interface Project {
   id: string
   title: string
@@ -22,7 +29,16 @@ interface Project {
   status: string
   start_date: string | null
   end_date: string | null
+  funding?: string | null
   image_url: string | null
+  image_display_width?: number | null
+  image_display_height?: number | null
+  intro_text?: string | null
+  content?: string | null
+  cta_heading?: string | null
+  cta_text?: string | null
+  cta_button_label?: string | null
+  cta_button_url?: string | null
   created_at: string
   updated_at: string
   theme?: Theme
@@ -31,9 +47,10 @@ interface Project {
 interface ProjectsClientProps {
   initialProjects: Project[]
   themes: Theme[]
+  people: Person[]
 }
 
-export default function ProjectsClient({ initialProjects, themes }: ProjectsClientProps) {
+export default function ProjectsClient({ initialProjects, themes, people }: ProjectsClientProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const [editProject, setEditProject] = useState<Project | null>(null)
   const [deleteProject, setDeleteProject] = useState<Project | null>(null)
@@ -154,6 +171,7 @@ export default function ProjectsClient({ initialProjects, themes }: ProjectsClie
       {/* Create Dialog */}
       <ProjectDialog
         themes={themes}
+        people={people}
         open={createOpen}
         onOpenChange={setCreateOpen}
       />
@@ -162,6 +180,7 @@ export default function ProjectsClient({ initialProjects, themes }: ProjectsClie
       <ProjectDialog
         project={editProject}
         themes={themes}
+        people={people}
         open={!!editProject}
         onOpenChange={(open) => !open && setEditProject(null)}
       />

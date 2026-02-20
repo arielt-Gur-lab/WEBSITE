@@ -21,5 +21,17 @@ export default async function AdminProjectsPage() {
     .select('id, name')
     .order('name', { ascending: true })
 
-  return <ProjectsClient initialProjects={projects || []} themes={themes || []} />
+  // Fetch all people for the team selector
+  const { data: people } = await supabase
+    .from('people')
+    .select('id, first_name, last_name, slug')
+    .order('first_name', { ascending: true })
+
+  return (
+    <ProjectsClient
+      initialProjects={projects || []}
+      themes={themes || []}
+      people={people || []}
+    />
+  )
 }

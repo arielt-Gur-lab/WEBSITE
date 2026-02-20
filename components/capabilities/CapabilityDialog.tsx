@@ -13,19 +13,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { createCapability, updateCapability } from "@/lib/actions/capabilities"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { ImageSourceField } from "@/components/shared/ImageSourceField"
 
+function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || "capability"
+}
+
 interface Capability {
   id: string
+  slug?: string
   name: string
   description: string | null
   image_url: string | null
   image_display_width?: number | null
   image_display_height?: number | null
+  intro_text?: string | null
+  content?: string | null
+  cta_heading?: string | null
+  cta_text?: string | null
+  cta_button_label?: string | null
+  cta_button_url?: string | null
 }
 
 interface CapabilityDialogProps {
@@ -41,11 +59,18 @@ export default function CapabilityDialog({
 }: CapabilityDialogProps) {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
-    name: capability?.name || "",
-    description: capability?.description || "",
-    image_url: capability?.image_url || "",
-    image_display_width: capability?.image_display_width ?? null,
-    image_display_height: capability?.image_display_height ?? null,
+    name: "",
+    slug: "",
+    description: "",
+    image_url: "",
+    image_display_width: null as number | null,
+    image_display_height: null as number | null,
+    intro_text: "",
+    content: "",
+    cta_heading: "",
+    cta_text: "",
+    cta_button_label: "",
+    cta_button_url: "",
   })
   const { toast } = useToast()
   const router = useRouter()
@@ -56,36 +81,67 @@ export default function CapabilityDialog({
     if (capability) {
       setFormData({
         name: capability.name || "",
+        slug: capability.slug || slugify(capability.name || ""),
         description: capability.description || "",
         image_url: capability.image_url || "",
         image_display_width: capability.image_display_width ?? null,
         image_display_height: capability.image_display_height ?? null,
+        intro_text: capability.intro_text || "",
+        content: capability.content || "",
+        cta_heading: capability.cta_heading || "",
+        cta_text: capability.cta_text || "",
+        cta_button_label: capability.cta_button_label || "",
+        cta_button_url: capability.cta_button_url || "",
       })
     } else {
-      setFormData({ name: "", description: "", image_url: "", image_display_width: null, image_display_height: null })
+      setFormData({
+        name: "",
+        slug: "",
+        description: "",
+        image_url: "",
+        image_display_width: null,
+        image_display_height: null,
+        intro_text: "",
+        content: "",
+        cta_heading: "",
+        cta_text: "",
+        cta_button_label: "",
+        cta_button_url: "",
+      })
     }
   }, [capability, open])
+
+  const handleNameChange = (name: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      name,
+      slug: isEdit ? prev.slug : slugify(name),
+    }))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     try {
+      const payload = {
+        name: formData.name,
+        slug: formData.slug.trim() || undefined,
+        description: formData.description || null,
+        image_url: formData.image_url || null,
+        image_display_width: formData.image_display_width ?? null,
+        image_display_height: formData.image_display_height ?? null,
+        intro_text: formData.intro_text || null,
+        content: formData.content || null,
+        cta_heading: formData.cta_heading || null,
+        cta_text: formData.cta_text || null,
+        cta_button_label: formData.cta_button_label || null,
+        cta_button_url: formData.cta_button_url || null,
+      }
+
       const result = isEdit
-        ? await updateCapability(capability.id, {
-            name: formData.name,
-            description: formData.description || null,
-            image_url: formData.image_url || null,
-            image_display_width: formData.image_display_width ?? null,
-            image_display_height: formData.image_display_height ?? null,
-          })
-        : await createCapability({
-            name: formData.name,
-            description: formData.description || null,
-            image_url: formData.image_url || null,
-            image_display_width: formData.image_display_width ?? null,
-            image_display_height: formData.image_display_height ?? null,
-          })
+        ? await updateCapability(capability.id, payload)
+        : await createCapability(payload)
 
       if (result.error) {
         throw new Error(result.error)
@@ -98,11 +154,11 @@ export default function CapabilityDialog({
 
       onOpenChange(false)
       router.refresh()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: isEdit ? "Error updating capability" : "Error creating capability",
-        description: error.message || `Failed to ${isEdit ? "update" : "create"} capability.`,
+        description: error instanceof Error ? error.message : "An error occurred.",
       })
     } finally {
       setLoading(false)
@@ -111,7 +167,7 @@ export default function CapabilityDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Capability" : "Create Capability"}</DialogTitle>
           <DialogDescription>
@@ -120,48 +176,139 @@ export default function CapabilityDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Name */}
-          <div>
-            <Label htmlFor="name">Name *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="PCR Amplification"
-              required
-            />
-          </div>
+          <Tabs defaultValue="basic" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="basic">Basic</TabsTrigger>
+              <TabsTrigger value="content">Page Content</TabsTrigger>
+              <TabsTrigger value="cta">Call to Action</TabsTrigger>
+            </TabsList>
 
-          {/* Description */}
-          <div>
-            <Label htmlFor="description">Description</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">
-              Supports Markdown: **bold**, *italic*, bullets (- item), [links](url).
-            </p>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              rows={4}
-              placeholder="Brief description of this capability or technique..."
-            />
-          </div>
+            <TabsContent value="basic" className="space-y-4">
+              <div>
+                <Label htmlFor="name">Name *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => handleNameChange(e.target.value)}
+                  placeholder="PCR Amplification"
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="slug">URL Slug</Label>
+                <Input
+                  id="slug"
+                  value={formData.slug}
+                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                  placeholder="pcr-amplification"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Used in the page URL. Auto-generated from name when creating.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="description">Short Description (card preview)</Label>
+                <p className="text-xs text-muted-foreground mb-1.5">
+                  Brief text shown on the capabilities grid. Supports Markdown.
+                </p>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={3}
+                  placeholder="Brief description for the card..."
+                />
+              </div>
+              <ImageSourceField
+                id="image_url"
+                label="Card Image"
+                value={formData.image_url}
+                onChange={(v) => setFormData({ ...formData, image_url: v })}
+                placeholder="https://example.com/technique-image.jpg"
+                hint="Shown on the grid card and detail page header."
+                previewSize="md"
+                showDimensions
+                displayWidth={formData.image_display_width}
+                displayHeight={formData.image_display_height}
+                onDisplaySizeChange={(w, h) =>
+                  setFormData((prev) => ({ ...prev, image_display_width: w, image_display_height: h }))
+                }
+              />
+            </TabsContent>
 
-          <ImageSourceField
-            id="image_url"
-            label="Image"
-            value={formData.image_url}
-            onChange={(v) => setFormData({ ...formData, image_url: v })}
-            placeholder="https://example.com/technique-image.jpg"
-            hint="Use Image URL or pick from Public folder."
-            previewSize="md"
-            showDimensions
-            displayWidth={formData.image_display_width}
-            displayHeight={formData.image_display_height}
-            onDisplaySizeChange={(w, h) => setFormData(prev => ({ ...prev, image_display_width: w, image_display_height: h }))}
-          />
+            <TabsContent value="content" className="space-y-4">
+              <div>
+                <Label htmlFor="intro_text">Intro Text</Label>
+                <p className="text-xs text-muted-foreground mb-1.5">
+                  Shown below the title on the detail page. Supports Markdown.
+                </p>
+                <Textarea
+                  id="intro_text"
+                  value={formData.intro_text}
+                  onChange={(e) => setFormData({ ...formData, intro_text: e.target.value })}
+                  rows={4}
+                  placeholder="Introduction to this capability..."
+                />
+              </div>
+              <div>
+                <Label htmlFor="content">Main Content</Label>
+                <p className="text-xs text-muted-foreground mb-1.5">
+                  Main article body. Supports Markdown: **bold**, tables, images ![](url), etc.
+                </p>
+                <Textarea
+                  id="content"
+                  value={formData.content}
+                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                  rows={12}
+                  placeholder="Detailed description, proof of work, figures..."
+                  className="font-mono text-sm"
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="cta" className="space-y-4">
+              <div>
+                <Label htmlFor="cta_heading">CTA Heading</Label>
+                <Input
+                  id="cta_heading"
+                  value={formData.cta_heading}
+                  onChange={(e) => setFormData({ ...formData, cta_heading: e.target.value })}
+                  placeholder="Request This Service"
+                />
+              </div>
+              <div>
+                <Label htmlFor="cta_text">CTA Text</Label>
+                <Textarea
+                  id="cta_text"
+                  value={formData.cta_text}
+                  onChange={(e) => setFormData({ ...formData, cta_text: e.target.value })}
+                  rows={2}
+                  placeholder="Interested in this capability? Get in touch..."
+                />
+              </div>
+              <div>
+                <Label htmlFor="cta_button_label">Button Label</Label>
+                <Input
+                  id="cta_button_label"
+                  value={formData.cta_button_label}
+                  onChange={(e) => setFormData({ ...formData, cta_button_label: e.target.value })}
+                  placeholder="Contact Us"
+                />
+              </div>
+              <div>
+                <Label htmlFor="cta_button_url">Button URL</Label>
+                <Input
+                  id="cta_button_url"
+                  value={formData.cta_button_url}
+                  onChange={(e) => setFormData({ ...formData, cta_button_url: e.target.value })}
+                  placeholder="mailto:lab@example.com or /contact"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Use mailto:, full URL, or relative path like /contact
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
 
           <DialogFooter>
             <Button

@@ -5,21 +5,59 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateCapabilitySchema } from "@/lib/schemas/server-actions"
 
+function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || "capability"
+}
+
 export async function createCapability(data: {
   name: string
-  description: string | null
-  image_url: string | null
+  slug?: string
+  description?: string | null
+  category?: string
+  equipment?: string[] | null
+  image_url?: string | null
   image_display_width?: number | null
   image_display_height?: number | null
+  intro_text?: string | null
+  content?: string | null
+  cta_heading?: string | null
+  cta_text?: string | null
+  cta_button_label?: string | null
+  cta_button_url?: string | null
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
+  const slug = data.slug?.trim() || slugify(data.name)
+  const insertData = {
+    name: data.name,
+    slug,
+    description: data.description ?? "",
+    category: data.category ?? "general",
+    equipment: data.equipment ?? null,
+    image_url: data.image_url ?? null,
+    image_display_width: data.image_display_width ?? null,
+    image_display_height: data.image_display_height ?? null,
+    intro_text: data.intro_text ?? null,
+    content: data.content ?? null,
+    cta_heading: data.cta_heading ?? null,
+    cta_text: data.cta_text ?? null,
+    cta_button_label: data.cta_button_label ?? null,
+    cta_button_url: data.cta_button_url ?? null,
+    updated_by: user.id,
+  }
+
   const { data: capability, error } = await supabase
     .from('capabilities')
     // @ts-ignore
-    .insert({ ...data, updated_by: user.id })
+    .insert(insertData)
     .select()
     .single()
 
@@ -35,6 +73,7 @@ export async function createCapability(data: {
 
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')
+  revalidatePath(`/capabilities/${slug}`)
   return { data: capability, error: null }
 }
 
@@ -66,8 +105,10 @@ export async function updateCapability(id: string, data: unknown) {
     user,
   })
 
+  const slug = (capability as { slug?: string })?.slug
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')
+  if (slug) revalidatePath(`/capabilities/${slug}`)
   return { data: capability, error: null }
 }
 
@@ -76,8 +117,9 @@ export async function deleteCapability(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  const { data: existing } = await supabase.from('capabilities').select('name').eq('id', id).single()
+  const { data: existing } = await supabase.from('capabilities').select('name, slug').eq('id', id).single()
   const entityLabel = (existing as { name?: string } | null)?.name ?? `Capability ${id}`
+  const slug = (existing as { slug?: string } | null)?.slug
 
   const { error } = await supabase.from('capabilities').delete().eq('id', id)
   if (error) return { error: error.message }
@@ -89,8 +131,9 @@ export async function deleteCapability(id: string) {
     entity_label: entityLabel,
     user,
   })
-  
+
   revalidatePath('/admin/capabilities')
   revalidatePath('/capabilities')
+  if (slug) revalidatePath(`/capabilities/${slug}`)
   return { error: null }
 }

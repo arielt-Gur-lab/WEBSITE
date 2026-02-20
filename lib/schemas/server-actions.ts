@@ -28,6 +28,7 @@ export const updatePublicationSchema = z.object({
   citation_string: z.string().optional(),
   pdf_url: urlOrNull.optional(),
   external_url: urlOrNull.optional(),
+  project_ids: z.array(z.string().uuid()).optional(),
 }).strict()
 
 export const updatePersonSchema = z.object({
@@ -77,6 +78,38 @@ export const updateGalleryImageSchema = z.object({
   tags: z.array(z.string()).optional(),
 }).strict()
 
+/** Accepts URL, mailto:, relative path, empty, or null for CTA links */
+const ctaUrlOrNull = z.union([
+  z.string().url().max(2048),
+  z.string().regex(/^mailto:/).max(2048),
+  z.string().regex(/^\//).max(2048),
+  z.literal(''),
+  z.null(),
+]).transform((v) => (v === '' || v === null ? null : v))
+
+export const updateProjectSchema = z.object({
+  title: z.string().min(1).max(512).optional(),
+  slug: z.string().min(1).max(256).optional(),
+  description: z.string().max(10000).optional().nullable().or(z.literal('')),
+  theme_id: z.string().uuid().optional().nullable().or(z.literal('')),
+  status: z.enum(['active', 'completed', 'paused']).optional(),
+  start_date: z.string().optional().nullable().or(z.literal('')),
+  end_date: z.string().optional().nullable().or(z.literal('')),
+  funding: z.string().max(1024).optional().nullable().or(z.literal('')),
+  image_url: imageUrlOrNull.optional(),
+  image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
+  image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+  intro_text: z.string().max(50000).optional().nullable().or(z.literal('')),
+  content: z.string().max(100000).optional().nullable().or(z.literal('')),
+  cta_heading: z.string().max(256).optional().nullable().or(z.literal('')),
+  cta_text: z.string().max(2000).optional().nullable().or(z.literal('')),
+  cta_button_label: z.string().max(128).optional().nullable().or(z.literal('')),
+  cta_button_url: ctaUrlOrNull.optional(),
+  findings: z.string().max(50000).optional().nullable().or(z.literal('')),
+  external_url: urlOrNull.optional(),
+  grant_url: urlOrNull.optional(),
+}).strict()
+
 export const updateCapabilitySchema = z.object({
   slug: z.string().min(1).max(256).optional(),
   name: z.string().min(1).max(256).optional(),
@@ -86,4 +119,10 @@ export const updateCapabilitySchema = z.object({
   image_url: imageUrlOrNull.optional(),
   image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
   image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
+  intro_text: z.string().max(50000).optional().nullable().or(z.literal('')),
+  content: z.string().max(100000).optional().nullable().or(z.literal('')),
+  cta_heading: z.string().max(256).optional().nullable().or(z.literal('')),
+  cta_text: z.string().max(2000).optional().nullable().or(z.literal('')),
+  cta_button_label: z.string().max(128).optional().nullable().or(z.literal('')),
+  cta_button_url: ctaUrlOrNull.optional(),
 }).strict()

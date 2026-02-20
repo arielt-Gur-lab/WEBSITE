@@ -48,6 +48,68 @@ export async function getProjectBySlug(
   return data as (ProjectsRow & { theme: ThemesRow | null }) | null
 }
 
+export async function getProjectPersonIds(projectId: string): Promise<string[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('project_people')
+    .select('person_id')
+    .eq('project_id', projectId)
+  return ((data || []) as { person_id: string }[]).map((r) => r.person_id)
+}
+
+export async function getProjectPeople(projectId: string): Promise<PeopleRow[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('project_people')
+    .select('person_id')
+    .eq('project_id', projectId)
+  const ids = ((data || []) as { person_id: string }[]).map((r) => r.person_id)
+  if (ids.length === 0) return []
+  const { data: people } = await supabase
+    .from('people')
+    .select('*')
+    .in('id', ids)
+    .order('first_name')
+  return (people || []) as PeopleRow[]
+}
+
+export async function getPublicationProjectIds(publicationId: string): Promise<string[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('publication_projects')
+    .select('project_id')
+    .eq('publication_id', publicationId)
+  return ((data || []) as { project_id: string }[]).map((r) => r.project_id)
+}
+
+export async function getProjectPublications(projectId: string): Promise<PublicationsRow[]> {
+  const supabase = await createClient()
+  const { data: links } = await supabase
+    .from('publication_projects')
+    .select('publication_id')
+    .eq('project_id', projectId)
+  const ids = ((links || []) as { publication_id: string }[]).map((r) => r.publication_id)
+  if (ids.length === 0) return []
+  const { data: pubs } = await supabase
+    .from('publications')
+    .select('*')
+    .in('id', ids)
+    .order('year', { ascending: false })
+  return (pubs || []) as PublicationsRow[]
+}
+
+export async function getNewsItemsByProjectId(
+  projectId: string
+): Promise<NewsItemRow[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('news_items')
+    .select('*')
+    .eq('linked_project_id', projectId)
+    .order('published_date', { ascending: false })
+  return (data || []) as NewsItemRow[]
+}
+
 export async function getPeople(): Promise<PeopleRow[]> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -74,6 +136,18 @@ export async function getCapabilities(): Promise<CapabilitiesRow[]> {
     .select('*')
     .order('name', { ascending: true })
   return (data || []) as CapabilitiesRow[]
+}
+
+export async function getCapabilityBySlug(
+  slug: string
+): Promise<CapabilitiesRow | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('capabilities')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle()
+  return data as CapabilitiesRow | null
 }
 
 export async function getNewsItems(): Promise<NewsItemWithPublishedAt[]> {

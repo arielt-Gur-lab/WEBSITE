@@ -50,10 +50,22 @@ export default async function AdminDashboard() {
   const themesData = (themesListRes.data || []) as { id: string; name: string }[]
   const themes = themesData.map((t) => ({ id: t.id, name: t.name }))
 
+  const { data: peopleData } = await supabase
+    .from("people")
+    .select("id, first_name, last_name, slug")
+    .order("first_name", { ascending: true })
+  const people = ((peopleData || []) as Array<{ id: string; first_name: string; last_name: string; slug: string }>).map((p) => ({
+    id: p.id,
+    first_name: p.first_name,
+    last_name: p.last_name,
+    slug: p.slug,
+  }))
+
   return (
     <AdminDashboardClient
       counts={counts}
       themes={themes}
+      people={people}
       userEmail={user.email || ""}
       siteSettings={siteSettings || {}}
     />
