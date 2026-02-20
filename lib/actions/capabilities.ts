@@ -80,7 +80,16 @@ export async function createCapability(data: {
 export async function updateCapability(id: string, data: unknown) {
   const parsed = updateCapabilitySchema.safeParse(data)
   if (!parsed.success) {
-    return { error: 'Invalid capability data: ' + parsed.error.message }
+    const msg = parsed.error.errors
+      .map((e) => {
+        const path = e.path.join(".")
+        if (path === "cta_button_url") {
+          return "Button URL must be a full URL (https://...), mailto: address, or path like /contact"
+        }
+        return `${path}: ${e.message}`
+      })
+      .join("; ")
+    return { error: msg }
   }
 
   const supabase = await createClient()
