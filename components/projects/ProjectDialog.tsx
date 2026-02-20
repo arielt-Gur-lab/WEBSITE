@@ -442,7 +442,7 @@ export default function ProjectDialog({
                 />
               </div>
               <div>
-                <Label htmlFor="findings">ממצאים עד כה (Findings)</Label>
+                <Label htmlFor="findings">Findings so far</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
                   Interim results, key findings. Supports Markdown.
                 </p>

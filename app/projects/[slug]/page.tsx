@@ -146,7 +146,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
           {project.findings && (
             <div className="mt-8 pt-8 border-t">
-              <h2 className="text-xl font-semibold mb-4 text-foreground">ממצאים עד כה</h2>
+              <h2 className="text-xl font-semibold mb-4 text-foreground">Findings so far</h2>
               <div className="prose prose-lg dark:prose-invert max-w-none">
                 <MarkdownContent className="text-foreground">
                   {project.findings}
