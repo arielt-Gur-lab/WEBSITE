@@ -106,8 +106,8 @@ export const updateProjectSchema = z.object({
   cta_button_label: z.string().max(128).optional().nullable().or(z.literal('')),
   cta_button_url: ctaUrlOrNull.optional(),
   findings: z.string().max(50000).optional().nullable().or(z.literal('')),
-  external_url: urlOrNull.optional(),
-  grant_url: urlOrNull.optional(),
+  external_url: ctaUrlOrNull.optional(),
+  grant_url: ctaUrlOrNull.optional(),
 }).strict()
 
 export const updateCapabilitySchema = z.object({

@@ -180,7 +180,7 @@ export default function ProjectDialog({
     try {
       const payload = {
         ...formData,
-        theme_id: formData.theme_id || null,
+        theme_id: (formData.theme_id && formData.theme_id !== "none") ? formData.theme_id : null,
         start_date: formData.start_date || null,
         end_date: formData.end_date || null,
         funding: formData.funding || null,

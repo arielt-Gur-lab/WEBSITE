@@ -125,9 +125,16 @@ export async function updateProject(id: string, data: {
     return { error: 'Not authenticated' }
   }
 
-  const parsed = updateProjectSchema.safeParse(data)
+  const sanitized = { ...data }
+  if (sanitized.theme_id === "none" || sanitized.theme_id === "") {
+    sanitized.theme_id = null
+  }
+  const parsed = updateProjectSchema.safeParse(sanitized)
   if (!parsed.success) {
-    return { error: parsed.error.flatten().formErrors.join(", ") || "Invalid data" }
+    const msg = parsed.error.errors
+      .map((e) => `${e.path.join(".")}: ${e.message}`)
+      .join("; ")
+    return { error: msg || "Invalid data" }
   }
 
   const payload: Record<string, unknown> = { updated_by: user.id }
