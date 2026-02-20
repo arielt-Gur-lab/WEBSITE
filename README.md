@@ -41,7 +41,8 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 │   ├── utils/                 # Utility functions
 │   └── types/                 # TypeScript types
 └── supabase/
-    ├── migrations/            # Database schema migrations
+    ├── full_setup.sql         # Single-file DB setup (fresh installs)
+    ├── migrations/            # Incremental schema migrations (001-015)
     └── seed.sql              # Seed data
 ```
 
@@ -62,7 +63,8 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 2. **Set up Supabase**:
    - Create a new Supabase project at [supabase.com](https://supabase.com)
    - Go to Project Settings → API to get your credentials
-   - Run the migration from `supabase/migrations/001_initial_schema.sql` in the SQL Editor
+   - **Option A (fresh install):** Run `supabase/full_setup.sql` once in the SQL Editor
+   - **Option B (incremental):** Run migrations 001–015 from `supabase/migrations/` in order
    - Run the seed data from `supabase/seed.sql`
 
 3. **Configure environment variables**:
@@ -331,7 +333,9 @@ All from `.env.local.example` plus:
 
 On your Supabase project (or hosting database), run in this order:
 
-1. **Migrations** – In Supabase SQL Editor, run each file in `supabase/migrations/` in order (001 → 009)
+1. **Schema – choose one:**
+   - **Fresh install:** Run `supabase/full_setup.sql` once in the SQL Editor
+   - **Incremental:** Run each file in `supabase/migrations/` in order (001 → 015)
 2. **Seed** – Run `supabase/seed.sql` once (replace `admin@shamir.example.org` with your admin email first)
 
 Or use Supabase CLI: `supabase db push` (migrations), then run `seed.sql` manually.

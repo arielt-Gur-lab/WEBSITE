@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,6 +8,12 @@ import { Button } from "@/components/ui/button"
 import { getSiteSettings } from "@/lib/db/queries"
 
 export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "Contact | Plant Pathology Lab",
+  description:
+    "Get in touch with our lab for collaborations, inquiries, or general information.",
+}
 
 const DEFAULT_EMAIL = "liorgur@gri.org.il"
 

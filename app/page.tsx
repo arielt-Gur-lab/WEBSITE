@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -9,7 +10,13 @@ import LeafSeparator from "@/components/shared/LeafSeparator";
 import ThemeIconBar from "@/components/shared/ThemeIconBar";
 import RecentPublicationsSection from "@/components/home/RecentPublicationsSection";
 
-export const revalidate = 3600;
+export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "Plant Pathology Lab - Shamir Research Institute",
+  description:
+    "Research in plant pathology, molecular diagnostics, biological control, and disease epidemiology",
+}
 
 export default async function HomePage() {
   const [themes, publications, newsItems, siteSettings] = await Promise.all([

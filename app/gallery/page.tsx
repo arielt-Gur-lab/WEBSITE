@@ -1,9 +1,15 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { getGalleryImages } from "@/lib/db/queries"
 import GalleryGrid from "@/components/gallery/GalleryGrid"
 
 export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "Gallery | Plant Pathology Lab",
+  description: "Photos from our lab, field work, and research activities.",
+}
 
 export default async function GalleryPage() {
   const images = await getGalleryImages()

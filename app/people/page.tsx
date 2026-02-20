@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
@@ -8,6 +9,12 @@ import { getSafeSocialUrl } from "@/lib/utils/url"
 import Image from "next/image"
 
 export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "People | Plant Pathology Lab",
+  description:
+    "Meet our dedicated team of researchers working to advance plant pathology.",
+}
 
 const ROLE_LABELS: Record<string, string> = {
   'pi': 'Principal Investigator',

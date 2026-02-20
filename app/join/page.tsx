@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,12 @@ import OpeningCards from "@/components/join/OpeningCards"
 import { getSiteSettings } from "@/lib/db/queries"
 
 export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "Join Us | Plant Pathology Lab",
+  description:
+    "Join our lab for collaborative research in plant pathology. PhD and postdoc positions available.",
+}
 
 const DEFAULT_JOIN_WHY = `Our lab offers a collaborative, interdisciplinary environment where researchers work on cutting-edge problems in plant pathology. We combine molecular biology, microbiology, and computational approaches to address real-world agricultural challenges.
 

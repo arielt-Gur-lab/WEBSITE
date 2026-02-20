@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import PageHeader from "@/components/shared/PageHeader"
@@ -8,6 +9,11 @@ import { getNewsItems } from "@/lib/db/queries"
 import { Calendar } from "lucide-react"
 
 export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: "News & Events | Plant Pathology Lab",
+  description: "Latest updates from our lab and the plant pathology community.",
+}
 
 export default async function NewsPage() {
   const newsItems = await getNewsItems()

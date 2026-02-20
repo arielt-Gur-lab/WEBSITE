@@ -1,9 +1,15 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import PublicationsList from "@/components/publications/PublicationsList"
 import { getPublications } from "@/lib/db/queries"
 
 export const revalidate = 3600 // ISR: revalidate every hour
+
+export const metadata: Metadata = {
+  title: "Publications | Plant Pathology Lab",
+  description: "Peer-reviewed research publications from our lab.",
+}
 
 export default async function PublicationsPage() {
   // Fetch publications from database

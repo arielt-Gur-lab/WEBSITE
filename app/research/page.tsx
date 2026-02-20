@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
@@ -5,6 +6,12 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { getThemes } from "@/lib/db/queries"
 
 export const revalidate = 3600 // ISR: revalidate every hour
+
+export const metadata: Metadata = {
+  title: "Research | Plant Pathology Lab",
+  description:
+    "Advancing sustainable crop protection through integrated fungal epidemiology and innovative disease management.",
+}
 
 export default async function ResearchPage() {
   const themes = await getThemes()
