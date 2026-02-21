@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useEditor, EditorContent } from "@tiptap/react"
 import { BubbleMenu } from "@tiptap/react/menus"
 import StarterKit from "@tiptap/starter-kit"
@@ -14,6 +14,16 @@ import Underline from "@tiptap/extension-underline"
 import { TextStyle } from "@tiptap/extension-text-style"
 import { Color } from "@tiptap/extension-color"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import {
   Bold,
@@ -119,6 +129,11 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   const lastEmittedRef = useRef<string>(value)
   const isInternalUpdate = useRef(false)
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false)
+  const [linkUrl, setLinkUrl] = useState("")
+  const [embedDialogOpen, setEmbedDialogOpen] = useState(false)
+  const [embedUrl, setEmbedUrl] = useState("")
+  const [embedError, setEmbedError] = useState("")
 
   const extensions = useMemo(() => createExtensions(placeholder), [placeholder])
 
@@ -173,41 +188,50 @@ export function MarkdownEditor({
     }
   }, [editor, onChange])
 
-  const setLink = useCallback(() => {
+  const openLinkDialog = useCallback(() => {
     if (!editor) return
-    const previousUrl = editor.getAttributes("link").href
-    const url = window.prompt("URL", previousUrl || "https://")
-    if (url !== null) {
-      if (url === "") {
-        editor.chain().focus().extendMarkRange("link").unsetLink().run()
-      } else {
-        const href = url.startsWith("http") ? url : `https://${url}`
-        editor.chain().focus().extendMarkRange("link").setLink({ href }).run()
-      }
-    }
+    const previousUrl = editor.getAttributes("link").href || "https://"
+    setLinkUrl(previousUrl)
+    setLinkDialogOpen(true)
   }, [editor])
+
+  const applyLink = useCallback(() => {
+    if (!editor) return
+    if (linkUrl.trim() === "") {
+      editor.chain().focus().extendMarkRange("link").unsetLink().run()
+    } else {
+      const href = linkUrl.trim().startsWith("http") ? linkUrl.trim() : `https://${linkUrl.trim()}`
+      editor.chain().focus().extendMarkRange("link").setLink({ href }).run()
+    }
+    setLinkDialogOpen(false)
+  }, [editor, linkUrl])
+
+  const openEmbedDialog = useCallback(() => {
+    setEmbedUrl("")
+    setEmbedError("")
+    setEmbedDialogOpen(true)
+  }, [])
 
   const insertEmbed = useCallback(() => {
     if (!editor) return
-    const url = window.prompt(
-      "Google Docs/Sheets/Slides URL",
-      "https://docs.google.com/document/d/..."
-    )
-    if (url === null || !url.trim()) return
-    const trimmed = url.trim()
+    const trimmed = embedUrl.trim()
+    if (!trimmed) {
+      setEmbedError("Please enter a URL.")
+      return
+    }
     const withProtocol = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`
     try {
       const u = new URL(withProtocol)
       if (u.hostname !== "docs.google.com") {
-        window.alert("Only Google Docs, Sheets, and Slides URLs are supported.")
+        setEmbedError("Only Google Docs, Sheets, and Slides URLs are supported.")
         return
       }
       if (!/^\/(document|spreadsheets|presentation)\/d\/[^/]+/.test(u.pathname)) {
-        window.alert("Please paste a valid Google Docs, Sheets, or Slides document URL.")
+        setEmbedError("Please paste a valid Google Docs, Sheets, or Slides document URL.")
         return
       }
     } catch {
-      window.alert("Please enter a valid URL.")
+      setEmbedError("Please enter a valid URL.")
       return
     }
     editor
@@ -215,7 +239,8 @@ export function MarkdownEditor({
       .focus()
       .insertContent(`\n\n![embed](${withProtocol})\n\n`, { contentType: "markdown" })
       .run()
-  }, [editor])
+    setEmbedDialogOpen(false)
+  }, [editor, embedUrl])
 
   if (!editor) {
     return (
@@ -292,14 +317,14 @@ export function MarkdownEditor({
           <TableIcon className="h-4 w-4" />
         </ToolbarButton>
         <ToolbarButton
-          onClick={setLink}
+          onClick={openLinkDialog}
           isActive={editor.isActive("link")}
           title="Link"
         >
           <LinkIcon className="h-4 w-4" />
         </ToolbarButton>
         <ToolbarButton
-          onClick={insertEmbed}
+          onClick={openEmbedDialog}
           title="Insert Google Docs/Sheets embed"
         >
           <FileText className="h-4 w-4" />
@@ -408,6 +433,69 @@ export function MarkdownEditor({
         </BubbleMenu>
         <EditorContent editor={editor} />
       </div>
+
+      <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add link</DialogTitle>
+            <DialogDescription>Enter the URL for the link.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="link-url">URL</Label>
+              <Input
+                id="link-url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://"
+                onKeyDown={(e) => e.key === "Enter" && applyLink()}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLinkDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={applyLink}>Apply</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={embedDialogOpen} onOpenChange={setEmbedDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Embed Google Docs/Sheets</DialogTitle>
+            <DialogDescription>
+              Paste the link to a Google Docs, Sheets, or Slides document. The document must be
+              published to the web.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="embed-url">URL</Label>
+              <Input
+                id="embed-url"
+                value={embedUrl}
+                onChange={(e) => {
+                  setEmbedUrl(e.target.value)
+                  setEmbedError("")
+                }}
+                placeholder="https://docs.google.com/document/d/..."
+                onKeyDown={(e) => e.key === "Enter" && insertEmbed()}
+              />
+              {embedError && (
+                <p className="text-sm text-destructive">{embedError}</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmbedDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={insertEmbed}>Insert</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
