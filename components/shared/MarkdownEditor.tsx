@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
 import { cn } from "@/lib/utils"
 import {
   Bold,
@@ -190,9 +191,10 @@ export function MarkdownEditor({
     },
     immediatelyRender: false,
     onCreate: ({ editor }) => {
-      const content = value || ""
-      editor.commands.setContent(content, { contentType: "markdown" })
-      lastEmittedRef.current = content
+      const rawContent = value || ""
+      const contentToLoad = convertTiptapFormatsToHtml(rawContent)
+      editor.commands.setContent(contentToLoad, { contentType: "markdown" })
+      lastEmittedRef.current = rawContent
     },
   }, [extensions])
 
@@ -203,8 +205,10 @@ export function MarkdownEditor({
       return
     }
     if (value !== lastEmittedRef.current) {
-      editor.commands.setContent(value || "", { contentType: "markdown" })
-      lastEmittedRef.current = value || ""
+      const rawContent = value || ""
+      const contentToLoad = convertTiptapFormatsToHtml(rawContent)
+      editor.commands.setContent(contentToLoad, { contentType: "markdown" })
+      lastEmittedRef.current = rawContent
     }
   }, [editor, value])
 

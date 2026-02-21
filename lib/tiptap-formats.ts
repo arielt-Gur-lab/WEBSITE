@@ -1,0 +1,40 @@
+/**
+ * Convert Tiptap custom markdown formats to HTML.
+ * Used for both display (MarkdownContent) and loading into the editor (MarkdownEditor).
+ */
+export function convertTiptapFormatsToHtml(text: string): string {
+  // Normalize line endings so block regex matches (handles \r\n from Windows/DB)
+  let out = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+
+  // Underline: ++text++ → <u>text</u>
+  out = out.replace(/\+\+([^+]+?)\+\+/g, "<u>$1</u>")
+
+  // Color: [textStyle color="value"]...[/textStyle] → <span style="color:value">...</span>
+  out = out.replace(
+    /\[textStyle\s+color="([^"]+)"\]([\s\S]*?)\[\/textStyle\]/g,
+    (_, color, content) => `<span style="color:${color}">${content}</span>`
+  )
+
+  // Block with textAlign: :::paragraph {textAlign="center"}...::: → <p style="text-align:center">...</p>
+  // More flexible: 1+ newlines as separator (tolerates single newline or \r\n)
+  out = out.replace(
+    /:::(\w+)(?:\s+\{([^}]*)\})?(?:\r?\n)+([\s\S]*?)(?:\r?\n)+:::/g,
+    (_, blockName, attrsStr, content) => {
+      const textAlignMatch = attrsStr?.match(/textAlign="([^"]+)"/)
+      const textAlign = textAlignMatch?.[1]
+      const levelMatch = attrsStr?.match(/level="([^"]+)"/)
+      const level = levelMatch?.[1]
+
+      const styleAttr = textAlign ? ` style="text-align:${textAlign}"` : ""
+      if (blockName === "heading" && level) {
+        return `<h${level}${styleAttr}>\n\n${content}\n\n</h${level}>`
+      }
+      if (blockName === "paragraph") {
+        return `<p${styleAttr}>\n\n${content}\n\n</p>`
+      }
+      return `:::${blockName}${attrsStr ? ` {${attrsStr}}` : ""}\n\n${content}\n\n:::`
+    }
+  )
+
+  return out
+}

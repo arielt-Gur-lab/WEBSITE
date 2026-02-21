@@ -4,6 +4,7 @@ import remarkBreaks from "remark-breaks"
 import rehypeRaw from "rehype-raw"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import type { Schema } from "hast-util-sanitize"
+import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
 
 const safeStyleRegex = /^(\s*(color:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|rgba\([^)]*\)|[a-zA-Z]+)|text-align:\s*(left|right|center|justify))\s*;?\s*)+$/
 
@@ -88,43 +89,6 @@ function parseStyleString(s: string | undefined): React.CSSProperties {
     const [key, val] = part.split(":").map((x) => x?.trim())
     if (key && val) out[key.replace(/-([a-z])/g, (_, l) => l.toUpperCase())] = val
   })
-  return out
-}
-
-/** Convert Tiptap custom markdown formats to HTML for display. */
-function convertTiptapFormatsToHtml(text: string): string {
-  // Normalize line endings so block regex matches (handles \r\n from Windows/DB)
-  let out = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
-
-  // Underline: ++text++ → <u>text</u>
-  out = out.replace(/\+\+([^+]+?)\+\+/g, "<u>$1</u>")
-
-  // Color: [textStyle color="value"]...[/textStyle] → <span style="color:value">...</span>
-  out = out.replace(
-    /\[textStyle\s+color="([^"]+)"\]([\s\S]*?)\[\/textStyle\]/g,
-    (_, color, content) => `<span style="color:${color}">${content}</span>`
-  )
-
-  // Block with textAlign: :::paragraph {textAlign="center"}...::: → <p style="text-align:center">...</p>
-  out = out.replace(
-    /:::(\w+)(?:\s+\{([^}]*)\})?\n\n([\s\S]*?)\n\n:::/g,
-    (_, blockName, attrsStr, content) => {
-      const textAlignMatch = attrsStr?.match(/textAlign="([^"]+)"/)
-      const textAlign = textAlignMatch?.[1]
-      const levelMatch = attrsStr?.match(/level="([^"]+)"/)
-      const level = levelMatch?.[1]
-
-      const styleAttr = textAlign ? ` style="text-align:${textAlign}"` : ""
-      if (blockName === "heading" && level) {
-        return `<h${level}${styleAttr}>\n\n${content}\n\n</h${level}>`
-      }
-      if (blockName === "paragraph") {
-        return `<p${styleAttr}>\n\n${content}\n\n</p>`
-      }
-      return `:::${blockName}${attrsStr ? ` {${attrsStr}}` : ""}\n\n${content}\n\n:::`
-    }
-  )
-
   return out
 }
 
