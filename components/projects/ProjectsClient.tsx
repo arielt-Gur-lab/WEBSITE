@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Pencil, Trash2 } from "lucide-react"
+import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react"
 import ProjectDialog from "@/components/projects/ProjectDialog"
 import DeleteProjectDialog from "@/components/projects/DeleteProjectDialog"
+import { toggleProjectVisibility } from "@/lib/actions/projects"
 
 interface Theme {
   id: string
@@ -39,6 +41,7 @@ interface Project {
   cta_text?: string | null
   cta_button_label?: string | null
   cta_button_url?: string | null
+  hidden?: boolean
   created_at: string
   updated_at: string
   theme?: Theme
@@ -51,9 +54,18 @@ interface ProjectsClientProps {
 }
 
 export default function ProjectsClient({ initialProjects, themes, people }: ProjectsClientProps) {
+  const router = useRouter()
   const [createOpen, setCreateOpen] = useState(false)
   const [editProject, setEditProject] = useState<Project | null>(null)
   const [deleteProject, setDeleteProject] = useState<Project | null>(null)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+
+  const handleToggleVisibility = async (project: Project) => {
+    setTogglingId(project.id)
+    const res = await toggleProjectVisibility(project.id)
+    setTogglingId(null)
+    if (!res.error) router.refresh()
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -105,7 +117,7 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
                 {initialProjects.map((project) => (
                   <div
                     key={project.id}
-                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${project.hidden ? "opacity-60" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
@@ -114,6 +126,9 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
                           <Badge className={getStatusColor(project.status)}>
                             {project.status}
                           </Badge>
+                          {project.hidden && (
+                            <Badge variant="secondary">Hidden</Badge>
+                          )}
                         </div>
                         {project.description && (
                           <p className="text-sm text-muted-foreground mb-2">
@@ -142,6 +157,20 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
                         </div>
                       </div>
                       <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleToggleVisibility(project)}
+                          disabled={!!togglingId}
+                          title={project.hidden ? "Show on site" : "Hide from site"}
+                        >
+                          {project.hidden ? (
+                            <Eye className="h-4 w-4 mr-1" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 mr-1" />
+                          )}
+                          {project.hidden ? "Show" : "Hide"}
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"

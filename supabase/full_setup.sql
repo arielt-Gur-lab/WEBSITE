@@ -495,3 +495,7 @@ ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_button_url TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS findings TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS external_url TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS grant_url TEXT;
+
+-- === 020: Projects and capabilities visibility toggle ===
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;

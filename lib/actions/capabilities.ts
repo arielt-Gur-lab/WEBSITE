@@ -146,3 +146,40 @@ export async function deleteCapability(id: string) {
   if (slug) revalidatePath(`/capabilities/${slug}`)
   return { error: null }
 }
+
+export async function toggleCapabilityVisibility(id: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { data: row } = await supabase
+    .from('capabilities')
+    .select('hidden, slug')
+    .eq('id', id)
+    .single()
+  if (!row) return { error: 'Capability not found' }
+
+  const r = row as { hidden?: boolean; slug?: string }
+  const nextHidden = !r.hidden
+  const { error } = await supabase
+    .from('capabilities')
+    // @ts-expect-error Supabase types lag migration 020 (hidden column)
+    .update({ hidden: nextHidden, updated_by: user.id })
+    .eq('id', id)
+
+  if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "capability",
+    entity_id: id,
+    entity_label: `Capability visibility: ${nextHidden ? "hidden" : "visible"}`,
+    user,
+  })
+
+  const slug = r.slug
+  revalidatePath('/admin/capabilities')
+  revalidatePath('/capabilities')
+  if (slug) revalidatePath(`/capabilities/${slug}`)
+  return { data: { hidden: nextHidden }, error: null }
+}

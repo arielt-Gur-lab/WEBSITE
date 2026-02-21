@@ -1,11 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, Pencil, Trash2 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react"
 import CapabilityDialog from "@/components/capabilities/CapabilityDialog"
 import DeleteCapabilityDialog from "@/components/capabilities/DeleteCapabilityDialog"
+import { toggleCapabilityVisibility } from "@/lib/actions/capabilities"
 
 interface Capability {
   id: string
@@ -13,6 +16,7 @@ interface Capability {
   name: string
   description: string | null
   image_url: string | null
+  hidden?: boolean
   created_at: string
   updated_at: string
 }
@@ -22,9 +26,18 @@ interface CapabilitiesClientProps {
 }
 
 export default function CapabilitiesClient({ initialCapabilities }: CapabilitiesClientProps) {
+  const router = useRouter()
   const [createOpen, setCreateOpen] = useState(false)
   const [editCapability, setEditCapability] = useState<Capability | null>(null)
   const [deleteCapability, setDeleteCapability] = useState<Capability | null>(null)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+
+  const handleToggleVisibility = async (capability: Capability) => {
+    setTogglingId(capability.id)
+    const res = await toggleCapabilityVisibility(capability.id)
+    setTogglingId(null)
+    if (!res.error) router.refresh()
+  }
 
   return (
     <>
@@ -63,11 +76,16 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                 {initialCapabilities.map((capability) => (
                   <div
                     key={capability.id}
-                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${capability.hidden ? "opacity-60" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
-                        <h3 className="font-medium mb-1">{capability.name}</h3>
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-medium">{capability.name}</h3>
+                          {capability.hidden && (
+                            <Badge variant="secondary">Hidden</Badge>
+                          )}
+                        </div>
                         {capability.description && (
                           <p className="text-sm text-muted-foreground">
                             {capability.description}
@@ -75,6 +93,20 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                         )}
                       </div>
                       <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleToggleVisibility(capability)}
+                          disabled={!!togglingId}
+                          title={capability.hidden ? "Show on site" : "Hide from site"}
+                        >
+                          {capability.hidden ? (
+                            <Eye className="h-4 w-4 mr-1" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 mr-1" />
+                          )}
+                          {capability.hidden ? "Show" : "Hide"}
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"

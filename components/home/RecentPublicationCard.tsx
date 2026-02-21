@@ -40,7 +40,7 @@ export default function RecentPublicationCard({
           handleClick()
         }
       }}
-      className="flex-1 min-w-0 max-w-5xl rounded-lg border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+      className="flex-1 min-w-0 max-w-5xl rounded-lg border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary scroll-mt-24"
       aria-expanded={isExpanded}
     >
       <h3 className="text-base font-semibold text-foreground mb-1 line-clamp-2">
@@ -53,7 +53,7 @@ export default function RecentPublicationCard({
           style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
         >
           <div className="overflow-hidden">
-            <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border min-h-0 max-h-48 overflow-y-auto">
+            <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border min-h-0 max-h-48 overflow-y-auto overscroll-contain">
               {abstract}
             </p>
             <Link

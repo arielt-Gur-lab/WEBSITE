@@ -246,3 +246,40 @@ export async function setProjectPeople(projectId: string, personIds: string[]) {
 export async function fetchProjectPersonIds(projectId: string): Promise<string[]> {
   return getProjectPersonIds(projectId)
 }
+
+export async function toggleProjectVisibility(id: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { data: row } = await supabase
+    .from('projects')
+    .select('hidden, slug')
+    .eq('id', id)
+    .single()
+  if (!row) return { error: 'Project not found' }
+
+  const r = row as { hidden?: boolean; slug?: string }
+  const nextHidden = !r.hidden
+  const { error } = await supabase
+    .from('projects')
+    // @ts-expect-error - hidden column added in migration 020
+    .update({ hidden: nextHidden, updated_by: user.id })
+    .eq('id', id)
+
+  if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: "update",
+    entity_type: "project",
+    entity_id: id,
+    entity_label: `Project visibility: ${nextHidden ? "hidden" : "visible"}`,
+    user,
+  })
+
+  const slug = r.slug
+  revalidatePath('/admin/projects')
+  revalidatePath('/projects')
+  if (slug) revalidatePath(`/projects/${slug}`)
+  return { data: { hidden: nextHidden }, error: null }
+}

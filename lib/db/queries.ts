@@ -29,6 +29,7 @@ export async function getProjects(): Promise<(ProjectsRow & { theme: ThemesRow |
       *,
       theme:themes(*)
     `)
+    .or('hidden.is.null,hidden.eq.false')
     .order('title', { ascending: true })
   return (data || []) as (ProjectsRow & { theme: ThemesRow | null })[]
 }
@@ -44,6 +45,7 @@ export async function getProjectBySlug(
       theme:themes(*)
     `)
     .eq('slug', slug)
+    .or('hidden.is.null,hidden.eq.false')
     .maybeSingle()
   return data as (ProjectsRow & { theme: ThemesRow | null }) | null
 }
@@ -134,6 +136,7 @@ export async function getCapabilities(): Promise<CapabilitiesRow[]> {
   const { data } = await supabase
     .from('capabilities')
     .select('*')
+    .or('hidden.is.null,hidden.eq.false')
     .order('name', { ascending: true })
   return (data || []) as CapabilitiesRow[]
 }
@@ -146,6 +149,7 @@ export async function getCapabilityBySlug(
     .from('capabilities')
     .select('*')
     .eq('slug', slug)
+    .or('hidden.is.null,hidden.eq.false')
     .maybeSingle()
   return data as CapabilitiesRow | null
 }
