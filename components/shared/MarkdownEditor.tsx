@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useEditor, EditorContent } from "@tiptap/react"
 import { BubbleMenu } from "@tiptap/react/menus"
 import StarterKit from "@tiptap/starter-kit"
+import Paragraph from "@tiptap/extension-paragraph"
+import Heading from "@tiptap/extension-heading"
 import { Markdown } from "@tiptap/markdown"
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table"
 import Link from "@tiptap/extension-link"
@@ -45,9 +47,43 @@ import {
   FileText,
 } from "lucide-react"
 
+/** TextStyle with renderMarkdown to emit [textStyle color="hex"]...[/textStyle] for MarkdownContent. */
+const TextStyleWithMarkdown = TextStyle.extend({
+  renderMarkdown: (node, h) => {
+    const color = node.attrs?.color
+    const inner = h.renderChildren((node.content ?? []) as import("@tiptap/core").JSONContent[])
+    if (!color) return inner
+    return `[textStyle color="${color}"]${inner}[/textStyle]`
+  },
+})
+
+/** Paragraph with renderMarkdown that includes textAlign for MarkdownContent. */
+const ParagraphWithAlign = Paragraph.extend({
+  renderMarkdown: (node, h) => {
+    const content = Array.isArray(node.content) ? node.content : []
+    const inner = content.length === 0 ? "\u00A0" : h.renderChildren(content)
+    const textAlign = node.attrs?.textAlign
+    if (!textAlign || textAlign === "left") return inner
+    return `:::paragraph {textAlign="${textAlign}"}\n\n${inner}\n\n:::`
+  },
+})
+
+/** Heading with renderMarkdown that includes textAlign for MarkdownContent. */
+const HeadingWithAlign = Heading.extend({
+  renderMarkdown: (node, h) => {
+    const level = node.attrs?.level ?? 1
+    const inner = h.renderChildren((node.content ?? []) as import("@tiptap/core").JSONContent[])
+    const textAlign = node.attrs?.textAlign
+    if (!textAlign || textAlign === "left") return `${"#".repeat(level)} ${inner}`
+    return `:::heading {textAlign="${textAlign}" level="${level}"}\n\n${inner}\n\n:::`
+  },
+})
+
 function createExtensions(placeholder: string) {
   return [
-    StarterKit,
+    StarterKit.configure({ paragraph: false, heading: false }),
+    ParagraphWithAlign,
+    HeadingWithAlign,
     Placeholder.configure({ placeholder }),
     Table.configure({
       resizable: false,
@@ -70,7 +106,7 @@ function createExtensions(placeholder: string) {
     }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     Underline,
-    TextStyle,
+    TextStyleWithMarkdown,
     Color,
     Markdown.configure({
       markedOptions: { gfm: true, breaks: true },
