@@ -2,11 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useEditor, EditorContent } from "@tiptap/react"
+import { BubbleMenu } from "@tiptap/react/menus"
 import StarterKit from "@tiptap/starter-kit"
 import { Markdown } from "@tiptap/markdown"
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table"
 import Link from "@tiptap/extension-link"
 import Placeholder from "@tiptap/extension-placeholder"
+import TextAlign from "@tiptap/extension-text-align"
+import Underline from "@tiptap/extension-underline"
+import { TextStyle } from "@tiptap/extension-text-style"
+import { Color } from "@tiptap/extension-color"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
@@ -18,6 +23,15 @@ import {
   ListOrdered,
   Table as TableIcon,
   Link as LinkIcon,
+  Columns2,
+  Rows2,
+  Trash2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Underline as UnderlineIcon,
+  Palette,
+  FileText,
 } from "lucide-react"
 
 function createExtensions(placeholder: string) {
@@ -39,6 +53,10 @@ function createExtensions(placeholder: string) {
       openOnClick: false,
       HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
     }),
+    TextAlign.configure({ types: ["heading", "paragraph"] }),
+    Underline,
+    TextStyle,
+    Color,
     Markdown.configure({
       markedOptions: { gfm: true, breaks: true },
     }),
@@ -164,6 +182,36 @@ export function MarkdownEditor({
     }
   }, [editor])
 
+  const insertEmbed = useCallback(() => {
+    if (!editor) return
+    const url = window.prompt(
+      "Google Docs/Sheets/Slides URL",
+      "https://docs.google.com/document/d/..."
+    )
+    if (url === null || !url.trim()) return
+    const trimmed = url.trim()
+    const withProtocol = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`
+    try {
+      const u = new URL(withProtocol)
+      if (u.hostname !== "docs.google.com") {
+        window.alert("Only Google Docs, Sheets, and Slides URLs are supported.")
+        return
+      }
+      if (!/^\/(document|spreadsheets|presentation)\/d\/[^/]+/.test(u.pathname)) {
+        window.alert("Please paste a valid Google Docs, Sheets, or Slides document URL.")
+        return
+      }
+    } catch {
+      window.alert("Please enter a valid URL.")
+      return
+    }
+    editor
+      .chain()
+      .focus()
+      .insertContent(`\n\n![embed](${withProtocol})\n\n`, { contentType: "markdown" })
+      .run()
+  }, [editor])
+
   if (!editor) {
     return (
       <div
@@ -245,11 +293,114 @@ export function MarkdownEditor({
         >
           <LinkIcon className="h-4 w-4" />
         </ToolbarButton>
+        <ToolbarButton
+          onClick={insertEmbed}
+          title="Insert Google Docs/Sheets embed"
+        >
+          <FileText className="h-4 w-4" />
+        </ToolbarButton>
+        <div className="w-px h-5 bg-border mx-0.5" aria-hidden />
+        <ToolbarButton
+          onClick={() => editor.chain().focus().setTextAlign("left").run()}
+          isActive={editor.isActive({ textAlign: "left" })}
+          title="Align left"
+        >
+          <AlignLeft className="h-4 w-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => editor.chain().focus().setTextAlign("center").run()}
+          isActive={editor.isActive({ textAlign: "center" })}
+          title="Align center"
+        >
+          <AlignCenter className="h-4 w-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => editor.chain().focus().setTextAlign("right").run()}
+          isActive={editor.isActive({ textAlign: "right" })}
+          title="Align right"
+        >
+          <AlignRight className="h-4 w-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleUnderline().run()}
+          isActive={editor.isActive("underline")}
+          title="Underline"
+        >
+          <UnderlineIcon className="h-4 w-4" />
+        </ToolbarButton>
+        <div
+          className={cn(
+            "relative flex h-8 w-8 items-center justify-center rounded-md cursor-pointer hover:bg-muted",
+            editor.getAttributes("textStyle").color && "bg-muted"
+          )}
+          title="Text color"
+        >
+          <Palette className="h-4 w-4 pointer-events-none" />
+          <input
+            type="color"
+            className="absolute inset-0 h-8 w-8 cursor-pointer opacity-0"
+            onInput={(e) =>
+              editor.chain().focus().setColor((e.target as HTMLInputElement).value).run()
+            }
+            value={editor.getAttributes("textStyle").color || "#000000"}
+          />
+        </div>
       </div>
       <div
         className="[&_.ProseMirror]:min-h-[80px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none"
         style={{ minHeight }}
       >
+        <BubbleMenu
+          editor={editor}
+          pluginKey="tableBubbleMenu"
+          shouldShow={({ editor }) => editor.isActive("table")}
+          className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-background px-2 py-1.5 shadow-md"
+        >
+          <ToolbarButton
+            onClick={() => editor.chain().focus().addColumnBefore().run()}
+            title="Add column before"
+          >
+            <Columns2 className="h-4 w-4" />
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => editor.chain().focus().addColumnAfter().run()}
+            title="Add column after"
+          >
+            <Columns2 className="h-4 w-4" />
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => editor.chain().focus().deleteColumn().run()}
+            title="Delete column"
+          >
+            <Trash2 className="h-4 w-4" />
+          </ToolbarButton>
+          <div className="w-px h-5 bg-border mx-0.5" aria-hidden />
+          <ToolbarButton
+            onClick={() => editor.chain().focus().addRowBefore().run()}
+            title="Add row before"
+          >
+            <Rows2 className="h-4 w-4" />
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => editor.chain().focus().addRowAfter().run()}
+            title="Add row after"
+          >
+            <Rows2 className="h-4 w-4" />
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => editor.chain().focus().deleteRow().run()}
+            title="Delete row"
+          >
+            <Trash2 className="h-4 w-4" />
+          </ToolbarButton>
+          <div className="w-px h-5 bg-border mx-0.5" aria-hidden />
+          <ToolbarButton
+            onClick={() => editor.chain().focus().deleteTable().run()}
+            title="Delete table"
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </ToolbarButton>
+        </BubbleMenu>
         <EditorContent editor={editor} />
       </div>
     </div>

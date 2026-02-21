@@ -1,6 +1,53 @@
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import remarkBreaks from "remark-breaks"
+import rehypeRaw from "rehype-raw"
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
+import type { Schema } from "hast-util-sanitize"
+
+const safeStyleRegex = /^(\s*(color:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|rgba\([^)]*\)|[a-zA-Z]+)|text-align:\s*(left|right|center|justify))\s*;?\s*)+$/
+
+/** Extended schema: allow <u>, style (color, text-align) on span/p/div/headings. */
+const sanitizeSchema: Schema = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames || []), "u"],
+  attributes: {
+    ...defaultSchema.attributes,
+    span: [["style", safeStyleRegex]],
+    p: [["style", safeStyleRegex]],
+    div: [["style", safeStyleRegex]],
+    h1: [["style", safeStyleRegex]],
+    h2: [["style", safeStyleRegex]],
+    h3: [["style", safeStyleRegex]],
+    h4: [["style", safeStyleRegex]],
+    h5: [["style", safeStyleRegex]],
+    h6: [["style", safeStyleRegex]],
+  },
+}
+
+/** Returns true if URL is a valid Google Docs/Sheets/Slides embed. */
+function isGoogleEmbedUrl(src: string | undefined): boolean {
+  if (!src || typeof src !== "string") return false
+  try {
+    const u = new URL(src)
+    if (u.hostname !== "docs.google.com") return false
+    return /^\/(document|spreadsheets|presentation)\/d\/[^/]+/.test(u.pathname)
+  } catch {
+    return false
+  }
+}
+
+/** Convert Google Docs/Sheets/Slides URL to embed-friendly form. */
+function toEmbedUrl(url: string): string {
+  const u = new URL(url)
+  const match = u.pathname.match(/^\/(document|spreadsheets|presentation)\/d\/([^/]+)/)
+  if (!match) return url
+  const [, type, id] = match
+  if (type === "document") return `https://docs.google.com/document/d/${id}/preview`
+  if (type === "spreadsheets") return `https://docs.google.com/spreadsheets/d/${id}/htmlembed`
+  if (type === "presentation") return `https://docs.google.com/presentation/d/${id}/embed`
+  return url
+}
 
 const proseClasses = {
   p: "mb-3 last:mb-0 text-foreground",
@@ -12,6 +59,9 @@ const proseClasses = {
   h1: "text-2xl font-bold mt-6 mb-2 text-foreground",
   h2: "text-xl font-bold mt-5 mb-2 text-foreground",
   h3: "text-lg font-semibold mt-4 mb-2 text-foreground",
+  h4: "text-base font-semibold mt-4 mb-2 text-foreground",
+  h5: "text-sm font-semibold mt-3 mb-2 text-foreground",
+  h6: "text-sm font-semibold mt-3 mb-2 text-foreground",
   blockquote: "border-l-4 border-border pl-4 py-1 my-3 text-muted-foreground italic",
   code: "bg-muted px-1.5 py-0.5 rounded text-sm font-mono",
   pre: "bg-muted p-4 rounded-lg overflow-x-auto mb-3",
@@ -67,16 +117,23 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
     <div className={`markdown-content ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
+        remarkRehypeOptions={{ allowDangerousHtml: true }}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
-          p: ({ children }) => <p className={proseClasses.p}>{children}</p>,
+          p: ({ children, style, ...props }) => <p className={proseClasses.p} style={style} {...props}>{children}</p>,
           strong: ({ children }) => <strong className={proseClasses.strong}>{children}</strong>,
           em: ({ children }) => <em className={proseClasses.em}>{children}</em>,
+          u: ({ children }) => <u>{children}</u>,
+          span: ({ children, style, ...props }) => (style ? <span style={style} {...props}>{children}</span> : <span {...props}>{children}</span>),
           ul: ({ children }) => <ul className={proseClasses.ul}>{children}</ul>,
           ol: ({ children }) => <ol className={proseClasses.ol}>{children}</ol>,
           li: ({ children }) => <li className={proseClasses.li}>{children}</li>,
-          h1: ({ children }) => <h1 className={proseClasses.h1}>{children}</h1>,
-          h2: ({ children }) => <h2 className={proseClasses.h2}>{children}</h2>,
-          h3: ({ children }) => <h3 className={proseClasses.h3}>{children}</h3>,
+          h1: ({ children, style, ...props }) => <h1 className={proseClasses.h1} style={style} {...props}>{children}</h1>,
+          h2: ({ children, style, ...props }) => <h2 className={proseClasses.h2} style={style} {...props}>{children}</h2>,
+          h3: ({ children, style, ...props }) => <h3 className={proseClasses.h3} style={style} {...props}>{children}</h3>,
+          h4: ({ children, style, ...props }) => <h4 className={proseClasses.h4} style={style} {...props}>{children}</h4>,
+          h5: ({ children, style, ...props }) => <h5 className={proseClasses.h5} style={style} {...props}>{children}</h5>,
+          h6: ({ children, style, ...props }) => <h6 className={proseClasses.h6} style={style} {...props}>{children}</h6>,
           blockquote: ({ children }) => <blockquote className={proseClasses.blockquote}>{children}</blockquote>,
           code: ({ className, children, ...props }) => {
             const isInline = !className
@@ -89,6 +146,23 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
           a: ({ href, children }) => {
             const safeHref = sanitizeHref(href)
             return <a href={safeHref} className={proseClasses.a} target="_blank" rel="noopener noreferrer">{children}</a>
+          },
+          img: ({ src, alt }) => {
+            if (alt === "embed" && isGoogleEmbedUrl(src)) {
+              const embedUrl = toEmbedUrl(src!)
+              return (
+                <div className="my-4 rounded-lg overflow-hidden border border-border min-h-[400px]">
+                  <iframe
+                    src={embedUrl}
+                    title="Google embed"
+                    className="w-full min-h-[400px] border-0"
+                    allowFullScreen
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                  />
+                </div>
+              )
+            }
+            return <img src={src} alt={alt ?? ""} className="max-w-full h-auto rounded" />
           },
           hr: () => <hr className={proseClasses.hr} />,
           table: ({ children }) => (
