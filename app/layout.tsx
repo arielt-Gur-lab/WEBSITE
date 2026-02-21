@@ -44,9 +44,12 @@ export default async function RootLayout({
           Skip to main content
         </a>
         <Header />
+        {announcementEnabled && announcementText.trim() && (
+          <AnnouncementBanner text={announcementText.trim()} />
+        )}
         {navbarLeafSeparatorEnabled && (
           <div
-            className="h-10 -mt-2 -mb-3 w-full relative z-[30]"
+            className="h-10 -mt-2 -mb-3 w-full relative"
             style={{
               backgroundImage: "url(/leaf-rows-repeat.png)",
               backgroundRepeat: "repeat-x",
@@ -56,9 +59,6 @@ export default async function RootLayout({
             }}
             aria-hidden="true"
           />
-        )}
-        {announcementEnabled && announcementText.trim() && (
-          <AnnouncementBanner text={announcementText.trim()} />
         )}
         <HomeReturnTracker />
         <main id="main-content" className="flex-1" tabIndex={-1}>
