@@ -106,6 +106,17 @@ export default function Footer({ contactEmail = "liorgur@gri.org.il" }: FooterPr
             &copy; {currentYear} Plant Pathology Lab, Shamir Research Institute. All
             rights reserved.
           </p>
+          <p className="mt-1">
+            Drone photos credit:{" "}
+            <a
+              href="https://www.pexels.com/@samir-smier-314916757/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-primary transition-colors"
+            >
+              Samir Smier (Pexels)
+            </a>
+          </p>
         </div>
       </div>
     </footer>
