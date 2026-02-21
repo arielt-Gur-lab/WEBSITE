@@ -53,7 +53,10 @@ export default function RecentPublicationCard({
           style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
         >
           <div className="overflow-hidden">
-            <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border min-h-0 max-h-48 overflow-y-auto overscroll-contain">
+            <p
+              className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border min-h-0 max-h-48 overflow-y-auto"
+              style={{ overscrollBehavior: "contain" }}
+            >
               {abstract}
             </p>
             <Link

@@ -34,14 +34,18 @@ export default function RecentPublicationsSection({ publications }: { publicatio
     }
   }, [pathname])
 
-  // When a card is opened, scroll it into view without overflowing the page
+  // When a card is opened, scroll it into view - use start with padding so it stays in bounds
   useEffect(() => {
     if (expandedId && expandedId !== prevExpandedIdRef.current) {
       prevExpandedIdRef.current = expandedId
-      const el = document.getElementById(`pub-card-${expandedId}`)
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" })
-      }
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`pub-card-${expandedId}`)
+        if (el) {
+          const headerOffset = 100
+          const elTop = el.getBoundingClientRect().top + window.scrollY
+          window.scrollTo({ top: elTop - headerOffset, behavior: "smooth" })
+        }
+      })
     } else if (!expandedId) {
       prevExpandedIdRef.current = null
     }
@@ -68,7 +72,7 @@ export default function RecentPublicationsSection({ publications }: { publicatio
           <Link href="/publications">View All</Link>
         </Button>
       </div>
-      <div className="relative">
+      <div className="relative overflow-visible">
         <div
           className="absolute left-0 top-0 bottom-0 w-1 rounded-full opacity-30"
           style={{

@@ -23,15 +23,14 @@ export async function getThemes(): Promise<ThemesRow[]> {
 
 export async function getProjects(): Promise<(ProjectsRow & { theme: ThemesRow | null })[]> {
   const supabase = await createClient()
-  const { data } = await supabase
+  const query = supabase
     .from('projects')
-    .select(`
-      *,
-      theme:themes(*)
-    `)
-    .or('hidden.is.null,hidden.eq.false')
+    .select(`*, theme:themes(*)`)
     .order('title', { ascending: true })
-  return (data || []) as (ProjectsRow & { theme: ThemesRow | null })[]
+  const { data, error } = await query
+  if (error) return []
+  const rows = (data || []) as (ProjectsRow & { theme: ThemesRow | null })[]
+  return rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
 }
 
 export async function getProjectBySlug(
@@ -40,14 +39,12 @@ export async function getProjectBySlug(
   const supabase = await createClient()
   const { data } = await supabase
     .from('projects')
-    .select(`
-      *,
-      theme:themes(*)
-    `)
+    .select(`*, theme:themes(*)`)
     .eq('slug', slug)
-    .or('hidden.is.null,hidden.eq.false')
     .maybeSingle()
-  return data as (ProjectsRow & { theme: ThemesRow | null }) | null
+  const row = data as (ProjectsRow & { theme: ThemesRow | null }) | null
+  if (!row || (row as { hidden?: boolean }).hidden) return null
+  return row
 }
 
 export async function getProjectPersonIds(projectId: string): Promise<string[]> {
@@ -136,9 +133,9 @@ export async function getCapabilities(): Promise<CapabilitiesRow[]> {
   const { data } = await supabase
     .from('capabilities')
     .select('*')
-    .or('hidden.is.null,hidden.eq.false')
     .order('name', { ascending: true })
-  return (data || []) as CapabilitiesRow[]
+  const rows = (data || []) as CapabilitiesRow[]
+  return rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
 }
 
 export async function getCapabilityBySlug(
@@ -149,9 +146,10 @@ export async function getCapabilityBySlug(
     .from('capabilities')
     .select('*')
     .eq('slug', slug)
-    .or('hidden.is.null,hidden.eq.false')
     .maybeSingle()
-  return data as CapabilitiesRow | null
+  const row = data as CapabilitiesRow | null
+  if (!row || (row as { hidden?: boolean }).hidden) return null
+  return row
 }
 
 export async function getNewsItems(): Promise<NewsItemWithPublishedAt[]> {
