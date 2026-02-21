@@ -80,6 +80,53 @@ interface MarkdownContentProps {
   className?: string
 }
 
+/** Parse inline style string to React CSSProperties object. */
+function parseStyleString(s: string | undefined): React.CSSProperties {
+  if (!s || typeof s !== "string") return {}
+  const out: Record<string, string> = {}
+  s.split(";").forEach((part) => {
+    const [key, val] = part.split(":").map((x) => x?.trim())
+    if (key && val) out[key.replace(/-([a-z])/g, (_, l) => l.toUpperCase())] = val
+  })
+  return out
+}
+
+/** Convert Tiptap custom markdown formats to HTML for display. */
+function convertTiptapFormatsToHtml(text: string): string {
+  let out = text
+
+  // Underline: ++text++ → <u>text</u>
+  out = out.replace(/\+\+([^+]+?)\+\+/g, "<u>$1</u>")
+
+  // Color: [textStyle color="value"]...[/textStyle] → <span style="color:value">...</span>
+  out = out.replace(
+    /\[textStyle\s+color="([^"]+)"\]([\s\S]*?)\[\/textStyle\]/g,
+    (_, color, content) => `<span style="color:${color}">${content}</span>`
+  )
+
+  // Block with textAlign: :::paragraph {textAlign="center"}...::: → <p style="text-align:center">...</p>
+  out = out.replace(
+    /:::(\w+)(?:\s+\{([^}]*)\})?\n\n([\s\S]*?)\n\n:::/g,
+    (_, blockName, attrsStr, content) => {
+      const textAlignMatch = attrsStr?.match(/textAlign="([^"]+)"/)
+      const textAlign = textAlignMatch?.[1]
+      const levelMatch = attrsStr?.match(/level="([^"]+)"/)
+      const level = levelMatch?.[1]
+
+      const styleAttr = textAlign ? ` style="text-align:${textAlign}"` : ""
+      if (blockName === "heading" && level) {
+        return `<h${level}${styleAttr}>\n\n${content}\n\n</h${level}>`
+      }
+      if (blockName === "paragraph") {
+        return `<p${styleAttr}>\n\n${content}\n\n</p>`
+      }
+      return `:::${blockName}${attrsStr ? ` {${attrsStr}}` : ""}\n\n${content}\n\n:::`
+    }
+  )
+
+  return out
+}
+
 const SAFE_URL_SCHEMES = ['http:', 'https:', 'mailto:']
 /** Returns a safe href or '#' for XSS-prone schemes (javascript:, data:, //, etc.). */
 function sanitizeHref(href: string | undefined | null): string {
@@ -111,7 +158,8 @@ function normalizeListMarkers(text: string): string {
 export function MarkdownContent({ children, className = "" }: MarkdownContentProps) {
   if (!children?.trim()) return null
 
-  const normalized = normalizeListMarkers(children)
+  const converted = convertTiptapFormatsToHtml(children)
+  const normalized = normalizeListMarkers(converted)
 
   return (
     <div className={`markdown-content ${className}`}>
@@ -120,20 +168,39 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
         remarkRehypeOptions={{ allowDangerousHtml: true }}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
-          p: ({ children, style, ...props }) => <p className={proseClasses.p} style={style} {...props}>{children}</p>,
+          p: ({ children, style, ...props }) => (
+            <p className={proseClasses.p} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</p>
+          ),
           strong: ({ children }) => <strong className={proseClasses.strong}>{children}</strong>,
           em: ({ children }) => <em className={proseClasses.em}>{children}</em>,
           u: ({ children }) => <u>{children}</u>,
-          span: ({ children, style, ...props }) => (style ? <span style={style} {...props}>{children}</span> : <span {...props}>{children}</span>),
+          span: ({ children, style, ...props }) =>
+            style ? (
+              <span style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <span {...props}>{children}</span>
+            ),
           ul: ({ children }) => <ul className={proseClasses.ul}>{children}</ul>,
           ol: ({ children }) => <ol className={proseClasses.ol}>{children}</ol>,
           li: ({ children }) => <li className={proseClasses.li}>{children}</li>,
-          h1: ({ children, style, ...props }) => <h1 className={proseClasses.h1} style={style} {...props}>{children}</h1>,
-          h2: ({ children, style, ...props }) => <h2 className={proseClasses.h2} style={style} {...props}>{children}</h2>,
-          h3: ({ children, style, ...props }) => <h3 className={proseClasses.h3} style={style} {...props}>{children}</h3>,
-          h4: ({ children, style, ...props }) => <h4 className={proseClasses.h4} style={style} {...props}>{children}</h4>,
-          h5: ({ children, style, ...props }) => <h5 className={proseClasses.h5} style={style} {...props}>{children}</h5>,
-          h6: ({ children, style, ...props }) => <h6 className={proseClasses.h6} style={style} {...props}>{children}</h6>,
+          h1: ({ children, style, ...props }) => (
+            <h1 className={proseClasses.h1} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h1>
+          ),
+          h2: ({ children, style, ...props }) => (
+            <h2 className={proseClasses.h2} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h2>
+          ),
+          h3: ({ children, style, ...props }) => (
+            <h3 className={proseClasses.h3} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h3>
+          ),
+          h4: ({ children, style, ...props }) => (
+            <h4 className={proseClasses.h4} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h4>
+          ),
+          h5: ({ children, style, ...props }) => (
+            <h5 className={proseClasses.h5} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h5>
+          ),
+          h6: ({ children, style, ...props }) => (
+            <h6 className={proseClasses.h6} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h6>
+          ),
           blockquote: ({ children }) => <blockquote className={proseClasses.blockquote}>{children}</blockquote>,
           code: ({ className, children, ...props }) => {
             const isInline = !className
