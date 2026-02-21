@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Dialog,
   DialogContent,
@@ -249,13 +249,12 @@ export default function EditPublicationDialog({
           {/* Abstract */}
           <div>
             <Label htmlFor="abstract">Abstract</Label>
-            <Textarea
+            <MarkdownEditor
               id="abstract"
               value={formData.abstract}
-              onChange={(e) =>
-                setFormData({ ...formData, abstract: e.target.value })
-              }
-              rows={4}
+              onChange={(v) => setFormData({ ...formData, abstract: v })}
+              placeholder="Publication abstract..."
+              minHeight="120px"
             />
           </div>
 

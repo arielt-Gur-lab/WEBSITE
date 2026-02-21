@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Dialog,
   DialogContent,
@@ -297,16 +297,14 @@ export default function ThemeDialog({
           <div>
             <Label htmlFor="description">Description</Label>
             <p className="text-xs text-muted-foreground mb-1.5">
-              Supports Markdown: **bold**, *italic*, bullets (- item), [links](url).
+              Use the toolbar for formatting and links.
             </p>
-            <Textarea
+            <MarkdownEditor
               id="description"
               value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              rows={4}
+              onChange={(v) => setFormData({ ...formData, description: v })}
               placeholder="Brief overview of this research theme..."
+              minHeight="120px"
             />
           </div>
 

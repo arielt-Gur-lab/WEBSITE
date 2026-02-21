@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Dialog,
   DialogContent,
@@ -209,14 +209,14 @@ export default function CapabilityDialog({
               <div>
                 <Label htmlFor="description">Short Description (card preview)</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Brief text shown on the capabilities grid. Supports Markdown.
+                  Brief text shown on the capabilities grid. Use the toolbar for formatting.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="description"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
+                  onChange={(v) => setFormData({ ...formData, description: v })}
                   placeholder="Brief description for the card..."
+                  minHeight="100px"
                 />
               </div>
               <ImageSourceField
@@ -240,28 +240,27 @@ export default function CapabilityDialog({
               <div>
                 <Label htmlFor="intro_text">Intro Text</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Shown below the title on the detail page. Supports Markdown.
+                  Shown below the title on the detail page. Use the toolbar for formatting.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="intro_text"
                   value={formData.intro_text}
-                  onChange={(e) => setFormData({ ...formData, intro_text: e.target.value })}
-                  rows={4}
+                  onChange={(v) => setFormData({ ...formData, intro_text: v })}
                   placeholder="Introduction to this capability..."
+                  minHeight="120px"
                 />
               </div>
               <div>
                 <Label htmlFor="content">Main Content</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Main article body. Supports Markdown: **bold**, tables, images ![](url), etc.
+                  Main article body. Use the toolbar for formatting, tables, and links.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="content"
                   value={formData.content}
-                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  rows={12}
+                  onChange={(v) => setFormData({ ...formData, content: v })}
                   placeholder="Detailed description, proof of work, figures..."
-                  className="font-mono text-sm"
+                  minHeight="280px"
                 />
               </div>
             </TabsContent>
@@ -278,12 +277,12 @@ export default function CapabilityDialog({
               </div>
               <div>
                 <Label htmlFor="cta_text">CTA Text</Label>
-                <Textarea
+                <MarkdownEditor
                   id="cta_text"
                   value={formData.cta_text}
-                  onChange={(e) => setFormData({ ...formData, cta_text: e.target.value })}
-                  rows={2}
+                  onChange={(v) => setFormData({ ...formData, cta_text: v })}
                   placeholder="Interested in this capability? Get in touch..."
+                  minHeight="80px"
                 />
               </div>
               <div>

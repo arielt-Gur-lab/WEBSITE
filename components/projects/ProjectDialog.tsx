@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Select,
   SelectContent,
@@ -358,14 +358,14 @@ export default function ProjectDialog({
               <div>
                 <Label htmlFor="description">Short Description (card preview)</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Brief text shown on the projects grid. Supports Markdown.
+                  Brief text shown on the projects grid. Use the toolbar for formatting.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="description"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
+                  onChange={(v) => setFormData({ ...formData, description: v })}
                   placeholder="Project overview, goals..."
+                  minHeight="100px"
                 />
               </div>
               <div>
@@ -417,42 +417,40 @@ export default function ProjectDialog({
               <div>
                 <Label htmlFor="intro_text">Intro Text</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Shown below the title on the detail page. Supports Markdown.
+                  Shown below the title on the detail page. Use the toolbar for formatting.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="intro_text"
                   value={formData.intro_text}
-                  onChange={(e) => setFormData({ ...formData, intro_text: e.target.value })}
-                  rows={4}
+                  onChange={(v) => setFormData({ ...formData, intro_text: v })}
                   placeholder="Project overview..."
+                  minHeight="120px"
                 />
               </div>
               <div>
                 <Label htmlFor="content">Main Content</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Main article body. Supports Markdown: **bold**, tables, images ![](url), etc.
+                  Main article body. Use the toolbar for formatting, tables, and links.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="content"
                   value={formData.content}
-                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  rows={12}
+                  onChange={(v) => setFormData({ ...formData, content: v })}
                   placeholder="Methodology, results, figures..."
-                  className="font-mono text-sm"
+                  minHeight="280px"
                 />
               </div>
               <div>
                 <Label htmlFor="findings">Findings so far</Label>
                 <p className="text-xs text-muted-foreground mb-1.5">
-                  Interim results, key findings. Supports Markdown.
+                  Interim results, key findings. Use the toolbar for formatting.
                 </p>
-                <Textarea
+                <MarkdownEditor
                   id="findings"
                   value={formData.findings}
-                  onChange={(e) => setFormData({ ...formData, findings: e.target.value })}
-                  rows={6}
+                  onChange={(v) => setFormData({ ...formData, findings: v })}
                   placeholder="Key findings so far..."
-                  className="font-mono text-sm"
+                  minHeight="150px"
                 />
               </div>
             </TabsContent>
@@ -500,12 +498,12 @@ export default function ProjectDialog({
               </div>
               <div>
                 <Label htmlFor="cta_text">CTA Text</Label>
-                <Textarea
+                <MarkdownEditor
                   id="cta_text"
                   value={formData.cta_text}
-                  onChange={(e) => setFormData({ ...formData, cta_text: e.target.value })}
-                  rows={2}
+                  onChange={(v) => setFormData({ ...formData, cta_text: v })}
                   placeholder="Interested in this project? Get in touch..."
+                  minHeight="80px"
                 />
               </div>
               <div>

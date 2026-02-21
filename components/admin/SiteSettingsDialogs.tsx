@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Dialog,
   DialogContent,
@@ -92,12 +92,12 @@ export function EditAnnouncementDialog({
             </div>
             <div>
               <Label htmlFor="announcement_text">Message text</Label>
-              <Textarea
+              <MarkdownEditor
                 id="announcement_text"
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={setValue}
                 placeholder="e.g. Lab symposium next week. All welcome!"
-                rows={4}
+                minHeight="100px"
                 className="mt-2"
               />
             </div>
@@ -343,12 +343,12 @@ export function EditMainPageTextDialog({
             </div>
             <div>
               <Label htmlFor="hero_description">Description</Label>
-              <Textarea
+              <MarkdownEditor
                 id="hero_description"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={setDescription}
                 placeholder="Our lab focuses on..."
-                rows={4}
+                minHeight="120px"
                 className="mt-2"
               />
             </div>
@@ -459,10 +459,10 @@ export function EditJoinUsPageDialog({
           <div className="space-y-6 py-4">
             <div>
               <Label>Why Join Our Lab</Label>
-              <Textarea
+              <MarkdownEditor
                 value={why}
-                onChange={(e) => setWhy(e.target.value)}
-                rows={5}
+                onChange={setWhy}
+                minHeight="150px"
                 className="mt-2"
                 placeholder="Describe your lab environment and opportunities..."
               />
@@ -514,11 +514,11 @@ export function EditJoinUsPageDialog({
                     </div>
                     <div>
                       <Label className="text-xs">Description</Label>
-                      <Textarea
+                      <MarkdownEditor
                         value={op.text}
-                        onChange={(e) => updateOpening(i, "text", e.target.value)}
+                        onChange={(v) => updateOpening(i, "text", v)}
                         placeholder="Position description..."
-                        rows={3}
+                        minHeight="100px"
                         className="mt-1"
                       />
                     </div>
@@ -547,10 +547,10 @@ export function EditJoinUsPageDialog({
 
             <div>
               <Label>Before Apply / Inquire</Label>
-              <Textarea
+              <MarkdownEditor
                 value={beforeApply}
-                onChange={(e) => setBeforeApply(e.target.value)}
-                rows={5}
+                onChange={setBeforeApply}
+                minHeight="150px"
                 className="mt-2"
                 placeholder="Text before the Apply or Inquire section..."
               />

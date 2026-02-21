@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import {
   Dialog,
   DialogContent,
@@ -233,16 +233,14 @@ export default function NewsDialog({
           <div>
             <Label htmlFor="summary">Summary</Label>
             <p className="text-xs text-muted-foreground mb-1.5">
-              Optional. Supports Markdown (**bold**, links).
+              Optional. Use the toolbar for formatting and links.
             </p>
-            <Textarea
+            <MarkdownEditor
               id="summary"
               value={formData.summary}
-              onChange={(e) =>
-                setFormData({ ...formData, summary: e.target.value })
-              }
-              rows={2}
+              onChange={(v) => setFormData({ ...formData, summary: v })}
               placeholder="Brief summary or headline (optional)"
+              minHeight="80px"
             />
           </div>
 
@@ -250,16 +248,14 @@ export default function NewsDialog({
           <div>
             <Label htmlFor="content">Full Content</Label>
             <p className="text-xs text-muted-foreground mb-1.5">
-              Supports Markdown: **bold**, *italic*, bullets (- item), numbered lists (1. item). Use Enter for new lines.
+              Main article body. Use the toolbar for formatting, lists, and tables.
             </p>
-            <Textarea
+            <MarkdownEditor
               id="content"
               value={formData.content}
-              onChange={(e) =>
-                setFormData({ ...formData, content: e.target.value })
-              }
-              rows={6}
-              placeholder="Full text (optional). Enter = new line. - item = bullet (use dash, not *)."
+              onChange={(v) => setFormData({ ...formData, content: v })}
+              placeholder="Full text (optional)"
+              minHeight="200px"
             />
           </div>
 

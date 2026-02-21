@@ -17,6 +17,12 @@ const proseClasses = {
   pre: "bg-muted p-4 rounded-lg overflow-x-auto mb-3",
   a: "text-primary underline hover:no-underline",
   hr: "my-4 border-border",
+  table: "w-full border-collapse rounded-lg border border-border",
+  thead: "bg-muted/50",
+  tbody: "",
+  tr: "border-b border-border last:border-b-0",
+  th: "border border-border px-3 py-2 text-left font-semibold text-foreground",
+  td: "border border-border px-3 py-2 text-foreground",
 }
 
 interface MarkdownContentProps {
@@ -85,6 +91,16 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
             return <a href={safeHref} className={proseClasses.a} target="_blank" rel="noopener noreferrer">{children}</a>
           },
           hr: () => <hr className={proseClasses.hr} />,
+          table: ({ children }) => (
+            <div className="overflow-x-auto my-4">
+              <table className={proseClasses.table}>{children}</table>
+            </div>
+          ),
+          thead: ({ children }) => <thead className={proseClasses.thead}>{children}</thead>,
+          tbody: ({ children }) => <tbody className={proseClasses.tbody}>{children}</tbody>,
+          tr: ({ children }) => <tr className={proseClasses.tr}>{children}</tr>,
+          th: ({ children }) => <th className={proseClasses.th}>{children}</th>,
+          td: ({ children }) => <td className={proseClasses.td}>{children}</td>,
         }}
       >
         {normalized}

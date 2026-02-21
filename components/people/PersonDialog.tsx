@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/shared/MarkdownEditor"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { createPerson, updatePerson } from "@/lib/actions/people"
@@ -360,14 +360,14 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
           <div>
             <Label htmlFor="bio">Bio</Label>
             <p className="text-xs text-muted-foreground mb-1.5">
-              Supports Markdown: **bold**, *italic*, bullet lists (- item), [links](url).
+              Use the toolbar for formatting and links.
             </p>
-            <Textarea
+            <MarkdownEditor
               id="bio"
               value={formData.bio}
-              onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-              rows={4}
-              placeholder="Short bio (optional). **bold**, *italic*, - bullets (dash only)."
+              onChange={(v) => setFormData({ ...formData, bio: v })}
+              placeholder="Short bio (optional)"
+              minHeight="120px"
             />
           </div>
 
