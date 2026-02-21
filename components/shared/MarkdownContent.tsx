@@ -8,21 +8,24 @@ import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
 
 const safeStyleRegex = /^(\s*(color:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|rgba\([^)]*\)|[a-zA-Z]+)|text-align:\s*(left|right|center|justify))\s*;?\s*)+$/
 
-/** Extended schema: allow <u>, style (color, text-align) on span/p/div/headings. */
+/** Tailwind text-align classes allowed on block elements. */
+const textAlignClassRegex = /^text-(left|right|center|justify)$/
+
+/** Extended schema: allow <u>, style (color, text-align), text-align classes on span/p/div/headings. */
 const sanitizeSchema: Schema = {
   ...defaultSchema,
   tagNames: [...(defaultSchema.tagNames || []), "u"],
   attributes: {
     ...defaultSchema.attributes,
     span: [["style", safeStyleRegex]],
-    p: [["style", safeStyleRegex]],
-    div: [["style", safeStyleRegex]],
-    h1: [["style", safeStyleRegex]],
-    h2: [["style", safeStyleRegex]],
-    h3: [["style", safeStyleRegex]],
-    h4: [["style", safeStyleRegex]],
-    h5: [["style", safeStyleRegex]],
-    h6: [["style", safeStyleRegex]],
+    p: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    div: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h1: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h2: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h3: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h4: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h5: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    h6: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
   },
 }
 

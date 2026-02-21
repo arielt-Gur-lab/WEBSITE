@@ -26,11 +26,12 @@ export function convertTiptapFormatsToHtml(text: string): string {
       const level = levelMatch?.[1]
 
       const styleAttr = textAlign ? ` style="text-align:${textAlign}"` : ""
+      const classAttr = textAlign && textAlign !== "left" ? ` class="text-${textAlign}"` : ""
       if (blockName === "heading" && level) {
-        return `<h${level}${styleAttr}>\n\n${content}\n\n</h${level}>`
+        return `<h${level}${classAttr}${styleAttr}>\n\n${content}\n\n</h${level}>`
       }
       if (blockName === "paragraph") {
-        return `<p${styleAttr}>\n\n${content}\n\n</p>`
+        return `<p${classAttr}${styleAttr}>\n\n${content}\n\n</p>`
       }
       return `:::${blockName}${attrsStr ? ` {${attrsStr}}` : ""}\n\n${content}\n\n:::`
     }
