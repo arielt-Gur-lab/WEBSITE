@@ -1,4 +1,15 @@
 /**
+ * Strip :::block {attrs}...::: syntax and return plain text. Used when raw format slips through.
+ */
+export function stripTiptapBlockSyntax(text: string): string {
+  if (!text?.trim()) return text
+  return text.replace(
+    /:::(\w+)(?:\s+\{[^}]*\})?(?:\s*\r?\n\s*)*([\s\S]*?)(?:\s*\r?\n\s*)*:::/g,
+    (_, _blockName, content) => (content || "").trim()
+  ).trim()
+}
+
+/**
  * Convert Tiptap custom markdown formats to HTML.
  * Used for both display (MarkdownContent) and loading into the editor (MarkdownEditor).
  */

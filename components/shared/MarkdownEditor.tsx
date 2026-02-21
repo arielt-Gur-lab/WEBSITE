@@ -11,7 +11,6 @@ import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table
 import Link from "@tiptap/extension-link"
 import Image from "@tiptap/extension-image"
 import Placeholder from "@tiptap/extension-placeholder"
-import TextAlign from "@tiptap/extension-text-align"
 import Underline from "@tiptap/extension-underline"
 import { TextStyle } from "@tiptap/extension-text-style"
 import { Color } from "@tiptap/extension-color"
@@ -40,9 +39,6 @@ import {
   Columns2,
   Rows2,
   Trash2,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
   Underline as UnderlineIcon,
   Palette,
   FileText,
@@ -58,25 +54,20 @@ const TextStyleWithMarkdown = TextStyle.extend({
   },
 })
 
-/** Paragraph with renderMarkdown that includes textAlign for MarkdownContent. */
+/** Paragraph with renderMarkdown. */
 const ParagraphWithAlign = Paragraph.extend({
   renderMarkdown: (node, h) => {
     const content = Array.isArray(node.content) ? node.content : []
-    const inner = content.length === 0 ? "\u00A0" : h.renderChildren(content)
-    const textAlign = node.attrs?.textAlign
-    if (!textAlign || textAlign === "left") return inner
-    return `:::paragraph {textAlign="${textAlign}"}\n\n${inner}\n\n:::`
+    return content.length === 0 ? "\u00A0" : h.renderChildren(content)
   },
 })
 
-/** Heading with renderMarkdown that includes textAlign for MarkdownContent. */
+/** Heading with renderMarkdown. */
 const HeadingWithAlign = Heading.extend({
   renderMarkdown: (node, h) => {
     const level = node.attrs?.level ?? 1
     const inner = h.renderChildren((node.content ?? []) as import("@tiptap/core").JSONContent[])
-    const textAlign = node.attrs?.textAlign
-    if (!textAlign || textAlign === "left") return `${"#".repeat(level)} ${inner}`
-    return `:::heading {textAlign="${textAlign}" level="${level}"}\n\n${inner}\n\n:::`
+    return `${"#".repeat(level)} ${inner}`
   },
 })
 
@@ -105,7 +96,6 @@ function createExtensions(placeholder: string) {
       inline: false,
       allowBase64: false,
     }),
-    TextAlign.configure({ types: ["heading", "paragraph"] }),
     Underline,
     TextStyleWithMarkdown,
     Color,
@@ -370,27 +360,6 @@ export function MarkdownEditor({
           <FileText className="h-4 w-4" />
         </ToolbarButton>
         <div className="w-px h-5 bg-border mx-0.5" aria-hidden />
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("left").run()}
-          isActive={editor.isActive({ textAlign: "left" })}
-          title="Align left"
-        >
-          <AlignLeft className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("center").run()}
-          isActive={editor.isActive({ textAlign: "center" })}
-          title="Align center"
-        >
-          <AlignCenter className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("right").run()}
-          isActive={editor.isActive({ textAlign: "right" })}
-          title="Align right"
-        >
-          <AlignRight className="h-4 w-4" />
-        </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           isActive={editor.isActive("underline")}

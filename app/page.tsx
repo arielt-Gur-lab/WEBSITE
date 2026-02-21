@@ -34,6 +34,10 @@ export default async function HomePage() {
       <HeroSection
         heroTitle={siteSettings?.hero_title}
         heroDescription={siteSettings?.hero_description}
+        heroButton1Label={siteSettings?.hero_button_1_label}
+        heroButton1Href={siteSettings?.hero_button_1_href}
+        heroButton2Label={siteSettings?.hero_button_2_label}
+        heroButton2Href={siteSettings?.hero_button_2_href}
       />
 
       <div>

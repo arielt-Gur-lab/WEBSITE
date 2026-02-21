@@ -34,18 +34,19 @@ export default function RecentPublicationsSection({ publications }: { publicatio
     }
   }, [pathname])
 
-  // When a card is opened, scroll it into view - use start with padding so it stays in bounds
+  // When a card is opened, scroll it into view after expand animation so bounding rect is correct
   useEffect(() => {
     if (expandedId && expandedId !== prevExpandedIdRef.current) {
       prevExpandedIdRef.current = expandedId
-      requestAnimationFrame(() => {
+      const t = setTimeout(() => {
         const el = document.getElementById(`pub-card-${expandedId}`)
         if (el) {
-          const headerOffset = 100
+          const headerOffset = 140
           const elTop = el.getBoundingClientRect().top + window.scrollY
           window.scrollTo({ top: elTop - headerOffset, behavior: "smooth" })
         }
-      })
+      }, 350)
+      return () => clearTimeout(t)
     } else if (!expandedId) {
       prevExpandedIdRef.current = null
     }

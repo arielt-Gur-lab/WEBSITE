@@ -49,6 +49,10 @@ const DEFAULTS: Record<string, string> = {
   hero_title: "Advancing Plant Health Through Science",
   hero_description:
     "Our lab focuses on understanding plant-pathogen interactions, developing rapid diagnostic tools, and creating sustainable disease management strategies.",
+  hero_button_1_label: "Our Research",
+  hero_button_1_href: "/research",
+  hero_button_2_label: "Publications",
+  hero_button_2_href: "/publications",
   join_page_content: "",
   join_why: "",
   join_openings: "[]",
@@ -78,6 +82,10 @@ export default function AdminDashboardClient({
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
   const heroDescription = siteSettings.hero_description ?? DEFAULTS.hero_description
+  const heroButton1Label = siteSettings.hero_button_1_label ?? DEFAULTS.hero_button_1_label
+  const heroButton1Href = siteSettings.hero_button_1_href ?? DEFAULTS.hero_button_1_href
+  const heroButton2Label = siteSettings.hero_button_2_label ?? DEFAULTS.hero_button_2_label
+  const heroButton2Href = siteSettings.hero_button_2_href ?? DEFAULTS.hero_button_2_href
   const joinWhy = siteSettings.join_why ?? DEFAULTS.join_why
   const joinBeforeApply = siteSettings.join_before_apply ?? DEFAULTS.join_before_apply
   let joinOpenings: JoinOpening[] = []
@@ -271,6 +279,10 @@ export default function AdminDashboardClient({
         onOpenChange={setMainPageTextOpen}
         heroTitle={heroTitle}
         heroDescription={heroDescription}
+        heroButton1Label={heroButton1Label}
+        heroButton1Href={heroButton1Href}
+        heroButton2Label={heroButton2Label}
+        heroButton2Href={heroButton2Href}
       />
       <EditJoinUsPageDialog
         open={joinUsPageOpen}

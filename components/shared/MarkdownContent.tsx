@@ -83,6 +83,8 @@ const proseClasses = {
 interface MarkdownContentProps {
   children: string
   className?: string
+  /** When true, render paragraphs as span for use inside headings or inline contexts */
+  inline?: boolean
 }
 
 /** Parse inline style string to React CSSProperties object. */
@@ -124,22 +126,26 @@ function normalizeListMarkers(text: string): string {
   return out
 }
 
-export function MarkdownContent({ children, className = "" }: MarkdownContentProps) {
+export function MarkdownContent({ children, className = "", inline = false }: MarkdownContentProps) {
   if (!children?.trim()) return null
 
   const converted = convertTiptapFormatsToHtml(children)
   const normalized = normalizeListMarkers(converted)
+  const Wrapper = inline ? "span" : "div"
 
   return (
-    <div className={`markdown-content ${className}`}>
+    <Wrapper className={inline ? className : `markdown-content ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
         remarkRehypeOptions={{ allowDangerousHtml: true }}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
-          p: ({ children, style, className: alignClass, ...props }) => (
-            <p className={cn(proseClasses.p, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</p>
-          ),
+          p: ({ children: pChildren, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.p, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{pChildren}</span>
+            ) : (
+              <p className={cn(proseClasses.p, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{pChildren}</p>
+            ),
           strong: ({ children }) => <strong className={proseClasses.strong}>{children}</strong>,
           em: ({ children }) => <em className={proseClasses.em}>{children}</em>,
           u: ({ children }) => <u>{children}</u>,
@@ -152,24 +158,42 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
           ul: ({ children }) => <ul className={proseClasses.ul}>{children}</ul>,
           ol: ({ children }) => <ol className={proseClasses.ol}>{children}</ol>,
           li: ({ children }) => <li className={proseClasses.li}>{children}</li>,
-          h1: ({ children, style, className: alignClass, ...props }) => (
-            <h1 className={cn(proseClasses.h1, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h1>
-          ),
-          h2: ({ children, style, className: alignClass, ...props }) => (
-            <h2 className={cn(proseClasses.h2, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h2>
-          ),
-          h3: ({ children, style, className: alignClass, ...props }) => (
-            <h3 className={cn(proseClasses.h3, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h3>
-          ),
-          h4: ({ children, style, className: alignClass, ...props }) => (
-            <h4 className={cn(proseClasses.h4, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h4>
-          ),
-          h5: ({ children, style, className: alignClass, ...props }) => (
-            <h5 className={cn(proseClasses.h5, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h5>
-          ),
-          h6: ({ children, style, className: alignClass, ...props }) => (
-            <h6 className={cn(proseClasses.h6, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h6>
-          ),
+          h1: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h1, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h1 className={cn(proseClasses.h1, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h1>
+            ),
+          h2: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h2, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h2 className={cn(proseClasses.h2, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h2>
+            ),
+          h3: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h3, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h3 className={cn(proseClasses.h3, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h3>
+            ),
+          h4: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h4, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h4 className={cn(proseClasses.h4, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h4>
+            ),
+          h5: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h5, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h5 className={cn(proseClasses.h5, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h5>
+            ),
+          h6: ({ children, style, className: alignClass, ...props }) =>
+            inline ? (
+              <span className={cn(proseClasses.h6, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</span>
+            ) : (
+              <h6 className={cn(proseClasses.h6, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h6>
+            ),
           blockquote: ({ children }) => <blockquote className={proseClasses.blockquote}>{children}</blockquote>,
           code: ({ className, children, ...props }) => {
             const isInline = !className
@@ -215,6 +239,6 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
       >
         {normalized}
       </ReactMarkdown>
-    </div>
+    </Wrapper>
   )
 }

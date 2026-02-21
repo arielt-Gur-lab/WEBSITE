@@ -279,6 +279,10 @@ interface EditMainPageTextDialogProps {
   onOpenChange: (open: boolean) => void
   heroTitle: string
   heroDescription: string
+  heroButton1Label: string
+  heroButton1Href: string
+  heroButton2Label: string
+  heroButton2Href: string
 }
 
 export function EditMainPageTextDialog({
@@ -286,9 +290,17 @@ export function EditMainPageTextDialog({
   onOpenChange,
   heroTitle,
   heroDescription,
+  heroButton1Label,
+  heroButton1Href,
+  heroButton2Label,
+  heroButton2Href,
 }: EditMainPageTextDialogProps) {
   const [title, setTitle] = useState(heroTitle)
   const [description, setDescription] = useState(heroDescription)
+  const [btn1Label, setBtn1Label] = useState(heroButton1Label)
+  const [btn1Href, setBtn1Href] = useState(heroButton1Href)
+  const [btn2Label, setBtn2Label] = useState(heroButton2Label)
+  const [btn2Href, setBtn2Href] = useState(heroButton2Href)
   const [loading, setLoading] = useState(false)
   const { toast } = useToast()
   const router = useRouter()
@@ -297,8 +309,12 @@ export function EditMainPageTextDialog({
     if (open) {
       setTitle(heroTitle)
       setDescription(heroDescription)
+      setBtn1Label(heroButton1Label)
+      setBtn1Href(heroButton1Href)
+      setBtn2Label(heroButton2Label)
+      setBtn2Href(heroButton2Href)
     }
-  }, [open, heroTitle, heroDescription])
+  }, [open, heroTitle, heroDescription, heroButton1Label, heroButton1Href, heroButton2Label, heroButton2Href])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -306,6 +322,10 @@ export function EditMainPageTextDialog({
     try {
       await updateSiteSetting("hero_title", title)
       await updateSiteSetting("hero_description", description)
+      await updateSiteSetting("hero_button_1_label", btn1Label)
+      await updateSiteSetting("hero_button_1_href", btn1Href)
+      await updateSiteSetting("hero_button_2_label", btn2Label)
+      await updateSiteSetting("hero_button_2_href", btn2Href)
       toast({ title: "Main page text updated!" })
       onOpenChange(false)
       router.refresh()
@@ -332,12 +352,13 @@ export function EditMainPageTextDialog({
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label htmlFor="hero_title">Headline</Label>
-              <Input
+              <Label htmlFor="hero_title">Headline (markdown supported: **bold**, *italic*)</Label>
+              <MarkdownEditor
                 id="hero_title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={setTitle}
                 placeholder="Advancing Plant Health Through Science"
+                minHeight="60px"
                 className="mt-2"
               />
             </div>
@@ -351,6 +372,43 @@ export function EditMainPageTextDialog({
                 minHeight="120px"
                 className="mt-2"
               />
+            </div>
+            <div className="border-t pt-4 space-y-4">
+              <Label>Hero Buttons</Label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="hero_btn1_label" className="text-xs text-muted-foreground">Button 1</Label>
+                  <Input
+                    id="hero_btn1_label"
+                    value={btn1Label}
+                    onChange={(e) => setBtn1Label(e.target.value)}
+                    placeholder="Our Research"
+                  />
+                  <Input
+                    id="hero_btn1_href"
+                    value={btn1Href}
+                    onChange={(e) => setBtn1Href(e.target.value)}
+                    placeholder="/research"
+                    className="text-sm"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="hero_btn2_label" className="text-xs text-muted-foreground">Button 2</Label>
+                  <Input
+                    id="hero_btn2_label"
+                    value={btn2Label}
+                    onChange={(e) => setBtn2Label(e.target.value)}
+                    placeholder="Publications"
+                  />
+                  <Input
+                    id="hero_btn2_href"
+                    value={btn2Href}
+                    onChange={(e) => setBtn2Href(e.target.value)}
+                    placeholder="/publications"
+                    className="text-sm"
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
