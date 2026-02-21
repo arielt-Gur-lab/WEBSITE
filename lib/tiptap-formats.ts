@@ -16,9 +16,9 @@ export function convertTiptapFormatsToHtml(text: string): string {
   )
 
   // Block with textAlign: :::paragraph {textAlign="center"}...::: → <p style="text-align:center">...</p>
-  // More flexible: 1+ newlines as separator (tolerates single newline or \r\n)
+  // Flexible: 1+ newlines with optional whitespace around them (handles \r\n, extra spaces)
   out = out.replace(
-    /:::(\w+)(?:\s+\{([^}]*)\})?(?:\r?\n)+([\s\S]*?)(?:\r?\n)+:::/g,
+    /:::(\w+)(?:\s+\{([^}]*)\})?(?:\s*\r?\n\s*)+([\s\S]*?)(?:\s*\r?\n\s*)+:::/g,
     (_, blockName, attrsStr, content) => {
       const textAlignMatch = attrsStr?.match(/textAlign="([^"]+)"/)
       const textAlign = textAlignMatch?.[1]

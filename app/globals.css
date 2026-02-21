@@ -195,4 +195,9 @@
     clip: auto;
     white-space: normal;
   }
+
+  /* Fallback for centered text in markdown (Tiptap textAlign) */
+  .markdown-content p.text-center {
+    text-align: center;
+  }
 }

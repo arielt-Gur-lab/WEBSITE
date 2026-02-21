@@ -5,6 +5,7 @@ import rehypeRaw from "rehype-raw"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import type { Schema } from "hast-util-sanitize"
 import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
+import { cn } from "@/lib/utils"
 
 const safeStyleRegex = /^(\s*(color:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|rgba\([^)]*\)|[a-zA-Z]+)|text-align:\s*(left|right|center|justify))\s*;?\s*)+$/
 
@@ -18,14 +19,14 @@ const sanitizeSchema: Schema = {
   attributes: {
     ...defaultSchema.attributes,
     span: [["style", safeStyleRegex]],
-    p: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    div: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h1: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h2: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h3: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h4: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h5: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
-    h6: [["style", safeStyleRegex], ["className", textAlignClassRegex]],
+    p: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    div: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h1: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h2: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h3: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h4: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h5: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    h6: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
   },
 }
 
@@ -136,8 +137,8 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
         remarkRehypeOptions={{ allowDangerousHtml: true }}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
-          p: ({ children, style, ...props }) => (
-            <p className={proseClasses.p} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</p>
+          p: ({ children, style, className: alignClass, ...props }) => (
+            <p className={cn(proseClasses.p, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</p>
           ),
           strong: ({ children }) => <strong className={proseClasses.strong}>{children}</strong>,
           em: ({ children }) => <em className={proseClasses.em}>{children}</em>,
@@ -151,23 +152,23 @@ export function MarkdownContent({ children, className = "" }: MarkdownContentPro
           ul: ({ children }) => <ul className={proseClasses.ul}>{children}</ul>,
           ol: ({ children }) => <ol className={proseClasses.ol}>{children}</ol>,
           li: ({ children }) => <li className={proseClasses.li}>{children}</li>,
-          h1: ({ children, style, ...props }) => (
-            <h1 className={proseClasses.h1} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h1>
+          h1: ({ children, style, className: alignClass, ...props }) => (
+            <h1 className={cn(proseClasses.h1, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h1>
           ),
-          h2: ({ children, style, ...props }) => (
-            <h2 className={proseClasses.h2} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h2>
+          h2: ({ children, style, className: alignClass, ...props }) => (
+            <h2 className={cn(proseClasses.h2, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h2>
           ),
-          h3: ({ children, style, ...props }) => (
-            <h3 className={proseClasses.h3} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h3>
+          h3: ({ children, style, className: alignClass, ...props }) => (
+            <h3 className={cn(proseClasses.h3, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h3>
           ),
-          h4: ({ children, style, ...props }) => (
-            <h4 className={proseClasses.h4} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h4>
+          h4: ({ children, style, className: alignClass, ...props }) => (
+            <h4 className={cn(proseClasses.h4, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h4>
           ),
-          h5: ({ children, style, ...props }) => (
-            <h5 className={proseClasses.h5} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h5>
+          h5: ({ children, style, className: alignClass, ...props }) => (
+            <h5 className={cn(proseClasses.h5, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h5>
           ),
-          h6: ({ children, style, ...props }) => (
-            <h6 className={proseClasses.h6} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h6>
+          h6: ({ children, style, className: alignClass, ...props }) => (
+            <h6 className={cn(proseClasses.h6, alignClass)} style={typeof style === "string" ? parseStyleString(style) : style} {...props}>{children}</h6>
           ),
           blockquote: ({ children }) => <blockquote className={proseClasses.blockquote}>{children}</blockquote>,
           code: ({ className, children, ...props }) => {
