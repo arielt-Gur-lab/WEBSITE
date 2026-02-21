@@ -49,7 +49,7 @@ export default async function RootLayout({
             <AnnouncementBanner text={announcementText.trim()} />
             {navbarLeafSeparatorEnabled && (
               <div
-                className="h-10 -mt-2 -mb-2 w-full relative z-[5] pointer-events-none"
+                className="h-10 mt-10 -mb-10 w-full relative z-[5] pointer-events-none"
                 style={{
                   backgroundImage: "url(/leaf-rows-repeat.png)",
                   backgroundRepeat: "repeat-x",
@@ -64,7 +64,7 @@ export default async function RootLayout({
         )}
         {!announcementEnabled && navbarLeafSeparatorEnabled && (
           <div
-            className="h-10 -mt-2 -mb-2 w-full relative z-[5] pointer-events-none"
+            className="h-10 mt-10 -mb-10 w-full relative z-[5] pointer-events-none"
             style={{
               backgroundImage: "url(/leaf-rows-repeat.png)",
               backgroundRepeat: "repeat-x",
