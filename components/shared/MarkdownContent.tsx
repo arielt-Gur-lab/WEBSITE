@@ -93,7 +93,8 @@ function parseStyleString(s: string | undefined): React.CSSProperties {
 
 /** Convert Tiptap custom markdown formats to HTML for display. */
 function convertTiptapFormatsToHtml(text: string): string {
-  let out = text
+  // Normalize line endings so block regex matches (handles \r\n from Windows/DB)
+  let out = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
 
   // Underline: ++text++ → <u>text</u>
   out = out.replace(/\+\+([^+]+?)\+\+/g, "<u>$1</u>")
