@@ -7,6 +7,7 @@ import StarterKit from "@tiptap/starter-kit"
 import { Markdown } from "@tiptap/markdown"
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table"
 import Link from "@tiptap/extension-link"
+import Image from "@tiptap/extension-image"
 import Placeholder from "@tiptap/extension-placeholder"
 import TextAlign from "@tiptap/extension-text-align"
 import Underline from "@tiptap/extension-underline"
@@ -52,6 +53,10 @@ function createExtensions(placeholder: string) {
     Link.configure({
       openOnClick: false,
       HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
+    }),
+    Image.configure({
+      inline: false,
+      allowBase64: false,
     }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     Underline,
