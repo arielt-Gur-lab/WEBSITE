@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react"
+import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
+import { exportCapabilities, importCapabilities } from "@/lib/actions/export-import"
 import CapabilityDialog from "@/components/capabilities/CapabilityDialog"
 import DeleteCapabilityDialog from "@/components/capabilities/DeleteCapabilityDialog"
 import { toggleCapabilityVisibility } from "@/lib/actions/capabilities"
@@ -49,10 +51,22 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
               Manage lab techniques, equipment, and methods
             </p>
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Capability
-          </Button>
+          <div className="flex gap-2">
+            <ExportButton
+              onExport={exportCapabilities}
+              label="Export"
+              filename={`capabilities-${new Date().toISOString().slice(0, 10)}.json`}
+            />
+            <ImportButton
+              onImport={importCapabilities}
+              label="Import"
+              confirmMessage="This will replace all capabilities. Continue?"
+            />
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Capability
+            </Button>
+          </div>
         </div>
 
         <Card>

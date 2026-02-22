@@ -16,6 +16,8 @@ import {
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
 import { Plus, Mail, FileText, Type, Megaphone, Layout } from "lucide-react"
+import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
+import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
 interface Theme {
   id: string
@@ -215,6 +217,18 @@ export default function AdminDashboardClient({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
+          <div className="flex gap-2 mb-2">
+            <ExportButton
+              onExport={exportFullSite}
+              label="Export All"
+              filename={`gur-lab-site-backup-${new Date().toISOString().slice(0, 10)}.json`}
+            />
+            <ImportButton
+              onImport={importFullSite}
+              label="Import All"
+              confirmMessage="This will replace ALL site content (themes, projects, people, capabilities, news, site settings). Continue?"
+            />
+          </div>
           <Button
             variant="outline"
             className="w-full justify-start"

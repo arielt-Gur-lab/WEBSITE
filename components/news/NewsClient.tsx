@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Pencil, Trash2, Calendar } from "lucide-react"
+import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
+import { exportNews, importNews } from "@/lib/actions/export-import"
 import NewsDialog from "@/components/news/NewsDialog"
 import DeleteNewsDialog from "@/components/news/DeleteNewsDialog"
 
@@ -61,10 +63,22 @@ export default function NewsClient({ initialNewsItems, projects }: NewsClientPro
               Manage lab news, announcements, and events
             </p>
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            New News Item
-          </Button>
+          <div className="flex gap-2">
+            <ExportButton
+              onExport={exportNews}
+              label="Export"
+              filename={`news-${new Date().toISOString().slice(0, 10)}.json`}
+            />
+            <ImportButton
+              onImport={importNews}
+              label="Import"
+              confirmMessage="This will replace all news items. Continue?"
+            />
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              New News Item
+            </Button>
+          </div>
         </div>
 
         <Card>

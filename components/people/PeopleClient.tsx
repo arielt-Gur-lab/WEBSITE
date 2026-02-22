@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Pencil, Trash2 } from "lucide-react"
+import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
+import { exportPeople, importPeople } from "@/lib/actions/export-import"
 import PersonDialog from "@/components/people/PersonDialog"
 import DeletePersonDialog from "@/components/people/DeletePersonDialog"
 
@@ -59,10 +61,22 @@ export default function PeopleClient({ initialPeople }: PeopleClientProps) {
             <h1 className="text-3xl font-serif font-bold mb-2">People</h1>
             <p className="text-muted-foreground">Manage lab members and alumni</p>
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Person
-          </Button>
+          <div className="flex gap-2">
+            <ExportButton
+              onExport={exportPeople}
+              label="Export"
+              filename={`people-${new Date().toISOString().slice(0, 10)}.json`}
+            />
+            <ImportButton
+              onImport={importPeople}
+              label="Import"
+              confirmMessage="This will replace all people. Continue?"
+            />
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Person
+            </Button>
+          </div>
         </div>
 
         {initialPeople.length === 0 ? (

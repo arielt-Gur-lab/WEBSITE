@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react"
+import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
+import { exportProjects, importProjects } from "@/lib/actions/export-import"
 import ProjectDialog from "@/components/projects/ProjectDialog"
 import DeleteProjectDialog from "@/components/projects/DeleteProjectDialog"
 import { toggleProjectVisibility } from "@/lib/actions/projects"
@@ -90,10 +92,22 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
               Manage research projects and their details
             </p>
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Project
-          </Button>
+          <div className="flex gap-2">
+            <ExportButton
+              onExport={exportProjects}
+              label="Export"
+              filename={`projects-${new Date().toISOString().slice(0, 10)}.json`}
+            />
+            <ImportButton
+              onImport={importProjects}
+              label="Import"
+              confirmMessage="This will replace all projects and project-team links. Continue?"
+            />
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Project
+            </Button>
+          </div>
         </div>
 
         <Card>
