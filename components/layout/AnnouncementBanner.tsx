@@ -1,5 +1,7 @@
 "use client"
 
+import { MarkdownContent } from "@/components/shared/MarkdownContent"
+
 interface AnnouncementBannerProps {
   text: string
 }
@@ -17,15 +19,17 @@ export default function AnnouncementBanner({ text }: AnnouncementBannerProps) {
 
   return (
     <div
-      className="w-full bg-primary text-primary-foreground py-2 overflow-hidden"
+      className="w-full bg-primary text-primary-foreground py-2 overflow-hidden [&_.markdown-content]:text-primary-foreground [&_.markdown-content_a]:text-primary-foreground [&_.markdown-content_a]:underline"
       role="marquee"
       aria-live="polite"
       style={{ ["--marquee-duration" as string]: `${duration}s` }}
     >
-      <div className="flex animate-marquee-right whitespace-nowrap" style={{ width: "max-content" }}>
-        <span className="inline-block pr-[100vw]">{text}</span>
-        <span className="inline-block pr-[100vw]" aria-hidden="true">
-          {text}
+      <div className="flex animate-marquee-right whitespace-nowrap items-center" style={{ width: "max-content" }}>
+        <span className="inline-block pr-[100vw] [&>*]:inline">
+          <MarkdownContent inline>{text}</MarkdownContent>
+        </span>
+        <span className="inline-block pr-[100vw] [&>*]:inline" aria-hidden="true">
+          <MarkdownContent inline>{text}</MarkdownContent>
         </span>
       </div>
     </div>
