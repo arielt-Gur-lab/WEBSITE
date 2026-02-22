@@ -47,6 +47,18 @@ export async function getProjectBySlug(
   return row
 }
 
+export async function getProjectByIdForAdmin(
+  id: string
+): Promise<(ProjectsRow & { theme: ThemesRow | null }) | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('projects')
+    .select(`*, theme:themes(*)`)
+    .eq('id', id)
+    .maybeSingle()
+  return (data || null) as (ProjectsRow & { theme: ThemesRow | null }) | null
+}
+
 export async function getProjectPersonIds(projectId: string): Promise<string[]> {
   const supabase = await createClient()
   const { data } = await supabase

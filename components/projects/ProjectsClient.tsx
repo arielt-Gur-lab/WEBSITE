@@ -1,27 +1,21 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react"
+import { Plus, Pencil, Trash2, Eye, EyeOff, Loader2 } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportProjects, importProjects } from "@/lib/actions/export-import"
-import ProjectDialog from "@/components/projects/ProjectDialog"
 import DeleteProjectDialog from "@/components/projects/DeleteProjectDialog"
-import { toggleProjectVisibility } from "@/lib/actions/projects"
+import { createProjectDraft, toggleProjectVisibility } from "@/lib/actions/projects"
+import { useToast } from "@/components/ui/use-toast"
 
 interface Theme {
   id: string
   name: string
-}
-
-interface Person {
-  id: string
-  first_name: string
-  last_name: string
-  slug: string
 }
 
 interface Project {
@@ -51,16 +45,27 @@ interface Project {
 
 interface ProjectsClientProps {
   initialProjects: Project[]
-  themes: Theme[]
-  people: Person[]
 }
 
-export default function ProjectsClient({ initialProjects, themes, people }: ProjectsClientProps) {
+export default function ProjectsClient({ initialProjects }: ProjectsClientProps) {
   const router = useRouter()
-  const [createOpen, setCreateOpen] = useState(false)
-  const [editProject, setEditProject] = useState<Project | null>(null)
+  const { toast } = useToast()
   const [deleteProject, setDeleteProject] = useState<Project | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+
+  const handleCreateProject = async () => {
+    setCreating(true)
+    const res = await createProjectDraft()
+    setCreating(false)
+    if (res.error) {
+      toast({ variant: "destructive", title: "Error creating project", description: res.error })
+      return
+    }
+    if (res.data?.id) {
+      router.push(`/admin/projects/${res.data.id}/edit`)
+    }
+  }
 
   const handleToggleVisibility = async (project: Project) => {
     setTogglingId(project.id)
@@ -103,7 +108,8 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
               label="Import"
               confirmMessage="This will replace all projects and project-team links. Continue?"
             />
-            <Button onClick={() => setCreateOpen(true)}>
+            <Button onClick={handleCreateProject} disabled={creating}>
+              {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               <Plus className="h-4 w-4 mr-2" />
               New Project
             </Button>
@@ -121,7 +127,8 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
             {initialProjects.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No projects yet.</p>
-                <Button onClick={() => setCreateOpen(true)}>
+                <Button onClick={handleCreateProject} disabled={creating}>
+                  {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   <Plus className="h-4 w-4 mr-2" />
                   Create Your First Project
                 </Button>
@@ -185,13 +192,11 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
                           )}
                           {project.hidden ? "Show" : "Hide"}
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setEditProject(project)}
-                        >
-                          <Pencil className="h-4 w-4 mr-1" />
-                          Edit
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/admin/projects/${project.id}/edit`}>
+                            <Pencil className="h-4 w-4 mr-1" />
+                            Edit
+                          </Link>
                         </Button>
                         <Button
                           variant="outline"
@@ -210,23 +215,6 @@ export default function ProjectsClient({ initialProjects, themes, people }: Proj
           </CardContent>
         </Card>
       </div>
-
-      {/* Create Dialog */}
-      <ProjectDialog
-        themes={themes}
-        people={people}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-      />
-
-      {/* Edit Dialog */}
-      <ProjectDialog
-        project={editProject}
-        themes={themes}
-        people={people}
-        open={!!editProject}
-        onOpenChange={(open) => !open && setEditProject(null)}
-      />
 
       {/* Delete Dialog */}
       {deleteProject && (

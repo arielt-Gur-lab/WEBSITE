@@ -2,11 +2,14 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import PersonDialog from "@/components/people/PersonDialog"
-import ProjectDialog from "@/components/projects/ProjectDialog"
 import NewsDialog from "@/components/news/NewsDialog"
+import { createProjectDraft } from "@/lib/actions/projects"
+import { useToast } from "@/components/ui/use-toast"
+import { Loader2 } from "lucide-react"
 import {
   EditContactEmailDialog,
   EditMainPageTextDialog,
@@ -72,8 +75,10 @@ export default function AdminDashboardClient({
   userEmail,
   siteSettings,
 }: AdminDashboardClientProps) {
+  const router = useRouter()
+  const { toast } = useToast()
   const [personOpen, setPersonOpen] = useState(false)
-  const [projectOpen, setProjectOpen] = useState(false)
+  const [projectCreating, setProjectCreating] = useState(false)
   const [newsOpen, setNewsOpen] = useState(false)
   const [contactEmailOpen, setContactEmailOpen] = useState(false)
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
@@ -133,8 +138,19 @@ export default function AdminDashboardClient({
             <Button
               variant="default"
               className="w-full"
-              onClick={() => setProjectOpen(true)}
+              disabled={projectCreating}
+              onClick={async () => {
+                setProjectCreating(true)
+                const res = await createProjectDraft()
+                setProjectCreating(false)
+                if (res.error) {
+                  toast({ variant: "destructive", title: "Error creating project", description: res.error })
+                  return
+                }
+                if (res.data?.id) router.push(`/admin/projects/${res.data.id}/edit`)
+              }}
             >
+              {projectCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               <Plus className="h-4 w-4 mr-2" />
               Quick Add
             </Button>
@@ -308,12 +324,6 @@ export default function AdminDashboardClient({
       />
 
       <PersonDialog open={personOpen} onOpenChange={setPersonOpen} />
-      <ProjectDialog
-        themes={themes}
-        people={people}
-        open={projectOpen}
-        onOpenChange={setProjectOpen}
-      />
       <NewsDialog open={newsOpen} onOpenChange={setNewsOpen} />
     </div>
   )

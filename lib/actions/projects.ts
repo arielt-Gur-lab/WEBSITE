@@ -98,6 +98,59 @@ export async function createProject(data: {
   return { data: project, error: null }
 }
 
+export async function createProjectDraft() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const slug = `new-project-${crypto.randomUUID().slice(0, 8)}`
+  const payload = {
+    title: 'New Project',
+    slug,
+    description: '',
+    theme_id: null,
+    status: 'active',
+    start_date: null,
+    end_date: null,
+    funding: null,
+    image_url: null,
+    image_display_width: null,
+    image_display_height: null,
+    intro_text: null,
+    content: null,
+    cta_heading: null,
+    cta_text: null,
+    cta_button_label: null,
+    cta_button_url: null,
+    findings: null,
+    external_url: null,
+    grant_url: null,
+    hidden: true,
+    updated_by: user.id,
+  }
+
+  const { data: project, error } = await supabase
+    .from('projects')
+    // @ts-expect-error Supabase generated types may lag schema
+    .insert(payload)
+    .select()
+    .single()
+
+  if (error) return { error: error.message }
+
+  await logAdminAction({
+    action: 'create',
+    entity_type: 'project',
+    entity_id: (project as { id?: string })?.id,
+    entity_label: 'New Project (draft)',
+    user,
+  })
+
+  revalidatePath('/admin/projects')
+  revalidatePath('/projects')
+  return { data: project as { id: string }, error: null }
+}
+
 export async function updateProject(id: string, data: {
   title?: string
   slug?: string
@@ -116,6 +169,9 @@ export async function updateProject(id: string, data: {
   cta_text?: string | null
   cta_button_label?: string | null
   cta_button_url?: string | null
+  findings?: string | null
+  external_url?: string | null
+  grant_url?: string | null
 }) {
   const supabase = await createClient()
 
