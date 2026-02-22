@@ -24,7 +24,7 @@ export default function AnnouncementBanner({ text }: AnnouncementBannerProps) {
       aria-live="polite"
       style={{ ["--marquee-duration" as string]: `${duration}s` }}
     >
-      <div className="flex animate-marquee-right whitespace-nowrap items-center -translate-y-1" style={{ width: "max-content" }}>
+      <div className="flex animate-marquee-right whitespace-nowrap items-start pt-0.5" style={{ width: "max-content" }}>
         <span className="inline-block pr-[100vw] [&>*]:inline">
           <MarkdownContent inline>{text}</MarkdownContent>
         </span>
