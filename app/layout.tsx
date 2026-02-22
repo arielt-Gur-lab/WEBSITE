@@ -45,24 +45,22 @@ export default async function RootLayout({
         </a>
         <Header />
         {announcementEnabled && announcementText.trim() && navbarLeafSeparatorEnabled && (
-          <div className="relative h-14 w-full -mb-[20px] overflow-hidden">
-            {/* Leaf layer - full background */}
+          <>
+            <div className="relative z-[4]">
+              <AnnouncementBanner text={announcementText.trim()} />
+            </div>
             <div
-              className="absolute inset-0 z-[4] pointer-events-none"
+              className="h-10 -mt-[20px] -mb-[20px] w-full relative z-[5] pointer-events-none"
               style={{
                 backgroundImage: "url(/leaf-rows-repeat.png)",
                 backgroundRepeat: "repeat-x",
                 backgroundPosition: "center",
-                backgroundSize: "auto 56px",
+                backgroundSize: "auto 40px",
                 opacity: 0.85,
               }}
               aria-hidden="true"
             />
-            {/* Marquee - vertically centered, overlaps leaf */}
-            <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 z-[5]">
-              <AnnouncementBanner text={announcementText.trim()} />
-            </div>
-          </div>
+          </>
         )}
         {announcementEnabled && announcementText.trim() && !navbarLeafSeparatorEnabled && (
           <AnnouncementBanner text={announcementText.trim()} />
