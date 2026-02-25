@@ -175,7 +175,7 @@ export default async function PeoplePage() {
                   </div>
                   <div className="flex-1 py-3 pr-4">
                     <h3 className="font-medium text-base mb-1">{person.first_name} {person.last_name}</h3>
-                    <p className="text-xs text-muted-foreground mb-2">
+                    <p className="text-sm text-muted-foreground mb-2">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
                     </p>
                     {person.bio && (
@@ -191,10 +191,10 @@ export default async function PeoplePage() {
         </ContentSection>
       )}
 
-      {/* Graduate Students */}
+      {/* Students */}
       {(phd.length > 0 || msc.length > 0) && (
         <ContentSection>
-          <h2 className="font-serif text-2xl font-bold mb-6">Graduate Students</h2>
+          <h2 className="font-serif text-2xl font-bold mb-6">Students</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...phd, ...msc].map((person) => (
               <Card key={person.id} className="overflow-hidden">
@@ -217,7 +217,7 @@ export default async function PeoplePage() {
                   </div>
                   <div className="flex-1 py-2 pr-3">
                     <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
-                    <p className="text-xs text-muted-foreground mb-1">
+                    <p className="text-sm text-muted-foreground mb-1">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
                     </p>
                     {person.bio && (
@@ -233,10 +233,10 @@ export default async function PeoplePage() {
         </ContentSection>
       )}
 
-      {/* Staff */}
+      {/* Laboratory Staff */}
       {staff.length > 0 && (
         <ContentSection>
-          <h2 className="font-serif text-2xl font-bold mb-6">Lab Staff</h2>
+          <h2 className="font-serif text-2xl font-bold mb-6">Laboratory Staff</h2>
           <div className="grid md:grid-cols-2 gap-6">
             {staff.map((person) => (
               <Card key={person.id} className="overflow-hidden">
