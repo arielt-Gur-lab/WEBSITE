@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
-const labRole = z.enum(['pi', 'postdoc', 'phd_student', 'msc_student', 'tech', 'alumni'])
+const labRole = z.enum([
+  'pi', 'postdoc', 'phd_student', 'msc_student', 'tech', 'alumni',
+  'research_assistant', 'lab_manager', 'undergraduate', 'visiting_scientist',
+])
 
 const urlOrNull = z.union([
   z.string().url().max(2048),

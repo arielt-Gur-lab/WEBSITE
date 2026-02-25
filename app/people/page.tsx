@@ -89,7 +89,7 @@ export default async function PeoplePage() {
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
                     </CardDescription>
                     {((person as { professional_title?: string | null }).professional_title) && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{ROLE_LABELS[person.lab_role] || person.lab_role}</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">{ROLE_LABELS[person.lab_role] || person.lab_role}</p>
                     )}
                   </CardHeader>
                   {(person.bio || person.email || (person as { phone?: string | null }).phone || person.orcid || (person as { linkedin_url?: string | null }).linkedin_url || (person as { researchgate_url?: string | null }).researchgate_url || (person as { googlescholar_url?: string | null }).googlescholar_url) && (

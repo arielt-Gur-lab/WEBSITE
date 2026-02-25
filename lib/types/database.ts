@@ -131,7 +131,7 @@ export type Database = {
           first_name: string
           last_name: string
           email: string | null
-          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
           orcid: string | null
           bio: string | null
           image_url: string | null
@@ -156,7 +156,7 @@ export type Database = {
           first_name: string
           last_name: string
           email?: string | null
-          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
           orcid?: string | null
           bio?: string | null
           image_url?: string | null
@@ -181,7 +181,7 @@ export type Database = {
           first_name?: string
           last_name?: string
           email?: string | null
-          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
           orcid?: string | null
           bio?: string | null
           image_url?: string | null
@@ -509,7 +509,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni'
+      lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
       project_status: 'active' | 'completed' | 'paused'
     }
   }
