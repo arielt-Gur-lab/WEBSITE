@@ -199,23 +199,23 @@ export default async function PeoplePage() {
             {[...phd, ...msc].map((person) => (
               <Card key={person.id} className="overflow-hidden">
                 <div className="flex gap-4">
-                  <div className="relative w-24 h-24 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
+                  <div className="relative w-48 h-48 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
                         alt={`${person.first_name} ${person.last_name}`}
                         fill
                         className="object-cover"
-                        sizes="96px"
+                        sizes="192px"
                         quality={100}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-2xl text-muted-foreground">
+                      <div className="w-full h-full flex items-center justify-center text-4xl text-muted-foreground">
                         {person.first_name[0]}{person.last_name[0]}
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 py-2 pr-3 min-h-[6rem] flex flex-col justify-center">
+                  <div className="flex-1 py-2 pr-3 min-h-[12rem] flex flex-col justify-center">
                     <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
                     <p className="text-sm text-muted-foreground mb-1">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
@@ -241,23 +241,23 @@ export default async function PeoplePage() {
             {staff.map((person) => (
               <Card key={person.id} className="overflow-hidden">
                 <div className="flex gap-4">
-                  <div className="relative w-24 h-24 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
+                  <div className="relative w-48 h-48 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
                         alt={`${person.first_name} ${person.last_name}`}
                         fill
                         className="object-cover"
-                        sizes="96px"
+                        sizes="192px"
                         quality={100}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-2xl text-muted-foreground">
+                      <div className="w-full h-full flex items-center justify-center text-4xl text-muted-foreground">
                         {person.first_name[0]}{person.last_name[0]}
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 py-2 pr-3 min-h-[6rem] flex flex-col justify-center">
+                  <div className="flex-1 py-2 pr-3 min-h-[12rem] flex flex-col justify-center">
                     <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
                     <p className="text-sm text-muted-foreground mb-1">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
