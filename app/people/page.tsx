@@ -31,7 +31,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default async function PeoplePage() {
   const allPeople = await getPeople()
-  
+
   // Group by role
   const pi = allPeople.filter(p => p.lab_role === 'pi')
   const postdocs = allPeople.filter(p => p.lab_role === 'postdoc')
@@ -198,24 +198,24 @@ export default async function PeoplePage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...phd, ...msc].map((person) => (
               <Card key={person.id} className="overflow-hidden">
-                <div className="flex gap-3">
-                  <div className="relative w-16 h-16 bg-muted flex-shrink-0 overflow-hidden">
+                <div className="flex gap-4">
+                  <div className="relative w-24 h-24 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
                         alt={`${person.first_name} ${person.last_name}`}
                         fill
                         className="object-cover"
-                        sizes="64px"
+                        sizes="96px"
                         quality={100}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xl text-muted-foreground">
+                      <div className="w-full h-full flex items-center justify-center text-2xl text-muted-foreground">
                         {person.first_name[0]}{person.last_name[0]}
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 py-2 pr-3">
+                  <div className="flex-1 py-2 pr-3 min-h-[6rem] flex flex-col justify-center">
                     <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
                     <p className="text-sm text-muted-foreground mb-1">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
@@ -237,33 +237,33 @@ export default async function PeoplePage() {
       {staff.length > 0 && (
         <ContentSection>
           <h2 className="font-serif text-2xl font-bold mb-6">Laboratory Staff</h2>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4">
             {staff.map((person) => (
               <Card key={person.id} className="overflow-hidden">
-                <div className="flex gap-6">
-                  <div className="relative w-32 h-32 bg-muted flex-shrink-0 overflow-hidden">
+                <div className="flex gap-4">
+                  <div className="relative w-24 h-24 bg-muted flex-shrink-0 overflow-hidden rounded-sm">
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
                         alt={`${person.first_name} ${person.last_name}`}
                         fill
                         className="object-cover"
-                        sizes="128px"
+                        sizes="96px"
                         quality={100}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl text-muted-foreground">
+                      <div className="w-full h-full flex items-center justify-center text-2xl text-muted-foreground">
                         {person.first_name[0]}{person.last_name[0]}
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 py-4 pr-6">
-                    <h3 className="font-medium text-lg mb-1">{person.first_name} {person.last_name}</h3>
-                    <p className="text-sm text-muted-foreground mb-2">
+                  <div className="flex-1 py-2 pr-3 min-h-[6rem] flex flex-col justify-center">
+                    <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
+                    <p className="text-sm text-muted-foreground mb-1">
                       {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
                     </p>
                     {person.bio && (
-                      <div className="text-sm text-muted-foreground line-clamp-3">
+                      <div className="text-xs text-muted-foreground line-clamp-2">
                         <MarkdownContent>{person.bio}</MarkdownContent>
                       </div>
                     )}
