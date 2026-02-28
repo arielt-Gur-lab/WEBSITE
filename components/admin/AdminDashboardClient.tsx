@@ -14,13 +14,12 @@ import { updateSiteSetting } from "@/lib/actions/site-settings"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import {
-  EditContactEmailDialog,
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
   EditAnnouncementDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, Mail, FileText, Type, Megaphone } from "lucide-react"
+import { Plus, FileText, Type, Megaphone } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
@@ -84,7 +83,6 @@ export default function AdminDashboardClient({
   const [personOpen, setPersonOpen] = useState(false)
   const [projectCreating, setProjectCreating] = useState(false)
   const [newsOpen, setNewsOpen] = useState(false)
-  const [contactEmailOpen, setContactEmailOpen] = useState(false)
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
@@ -94,6 +92,10 @@ export default function AdminDashboardClient({
   const [savingCount, setSavingCount] = useState(false)
   const [savingNavbar, setSavingNavbar] = useState(false)
   const [navbarSeparatorEnabled, setNavbarSeparatorEnabled] = useState(navbarLeafSeparatorEnabled)
+  const [contactEmailValue, setContactEmailValue] = useState(
+    siteSettings.contact_email ?? DEFAULTS.contact_email
+  )
+  const [savingContactEmail, setSavingContactEmail] = useState(false)
 
   useEffect(() => {
     setRecentPublicationsCount(siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count)
@@ -103,7 +105,10 @@ export default function AdminDashboardClient({
     setNavbarSeparatorEnabled(navbarLeafSeparatorEnabled)
   }, [navbarLeafSeparatorEnabled])
 
-  const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
+  useEffect(() => {
+    setContactEmailValue(siteSettings.contact_email ?? DEFAULTS.contact_email)
+  }, [siteSettings.contact_email])
+
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
   const heroDescription = siteSettings.hero_description ?? DEFAULTS.hero_description
   const heroButton1Label = siteSettings.hero_button_1_label ?? DEFAULTS.hero_button_1_label
@@ -261,8 +266,8 @@ export default function AdminDashboardClient({
               confirmMessage="This will replace ALL site content (themes, projects, people, capabilities, news, site settings). Continue?"
             />
           </div>
-          <div className="flex flex-wrap items-end gap-4 py-4 border-t">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-4 py-4 border-t space-y-4">
+            <div className="flex items-end gap-2">
               <div>
                 <Label htmlFor="home_recent_publications_count">Recent Publications Count</Label>
                 <Input
@@ -277,6 +282,8 @@ export default function AdminDashboardClient({
               </div>
               <Button
                 size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
                 disabled={savingCount}
                 onClick={async () => {
                   const num = parseInt(recentPublicationsCount, 10)
@@ -295,7 +302,7 @@ export default function AdminDashboardClient({
                   router.refresh()
                 }}
               >
-                {savingCount && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {savingCount && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
                 Save
               </Button>
             </div>
@@ -325,6 +332,44 @@ export default function AdminDashboardClient({
                 Navbar Separator
               </Label>
             </div>
+            <div className="flex items-end gap-2">
+              <div className="flex-1 min-w-0 max-w-xs">
+                <Label htmlFor="contact_email">Contact Email</Label>
+                <Input
+                  id="contact_email"
+                  type="email"
+                  value={contactEmailValue}
+                  onChange={(e) => setContactEmailValue(e.target.value)}
+                  placeholder="contact@example.org"
+                  className="mt-1"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                disabled={savingContactEmail}
+                onClick={async () => {
+                  const value = contactEmailValue.trim()
+                  if (!value) {
+                    toast({ variant: "destructive", title: "Invalid value", description: "Enter an email" })
+                    return
+                  }
+                  setSavingContactEmail(true)
+                  const res = await updateSiteSetting("contact_email", value)
+                  setSavingContactEmail(false)
+                  if (res?.error) {
+                    toast({ variant: "destructive", title: "Error", description: res.error })
+                    return
+                  }
+                  toast({ title: "Contact email updated!" })
+                  router.refresh()
+                }}
+              >
+                {savingContactEmail && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
+                Save
+              </Button>
+            </div>
           </div>
           <Button
             variant="outline"
@@ -333,14 +378,6 @@ export default function AdminDashboardClient({
           >
             <Megaphone className="h-4 w-4 mr-2" />
             Edit Announcement Banner
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full justify-start"
-            onClick={() => setContactEmailOpen(true)}
-          >
-            <Mail className="h-4 w-4 mr-2" />
-            Edit Contact Email
           </Button>
           <Button
             variant="outline"
@@ -366,11 +403,6 @@ export default function AdminDashboardClient({
         onOpenChange={setAnnouncementOpen}
         enabled={announcementEnabled}
         text={announcementText}
-      />
-      <EditContactEmailDialog
-        open={contactEmailOpen}
-        onOpenChange={setContactEmailOpen}
-        initialValue={contactEmail}
       />
       <EditMainPageTextDialog
         open={mainPageTextOpen}
