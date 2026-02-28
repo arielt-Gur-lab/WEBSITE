@@ -26,7 +26,8 @@ export default async function HomePage() {
     getSiteSettings().catch(() => ({})) as Promise<Record<string, string>>,
   ]);
 
-  const recentPublications = publications.slice(0, 5);
+  const count = Math.min(20, Math.max(1, parseInt(siteSettings?.home_recent_publications_count || "5", 10) || 5));
+  const recentPublications = publications.slice(0, count);
   const latestNews = newsItems.slice(0, 2);
 
   return (

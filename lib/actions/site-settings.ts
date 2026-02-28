@@ -20,6 +20,7 @@ export type SiteSettingKey =
   | "announcement_enabled"
   | "announcement_text"
   | "navbar_leaf_separator_enabled"
+  | "home_recent_publications_count"
 
 export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   const supabase = await createClient()

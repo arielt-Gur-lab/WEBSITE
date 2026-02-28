@@ -16,9 +16,10 @@ import {
   EditJoinUsPageDialog,
   EditAnnouncementDialog,
   EditNavbarSeparatorDialog,
+  EditRecentPublicationsCountDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, Mail, FileText, Type, Megaphone, Layout } from "lucide-react"
+import { Plus, Mail, FileText, Type, Megaphone, Layout, BookOpen } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
@@ -66,6 +67,7 @@ const DEFAULTS: Record<string, string> = {
   announcement_enabled: "false",
   announcement_text: "",
   navbar_leaf_separator_enabled: "true",
+  home_recent_publications_count: "5",
 }
 
 export default function AdminDashboardClient({
@@ -85,6 +87,7 @@ export default function AdminDashboardClient({
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [navbarSeparatorOpen, setNavbarSeparatorOpen] = useState(false)
+  const [recentPublicationsCountOpen, setRecentPublicationsCountOpen] = useState(false)
 
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
@@ -248,6 +251,14 @@ export default function AdminDashboardClient({
           <Button
             variant="outline"
             className="w-full justify-start"
+            onClick={() => setRecentPublicationsCountOpen(true)}
+          >
+            <BookOpen className="h-4 w-4 mr-2" />
+            Edit Recent Publications Count
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
             onClick={() => setNavbarSeparatorOpen(true)}
           >
             <Layout className="h-4 w-4 mr-2" />
@@ -288,6 +299,11 @@ export default function AdminDashboardClient({
         </CardContent>
       </Card>
 
+      <EditRecentPublicationsCountDialog
+        open={recentPublicationsCountOpen}
+        onOpenChange={setRecentPublicationsCountOpen}
+        initialValue={siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count}
+      />
       <EditNavbarSeparatorDialog
         open={navbarSeparatorOpen}
         onOpenChange={setNavbarSeparatorOpen}
