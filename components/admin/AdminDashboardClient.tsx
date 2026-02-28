@@ -80,6 +80,7 @@ export default function AdminDashboardClient({
 }: AdminDashboardClientProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const navbarLeafSeparatorEnabled = siteSettings.navbar_leaf_separator_enabled !== "false"
   const [personOpen, setPersonOpen] = useState(false)
   const [projectCreating, setProjectCreating] = useState(false)
   const [newsOpen, setNewsOpen] = useState(false)
@@ -123,7 +124,6 @@ export default function AdminDashboardClient({
 
   const announcementEnabled = siteSettings.announcement_enabled === "true"
   const announcementText = siteSettings.announcement_text ?? DEFAULTS.announcement_text
-  const navbarLeafSeparatorEnabled = siteSettings.navbar_leaf_separator_enabled !== "false"
 
   return (
     <div className="space-y-8">
