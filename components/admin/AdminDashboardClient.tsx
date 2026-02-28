@@ -1,13 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import PersonDialog from "@/components/people/PersonDialog"
 import NewsDialog from "@/components/news/NewsDialog"
 import { createProjectDraft } from "@/lib/actions/projects"
+import { updateSiteSetting } from "@/lib/actions/site-settings"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import {
@@ -15,11 +18,9 @@ import {
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
   EditAnnouncementDialog,
-  EditNavbarSeparatorDialog,
-  EditRecentPublicationsCountDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, Mail, FileText, Type, Megaphone, Layout, BookOpen } from "lucide-react"
+import { Plus, Mail, FileText, Type, Megaphone } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
@@ -86,8 +87,20 @@ export default function AdminDashboardClient({
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
-  const [navbarSeparatorOpen, setNavbarSeparatorOpen] = useState(false)
-  const [recentPublicationsCountOpen, setRecentPublicationsCountOpen] = useState(false)
+  const [recentPublicationsCount, setRecentPublicationsCount] = useState(
+    siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count
+  )
+  const [savingCount, setSavingCount] = useState(false)
+  const [savingNavbar, setSavingNavbar] = useState(false)
+  const [navbarSeparatorEnabled, setNavbarSeparatorEnabled] = useState(navbarLeafSeparatorEnabled)
+
+  useEffect(() => {
+    setRecentPublicationsCount(siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count)
+  }, [siteSettings.home_recent_publications_count])
+
+  useEffect(() => {
+    setNavbarSeparatorEnabled(navbarLeafSeparatorEnabled)
+  }, [navbarLeafSeparatorEnabled])
 
   const contactEmail = siteSettings.contact_email ?? DEFAULTS.contact_email
   const heroTitle = siteSettings.hero_title ?? DEFAULTS.hero_title
@@ -248,22 +261,71 @@ export default function AdminDashboardClient({
               confirmMessage="This will replace ALL site content (themes, projects, people, capabilities, news, site settings). Continue?"
             />
           </div>
-          <Button
-            variant="outline"
-            className="w-full justify-start"
-            onClick={() => setRecentPublicationsCountOpen(true)}
-          >
-            <BookOpen className="h-4 w-4 mr-2" />
-            Edit Recent Publications Count
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full justify-start"
-            onClick={() => setNavbarSeparatorOpen(true)}
-          >
-            <Layout className="h-4 w-4 mr-2" />
-            Navbar Separator (leaf image)
-          </Button>
+          <div className="flex flex-wrap items-end gap-4 py-4 border-t">
+            <div className="flex items-center gap-2">
+              <div>
+                <Label htmlFor="home_recent_publications_count">Recent Publications Count</Label>
+                <Input
+                  id="home_recent_publications_count"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={recentPublicationsCount}
+                  onChange={(e) => setRecentPublicationsCount(e.target.value)}
+                  className="w-20 mt-1"
+                />
+              </div>
+              <Button
+                size="sm"
+                disabled={savingCount}
+                onClick={async () => {
+                  const num = parseInt(recentPublicationsCount, 10)
+                  if (isNaN(num) || num < 1 || num > 20) {
+                    toast({ variant: "destructive", title: "Invalid value", description: "Enter a number between 1 and 20" })
+                    return
+                  }
+                  setSavingCount(true)
+                  const res = await updateSiteSetting("home_recent_publications_count", String(num))
+                  setSavingCount(false)
+                  if (res?.error) {
+                    toast({ variant: "destructive", title: "Error", description: res.error })
+                    return
+                  }
+                  toast({ title: "Recent publications count updated!" })
+                  router.refresh()
+                }}
+              >
+                {savingCount && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                Save
+              </Button>
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="navbar_leaf_separator_enabled"
+                checked={navbarSeparatorEnabled}
+                disabled={savingNavbar}
+                onChange={async (e) => {
+                  const checked = e.target.checked
+                  setNavbarSeparatorEnabled(checked)
+                  setSavingNavbar(true)
+                  const res = await updateSiteSetting("navbar_leaf_separator_enabled", checked ? "true" : "false")
+                  setSavingNavbar(false)
+                  if (res?.error) {
+                    setNavbarSeparatorEnabled(!checked)
+                    toast({ variant: "destructive", title: "Error", description: res.error })
+                    return
+                  }
+                  toast({ title: "Navbar separator updated!" })
+                  router.refresh()
+                }}
+                className="h-4 w-4 rounded border-input"
+              />
+              <Label htmlFor="navbar_leaf_separator_enabled" className="text-sm font-medium cursor-pointer">
+                Navbar Separator
+              </Label>
+            </div>
+          </div>
           <Button
             variant="outline"
             className="w-full justify-start"
@@ -299,16 +361,6 @@ export default function AdminDashboardClient({
         </CardContent>
       </Card>
 
-      <EditRecentPublicationsCountDialog
-        open={recentPublicationsCountOpen}
-        onOpenChange={setRecentPublicationsCountOpen}
-        initialValue={siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count}
-      />
-      <EditNavbarSeparatorDialog
-        open={navbarSeparatorOpen}
-        onOpenChange={setNavbarSeparatorOpen}
-        enabled={navbarLeafSeparatorEnabled}
-      />
       <EditAnnouncementDialog
         open={announcementOpen}
         onOpenChange={setAnnouncementOpen}

@@ -16,7 +16,7 @@ import {
 import { updateSiteSetting, type SiteSettingKey } from "@/lib/actions/site-settings"
 import { useToast } from "@/components/ui/use-toast"
 import { useRouter } from "next/navigation"
-import { Loader2, Plus, Trash2, Layout, BookOpen } from "lucide-react"
+import { Loader2, Plus, Trash2 } from "lucide-react"
 
 interface EditAnnouncementDialogProps {
   open: boolean
@@ -117,87 +117,6 @@ export function EditAnnouncementDialog({
   )
 }
 
-interface EditNavbarSeparatorDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  enabled: boolean
-}
-
-export function EditNavbarSeparatorDialog({
-  open,
-  onOpenChange,
-  enabled,
-}: EditNavbarSeparatorDialogProps) {
-  const [isEnabled, setIsEnabled] = useState(enabled)
-  const [loading, setLoading] = useState(false)
-  const { toast } = useToast()
-  const router = useRouter()
-
-  useEffect(() => {
-    if (open) setIsEnabled(enabled)
-  }, [open, enabled])
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    try {
-      await updateSiteSetting("navbar_leaf_separator_enabled", isEnabled ? "true" : "false")
-      toast({ title: "Navbar separator updated!" })
-      onOpenChange(false)
-      router.refresh()
-    } catch (err: unknown) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: err instanceof Error ? err.message : "Failed to update",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>Navbar Separator</DialogTitle>
-            <DialogDescription>
-              Show or hide the leaf-row image below the navigation bar.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="navbar_leaf_separator_enabled"
-                checked={isEnabled}
-                onChange={(e) => setIsEnabled(e.target.checked)}
-                className="h-4 w-4 rounded border-input"
-              />
-              <Label
-                htmlFor="navbar_leaf_separator_enabled"
-                className="text-sm font-medium leading-none cursor-pointer"
-              >
-                Show leaf-row separator below navbar
-              </Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 interface EditContactEmailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -256,93 +175,6 @@ export function EditContactEmailDialog({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="contact@example.org"
-              className="mt-2"
-            />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-interface EditRecentPublicationsCountDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  initialValue: string
-}
-
-export function EditRecentPublicationsCountDialog({
-  open,
-  onOpenChange,
-  initialValue,
-}: EditRecentPublicationsCountDialogProps) {
-  const [value, setValue] = useState(initialValue)
-  const [loading, setLoading] = useState(false)
-  const { toast } = useToast()
-  const router = useRouter()
-
-  useEffect(() => {
-    if (open) setValue(initialValue)
-  }, [open, initialValue])
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const num = parseInt(value, 10)
-    if (isNaN(num) || num < 1 || num > 20) {
-      toast({
-        variant: "destructive",
-        title: "Invalid value",
-        description: "Enter a number between 1 and 20",
-      })
-      return
-    }
-    setLoading(true)
-    try {
-      const result = await updateSiteSetting("home_recent_publications_count", String(num))
-      if (result?.error) throw new Error(result.error)
-      toast({ title: "Recent publications count updated!" })
-      onOpenChange(false)
-      router.refresh()
-    } catch (err: unknown) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: err instanceof Error ? err.message : "Failed to update",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>Edit Recent Publications Count</DialogTitle>
-            <DialogDescription>
-              How many recent publications to show on the homepage (1–20).
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <Label htmlFor="home_recent_publications_count">Number of publications</Label>
-            <Input
-              id="home_recent_publications_count"
-              type="number"
-              min={1}
-              max={20}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="5"
               className="mt-2"
             />
           </div>
