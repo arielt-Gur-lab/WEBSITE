@@ -95,7 +95,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
       </div>
 
       {/* Card grid: 1 col mobile, 2 tablet, 3 desktop */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {filtered.length === 0 ? (
           <p className="col-span-full text-center text-muted-foreground py-12">
             No projects in this category.
