@@ -18,9 +18,11 @@ import { useRouter } from "next/navigation"
 import { Loader2, Lock, Unlock } from "lucide-react"
 import {
   COLOR_VARS,
+  COLOR_CATEGORIES,
   DEFAULT_LIGHT,
   DEFAULT_DARK,
   EMPTY_PALETTE,
+  getColorVar,
   type ColorPaletteData,
   type ColorVarKey,
   hslToHex,
@@ -151,8 +153,8 @@ export function ColorPaletteDialog({
         <DialogHeader>
           <DialogTitle>Color Palette</DialogTitle>
           <DialogDescription>
-            Edit site colors. Unlock each color to enable editing. Last 5 chosen colors per
-            category are saved as history.
+            Edit site colors grouped by role. Unlock each color to enable editing. Last 5
+            chosen colors per variable are saved as history on Save.
           </DialogDescription>
         </DialogHeader>
         <Tabs
@@ -217,57 +219,73 @@ function ColorGrid({
   onHistoryClick,
 }: ColorGridProps) {
   return (
-    <div className="space-y-4 pb-4">
-      {COLOR_VARS.map(({ key, label }) => {
-        const isUnlocked = unlocked[key]
-        const value = getEffectiveValue(key, mode, palette)
-        const history = (mode === "light" ? palette.history.light : palette.history.dark)[
-          key
-        ] ?? []
-
-        return (
-          <div
-            key={key}
-            className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0 h-8 w-8"
-              onClick={() => onToggleUnlock(key)}
-              aria-label={isUnlocked ? `Lock ${label}` : `Unlock ${label}`}
-            >
-              {isUnlocked ? (
-                <Unlock className="h-4 w-4" />
-              ) : (
-                <Lock className="h-4 w-4" />
-              )}
-            </Button>
-            <Label className="w-36 shrink-0 text-sm font-medium">{label}</Label>
-            <input
-              type="color"
-              value={hslToHex(value)}
-              onChange={(e) => onColorChange(key, e.target.value)}
-              disabled={!isUnlocked}
-              className="h-9 w-14 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 rounded border"
-              aria-label={`${label} color`}
-            />
-            <div className="flex gap-1 flex-1 flex-wrap">
-              {history.slice(0, MAX_HISTORY).map((hsl, i) => (
-                <button
-                  key={`${key}-${i}`}
-                  type="button"
-                  className="h-7 w-7 rounded border border-border shrink-0 hover:ring-2 hover:ring-primary"
-                  style={{ backgroundColor: `hsl(${hsl.replace(/ /g, ", ")})` }}
-                  onClick={() => isUnlocked && onHistoryClick(key, hsl)}
-                  aria-label={`Apply ${label} history color ${i + 1}`}
-                />
-              ))}
-            </div>
+    <div className="space-y-6 pb-4">
+      {COLOR_CATEGORIES.map((category) => (
+        <section key={category.id} className="space-y-3">
+          <div className="border-b pb-2">
+            <h3 className="text-sm font-semibold">{category.label}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{category.description}</p>
           </div>
-        )
-      })}
+          <div className="space-y-3">
+            {category.keys.map((key) => {
+              const { label, description } = getColorVar(key)
+              const isUnlocked = unlocked[key]
+              const value = getEffectiveValue(key, mode, palette)
+              const history = (mode === "light" ? palette.history.light : palette.history.dark)[
+                key
+              ] ?? []
+
+              return (
+                <div
+                  key={key}
+                  className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 h-8 w-8"
+                    onClick={() => onToggleUnlock(key)}
+                    aria-label={isUnlocked ? `Lock ${label}` : `Unlock ${label}`}
+                  >
+                    {isUnlocked ? (
+                      <Unlock className="h-4 w-4" />
+                    ) : (
+                      <Lock className="h-4 w-4" />
+                    )}
+                  </Button>
+                  <div className="w-40 shrink-0 min-w-0">
+                    <Label className="text-sm font-medium">{label}</Label>
+                    <p className="text-xs text-muted-foreground truncate" title={description}>
+                      {description}
+                    </p>
+                  </div>
+                  <input
+                    type="color"
+                    value={hslToHex(value)}
+                    onChange={(e) => onColorChange(key, e.target.value)}
+                    disabled={!isUnlocked}
+                    className="h-9 w-14 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 rounded border shrink-0"
+                    aria-label={`${label} color`}
+                  />
+                  <div className="flex gap-1 flex-1 flex-wrap">
+                    {history.slice(0, MAX_HISTORY).map((hsl, i) => (
+                      <button
+                        key={`${key}-${i}`}
+                        type="button"
+                        className="h-7 w-7 rounded border border-border shrink-0 hover:ring-2 hover:ring-primary"
+                        style={{ backgroundColor: `hsl(${hsl.replace(/ /g, ", ")})` }}
+                        onClick={() => isUnlocked && onHistoryClick(key, hsl)}
+                        aria-label={`Apply ${label} history color ${i + 1}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

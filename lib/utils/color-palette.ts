@@ -4,29 +4,72 @@
  */
 
 export const COLOR_VARS = [
-  { key: "background", label: "Background" },
-  { key: "foreground", label: "Foreground" },
-  { key: "card", label: "Card" },
-  { key: "card-foreground", label: "Card Foreground" },
-  { key: "popover", label: "Popover" },
-  { key: "popover-foreground", label: "Popover Foreground" },
-  { key: "primary", label: "Primary" },
-  { key: "primary-dark", label: "Primary Dark" },
-  { key: "primary-foreground", label: "Primary Foreground" },
-  { key: "secondary", label: "Secondary" },
-  { key: "secondary-foreground", label: "Secondary Foreground" },
-  { key: "muted", label: "Muted" },
-  { key: "muted-foreground", label: "Muted Foreground" },
-  { key: "accent", label: "Accent" },
-  { key: "accent-foreground", label: "Accent Foreground" },
-  { key: "destructive", label: "Destructive" },
-  { key: "destructive-foreground", label: "Destructive Foreground" },
-  { key: "border", label: "Border" },
-  { key: "input", label: "Input" },
-  { key: "ring", label: "Ring" },
+  { key: "background", label: "Background", description: "Page background" },
+  { key: "foreground", label: "Foreground", description: "Main body text, links" },
+  { key: "card", label: "Card", description: "Card and panel backgrounds" },
+  { key: "card-foreground", label: "Card Foreground", description: "Text inside cards" },
+  { key: "popover", label: "Popover", description: "Dropdown and popover backgrounds" },
+  { key: "popover-foreground", label: "Popover Foreground", description: "Text in dropdowns" },
+  { key: "primary", label: "Primary", description: "Main brand color - buttons, hero, links" },
+  { key: "primary-dark", label: "Primary Dark", description: "Darker shade for gradients (e.g. timeline)" },
+  { key: "primary-foreground", label: "Primary Foreground", description: "Text on primary-colored elements (buttons)" },
+  { key: "secondary", label: "Secondary", description: "Secondary background areas" },
+  { key: "secondary-foreground", label: "Secondary Foreground", description: "Text on secondary areas" },
+  { key: "muted", label: "Muted", description: "Muted background (subtle sections)" },
+  { key: "muted-foreground", label: "Muted Foreground", description: "Secondary text, descriptions, labels" },
+  { key: "accent", label: "Accent", description: "Hover and focus highlights" },
+  { key: "accent-foreground", label: "Accent Foreground", description: "Text on accent areas" },
+  { key: "destructive", label: "Destructive", description: "Delete buttons, errors" },
+  { key: "destructive-foreground", label: "Destructive Foreground", description: "Text on destructive buttons" },
+  { key: "border", label: "Border", description: "All borders" },
+  { key: "input", label: "Input", description: "Input field borders" },
+  { key: "ring", label: "Ring", description: "Focus ring outline" },
+] as const
+
+export const COLOR_CATEGORIES = [
+  {
+    id: "primary",
+    label: "Primary / Brand",
+    description: "Main site color for buttons, hero section, links",
+    keys: ["primary", "primary-dark", "primary-foreground"] as const,
+  },
+  {
+    id: "page-cards",
+    label: "Page & Cards",
+    description: "General background and main text, cards",
+    keys: ["background", "foreground", "card", "card-foreground"] as const,
+  },
+  {
+    id: "popovers",
+    label: "Popovers & Menus",
+    description: "Dropdown menus, dialogs",
+    keys: ["popover", "popover-foreground"] as const,
+  },
+  {
+    id: "secondary",
+    label: "Secondary Areas",
+    description: "Secondary backgrounds, muted text, hover states",
+    keys: ["secondary", "secondary-foreground", "muted", "muted-foreground", "accent", "accent-foreground"] as const,
+  },
+  {
+    id: "destructive",
+    label: "Destructive",
+    description: "Delete buttons, error states",
+    keys: ["destructive", "destructive-foreground"] as const,
+  },
+  {
+    id: "borders",
+    label: "Borders & Inputs",
+    description: "Borders, form fields, focus ring",
+    keys: ["border", "input", "ring"] as const,
+  },
 ] as const
 
 export type ColorVarKey = (typeof COLOR_VARS)[number]["key"]
+
+export function getColorVar(key: ColorVarKey): (typeof COLOR_VARS)[number] {
+  return COLOR_VARS.find((c) => c.key === key)!
+}
 
 export const DEFAULT_LIGHT: Record<ColorVarKey, string> = {
   background: "0 0% 100%",
