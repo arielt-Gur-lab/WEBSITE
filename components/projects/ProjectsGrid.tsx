@@ -146,7 +146,10 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                     </p>
                   )}
 
-                  <h3 className="text-xl font-semibold font-sans text-foreground mb-2 leading-snug tracking-tight">
+                  <h3
+                    className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug line-clamp-1"
+                    title={project.title}
+                  >
                     {project.title}
                   </h3>
 
