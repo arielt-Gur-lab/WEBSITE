@@ -149,7 +149,7 @@ export function ColorPaletteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Color Palette</DialogTitle>
           <DialogDescription>
@@ -238,13 +238,13 @@ function ColorGrid({
               return (
                 <div
                   key={key}
-                  className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30"
+                  className="flex items-start gap-3 p-3 rounded-lg border bg-muted/30"
                 >
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="shrink-0 h-8 w-8"
+                    className="shrink-0 h-8 w-8 mt-0.5"
                     onClick={() => onToggleUnlock(key)}
                     aria-label={isUnlocked ? `Lock ${label}` : `Unlock ${label}`}
                   >
@@ -254,9 +254,9 @@ function ColorGrid({
                       <Lock className="h-4 w-4" />
                     )}
                   </Button>
-                  <div className="w-40 shrink-0 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Label className="text-sm font-medium">{label}</Label>
-                    <p className="text-xs text-muted-foreground truncate" title={description}>
+                    <p className="text-xs text-muted-foreground mt-0.5 break-words">
                       {description}
                     </p>
                   </div>
