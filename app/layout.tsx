@@ -37,7 +37,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
       <body className="min-h-screen flex flex-col">
-        <ColorPaletteProvider colorPaletteJson={settings.color_palette} />
+        <ColorPaletteProvider colorPaletteJson={settings?.color_palette} />
         {/* Skip to main content - first focusable element for keyboard/screen reader users */}
         <a
           href="#main-content"

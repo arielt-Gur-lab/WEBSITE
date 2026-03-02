@@ -89,17 +89,30 @@ export function ColorPaletteDialog({
   }
 
   const handleColorChange = (key: ColorVarKey, hex: string) => {
-    const hsl = hexToHsl(hex)
+    const newHsl = hexToHsl(hex)
     const mode = activeTab
     setPalette((prev) => {
-      const next = { ...prev }
-      const overrides = mode === "light" ? next.overrides.light : next.overrides.dark
-      const history = mode === "light" ? next.history.light : next.history.dark
-      overrides[key] = hsl
-      const arr = history[key] ?? []
-      const filtered = arr.filter((v) => v !== hsl)
-      history[key] = [hsl, ...filtered].slice(0, MAX_HISTORY)
-      return next
+      const prevValue = getEffectiveValue(key, mode, prev)
+      const modeOverrides = mode === "light" ? prev.overrides.light : prev.overrides.dark
+      const modeHistory = mode === "light" ? prev.history.light : prev.history.dark
+      const newOverrides = { ...modeOverrides, [key]: newHsl }
+      let newHistory = modeHistory
+      // Save the previous color to history (the one we replaced), not the new one
+      if (prevValue !== newHsl) {
+        const arr = (modeHistory[key] ?? []).filter((v) => v !== prevValue)
+        newHistory = { ...modeHistory, [key]: [prevValue, ...arr].slice(0, MAX_HISTORY) }
+      }
+      return {
+        ...prev,
+        overrides: {
+          ...prev.overrides,
+          [mode]: newOverrides,
+        },
+        history: {
+          ...prev.history,
+          [mode]: newHistory,
+        },
+      }
     })
   }
 
