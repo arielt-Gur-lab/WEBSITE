@@ -110,7 +110,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                 className="block h-full no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
               >
               <Card
-                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full max-h-[50vh] cursor-pointer group"
+                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full min-h-0 cursor-pointer group"
               >
                 {/* Image or placeholder */}
                 <div className="relative aspect-[4/3] bg-muted shrink-0">
@@ -138,7 +138,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                   </div>
                 </div>
 
-                <CardContent className="p-5 flex flex-col flex-1">
+                <CardContent className="p-5 flex flex-col flex-1 min-h-0">
                   {project.theme && (
                     <p className="text-xs font-medium text-primary uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                       <FlaskConical className="h-3.5 w-3.5" aria-hidden />
@@ -146,7 +146,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                     </p>
                   )}
 
-                  <h3 className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug">
+                  <h3 className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug shrink-0 break-words">
                     {project.title}
                   </h3>
 
@@ -168,7 +168,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                   )}
 
                   {project.description && (
-                    <div className="text-sm text-muted-foreground line-clamp-3 mb-4 flex-1 min-h-0">
+                    <div className="text-sm text-muted-foreground line-clamp-3 mb-4 flex-1 min-h-0 overflow-hidden">
                       <MarkdownContent>{project.description}</MarkdownContent>
                     </div>
                   )}
