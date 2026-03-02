@@ -307,6 +307,7 @@ export async function importProjects(json: string): Promise<{ error?: string }> 
       external_url: p.external_url ?? null,
       grant_url: p.grant_url ?? null,
       hidden: (p as { hidden?: boolean }).hidden ?? false,
+      display_order: (p as { display_order?: number }).display_order ?? 0,
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any).from("projects").insert(row)
@@ -593,6 +594,7 @@ export async function importFullSite(json: string): Promise<{ error?: string }> 
         external_url: p.external_url ?? null,
         grant_url: p.grant_url ?? null,
         hidden: (p as { hidden?: boolean }).hidden ?? false,
+        display_order: (p as { display_order?: number }).display_order ?? 0,
       })
     if (error) return { error: `Failed to insert project ${p.title}: ${String(error)}` }
     projectIdBySlug.set(p.slug, id)

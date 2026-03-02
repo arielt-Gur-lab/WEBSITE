@@ -92,11 +92,15 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
             No projects in this category.
           </p>
         ) : (
-          filtered.map((project) => (
+          filtered.map((project, index) => (
               <Link
                 key={project.id}
                 href={`/projects/${project.slug}`}
-                className="block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+                className={cn(
+                  "block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg",
+                  "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
+                )}
+                style={{ animationDelay: `${index * 50}ms` }}
               >
               <Card
                 className="overflow-hidden relative aspect-[4/3] border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"

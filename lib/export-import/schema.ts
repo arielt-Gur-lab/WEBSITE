@@ -41,6 +41,7 @@ export type ProjectExport = Omit<
     external_url: string | null
     grant_url: string | null
     hidden?: boolean
+    display_order?: number
   },
   never
 >

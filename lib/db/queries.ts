@@ -26,6 +26,7 @@ export async function getProjects(): Promise<(ProjectsRow & { theme: ThemesRow |
   const query = supabase
     .from('projects')
     .select(`*, theme:themes(*)`)
+    .order('display_order', { ascending: true })
     .order('title', { ascending: true })
   const { data, error } = await query
   if (error) return []

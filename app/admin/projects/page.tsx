@@ -9,6 +9,7 @@ export default async function AdminProjectsPage() {
   const { data: projects } = await supabase
     .from('projects')
     .select(`*, theme:themes(id, name)`)
+    .order('display_order', { ascending: true })
     .order('title', { ascending: true })
 
   return <ProjectsClient initialProjects={projects || []} />

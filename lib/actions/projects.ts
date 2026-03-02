@@ -339,3 +339,29 @@ export async function toggleProjectVisibility(id: string) {
   if (slug) revalidatePath(`/projects/${slug}`)
   return { data: { hidden: nextHidden }, error: null }
 }
+
+export async function updateProjectOrder(updates: { id: string; display_order: number }[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  for (const { id, display_order } of updates) {
+    const { error } = await supabase
+      .from('projects')
+      // @ts-expect-error display_order added in migration 023
+      .update({ display_order, updated_by: user.id })
+      .eq('id', id)
+    if (error) return { error: error.message }
+  }
+
+  await logAdminAction({
+    action: 'update',
+    entity_type: 'project',
+    entity_label: 'Reorder projects',
+    user,
+  })
+
+  revalidatePath('/admin/projects')
+  revalidatePath('/projects')
+  return { error: null }
+}
