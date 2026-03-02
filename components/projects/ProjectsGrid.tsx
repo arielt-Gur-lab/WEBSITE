@@ -110,7 +110,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                 className="block h-full no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
               >
               <Card
-                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full cursor-pointer group"
+                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full max-h-[50vh] cursor-pointer group"
               >
                 {/* Image or placeholder */}
                 <div className="relative aspect-[4/3] bg-muted shrink-0">
@@ -146,10 +146,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                     </p>
                   )}
 
-                  <h3
-                    className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug line-clamp-1"
-                    title={project.title}
-                  >
+                  <h3 className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug">
                     {project.title}
                   </h3>
 
