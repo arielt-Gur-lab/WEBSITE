@@ -104,9 +104,13 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
           filtered.map((project) => {
             const duration = formatDuration(project)
             return (
-              <Card
+              <Link
                 key={project.id}
-                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow"
+                href={`/projects/${project.slug}`}
+                className="block h-full focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+              >
+              <Card
+                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full cursor-pointer group"
               >
                 {/* Image or placeholder */}
                 <div className="relative aspect-[4/3] bg-muted shrink-0">
@@ -169,15 +173,13 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                     </div>
                   )}
 
-                  <Link
-                    href={`/projects/${project.slug}`}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm w-fit"
-                  >
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-primary group-hover:underline w-fit">
                     Read more
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-                  </Link>
+                  </span>
                 </CardContent>
               </Card>
+              </Link>
             )
           })
         )}
