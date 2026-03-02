@@ -52,8 +52,8 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
                 border-2 transition-all duration-300
                 ${
                   selectedId === theme.id
-                    ? "border-[#9b9443] ring-4 ring-[#9b9443]/20 scale-110"
-                    : "border-border group-hover:border-[#9b9443]/60 group-hover:scale-105"
+                    ? "border-primary ring-4 ring-primary/20 scale-110"
+                    : "border-border group-hover:border-primary/60 group-hover:scale-105"
                 }
                 bg-white
               `}
@@ -74,8 +74,8 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
                 transition-colors duration-300
                 ${
                   selectedId === theme.id
-                    ? "text-[#9b9443] font-semibold"
-                    : "text-foreground group-hover:text-[#9b9443]"
+                    ? "text-primary font-semibold"
+                    : "text-foreground group-hover:text-primary"
                 }
               `}
             >
@@ -92,7 +92,7 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
       >
         {selectedTheme ? (
           <>
-            <h3 className="text-lg font-semibold mb-3 text-[#9b9443]">
+            <h3 className="text-lg font-semibold mb-3 text-primary">
               {selectedTheme.name}
             </h3>
             <p className="text-muted-foreground leading-relaxed">

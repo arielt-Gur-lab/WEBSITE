@@ -13,6 +13,7 @@
     --popover-foreground: 45 35% 20%;
     /* Primary: Olive/Gold #9b9443 (HSL: 49° 39% 44%) */
     --primary: 49 39% 44%;
+    --primary-dark: 49 39% 30%;
     --primary-foreground: 48 96% 98%;
     /* Secondary: Lighter olive for accents */
     --secondary: 48 30% 85%;
@@ -41,6 +42,7 @@
     --popover-foreground: 48 30% 92%;
     /* Primary: Brighter olive for dark mode */
     --primary: 49 50% 55%;
+    --primary-dark: 49 40% 38%;
     --primary-foreground: 45 25% 8%;
     /* Secondary: Darker olive */
     --secondary: 48 20% 22%;
@@ -153,6 +155,7 @@
     --foreground: 0 0% 0%;
     --muted-foreground: 0 0% 20%;
     --primary: 49 39% 30%;
+    --primary-dark: 49 39% 20%;
     --primary-foreground: 0 0% 100%;
     --border: 0 0% 20%;
   }
@@ -161,6 +164,7 @@
     --foreground: 0 0% 100%;
     --muted-foreground: 0 0% 80%;
     --primary: 49 50% 70%;
+    --primary-dark: 49 50% 55%;
     --primary-foreground: 0 0% 0%;
   }
 

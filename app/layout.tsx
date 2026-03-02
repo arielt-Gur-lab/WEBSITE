@@ -8,6 +8,7 @@ import AnnouncementBanner from "@/components/layout/AnnouncementBanner"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "@/components/ui/toaster"
 import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
+import ColorPaletteProvider from "@/components/shared/ColorPaletteProvider"
 import { getSiteSettings } from "@/lib/db/queries"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
@@ -36,6 +37,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
       <body className="min-h-screen flex flex-col">
+        <ColorPaletteProvider colorPaletteJson={settings.color_palette} />
         {/* Skip to main content - first focusable element for keyboard/screen reader users */}
         <a
           href="#main-content"

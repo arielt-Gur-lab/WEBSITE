@@ -78,14 +78,14 @@ export default function RecentPublicationsSection({ publications }: { publicatio
           className="absolute left-0 top-0 bottom-0 w-1 rounded-full opacity-30"
           style={{
             background:
-              "linear-gradient(to bottom, hsl(var(--primary)), #9b9443, #7a7635)",
+              "linear-gradient(to bottom, hsl(var(--primary)), hsl(var(--primary-dark)))",
           }}
         />
         <div
           className="absolute left-0 top-0 bottom-0 w-1 rounded-full animate-pulse"
           style={{
             background:
-              "linear-gradient(to bottom, hsl(var(--primary) / 0.5), #9b9443aa, #7a7635aa)",
+              "linear-gradient(to bottom, hsl(var(--primary) / 0.5), hsl(var(--primary-dark) / 0.67))",
           }}
         />
         <div className="pl-6 space-y-0 overflow-x-clip">
@@ -103,7 +103,7 @@ export default function RecentPublicationsSection({ publications }: { publicatio
                   className="w-5 h-5 rounded-full border-4 border-background shadow-lg -translate-x-1/2"
                   style={{
                     background:
-                      "linear-gradient(to bottom right, hsl(var(--primary)), #9b9443)",
+                      "linear-gradient(to bottom right, hsl(var(--primary)), hsl(var(--primary-dark)))",
                   }}
                 />
               </div>

@@ -19,7 +19,8 @@ import {
   EditAnnouncementDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
-import { Plus, FileText, Type, Megaphone } from "lucide-react"
+import { ColorPaletteDialog } from "@/components/admin/ColorPaletteDialog"
+import { Plus, FileText, Type, Megaphone, Palette } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
@@ -86,6 +87,7 @@ export default function AdminDashboardClient({
   const [mainPageTextOpen, setMainPageTextOpen] = useState(false)
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
+  const [colorPaletteOpen, setColorPaletteOpen] = useState(false)
   const [recentPublicationsCount, setRecentPublicationsCount] = useState(
     siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count
   )
@@ -395,6 +397,14 @@ export default function AdminDashboardClient({
             <FileText className="h-4 w-4 mr-2" />
             Edit Join Us Page
           </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => setColorPaletteOpen(true)}
+          >
+            <Palette className="h-4 w-4 mr-2" />
+            Color Palette
+          </Button>
         </CardContent>
       </Card>
 
@@ -425,6 +435,11 @@ export default function AdminDashboardClient({
 
       <PersonDialog open={personOpen} onOpenChange={setPersonOpen} />
       <NewsDialog open={newsOpen} onOpenChange={setNewsOpen} />
+      <ColorPaletteDialog
+        open={colorPaletteOpen}
+        onOpenChange={setColorPaletteOpen}
+        colorPaletteJson={siteSettings.color_palette}
+      />
     </div>
   )
 }
