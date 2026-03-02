@@ -134,7 +134,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                 </div>
 
                 {/* Bottom overlay: title */}
-                <div className="absolute bottom-0 left-0 right-0 bg-white/70 px-4 py-3">
+                <div className="absolute bottom-0 left-0 right-0 bg-white/85 px-4 py-3">
                   <h3 className="text-lg font-semibold font-sans text-foreground leading-snug break-words">
                     {project.title}
                   </h3>
