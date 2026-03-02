@@ -107,7 +107,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
               <Link
                 key={project.id}
                 href={`/projects/${project.slug}`}
-                className="block h-full focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+                className="block h-full no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
               >
               <Card
                 className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full cursor-pointer group"
@@ -146,7 +146,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                     </p>
                   )}
 
-                  <h3 className="text-xl font-bold font-serif text-foreground mb-2 leading-tight">
+                  <h3 className="text-xl font-semibold font-sans text-foreground mb-2 leading-snug tracking-tight">
                     {project.title}
                   </h3>
 
