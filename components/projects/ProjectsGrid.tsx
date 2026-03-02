@@ -3,9 +3,8 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import { FlaskConical, ArrowRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -45,14 +44,6 @@ function getStatusColor(status: string) {
     default:
       return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-800"
   }
-}
-
-function formatDuration(project: ProjectWithTheme): string | null {
-  const start = project.start_date ? new Date(project.start_date).getFullYear() : null
-  const end = project.end_date ? new Date(project.end_date).getFullYear() : null
-  if (start && end) return `${start} — ${end}`
-  if (start) return `Started ${start}`
-  return null
 }
 
 export default function ProjectsGrid({ projects }: ProjectsGridProps) {
@@ -101,19 +92,17 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
             No projects in this category.
           </p>
         ) : (
-          filtered.map((project) => {
-            const duration = formatDuration(project)
-            return (
+          filtered.map((project) => (
               <Link
                 key={project.id}
                 href={`/projects/${project.slug}`}
-                className="block h-full no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+                className="block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
               >
               <Card
-                className="overflow-hidden flex flex-col border shadow-sm hover:shadow-md transition-shadow h-full min-h-0 cursor-pointer group"
+                className="overflow-hidden relative aspect-[4/3] border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
               >
                 {/* Image or placeholder */}
-                <div className="relative aspect-[4/3] bg-muted shrink-0">
+                <div className="absolute inset-0">
                   {project.image_url ? (
                     <Image
                       src={project.image_url}
@@ -131,57 +120,28 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                       <FlaskConical className="h-12 w-12 text-primary/40" />
                     </div>
                   )}
-                  <div className="absolute top-3 right-3">
-                    <Badge className={cn("capitalize", getStatusColor(project.status))}>
-                      {project.status}
-                    </Badge>
-                  </div>
                 </div>
 
-                <CardContent className="p-5 flex flex-col flex-1 min-h-0">
-                  {project.theme && (
-                    <p className="text-xs font-medium text-primary uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
-                      <FlaskConical className="h-3.5 w-3.5" aria-hidden />
-                      {project.theme.name}
-                    </p>
-                  )}
-
-                  <h3 className="text-lg font-semibold font-sans text-foreground mb-2 leading-snug shrink-0 break-words">
-                    {project.title}
-                  </h3>
-
-                  {/* Status • Duration - small, muted */}
-                  {(project.status || duration) && (
-                    <p className="text-xs text-muted-foreground mb-3">
-                      {project.status && (
-                        <span className="capitalize font-medium text-foreground/80">
-                          {project.status}
-                        </span>
-                      )}
-                      {project.status && duration && " • "}
-                      {duration && (
-                        <time dateTime={project.start_date || undefined}>
-                          {duration}
-                        </time>
-                      )}
-                    </p>
-                  )}
-
-                  {project.description && (
-                    <div className="text-sm text-muted-foreground line-clamp-3 mb-4 flex-1 min-h-0 overflow-hidden">
-                      <MarkdownContent>{project.description}</MarkdownContent>
-                    </div>
-                  )}
-
-                  <span className="inline-flex items-center gap-2 text-sm font-medium text-primary group-hover:underline w-fit">
+                {/* Top overlay: status + Read more */}
+                <div className="absolute top-0 left-0 right-0 bg-white/70 px-4 py-3 flex items-center justify-between">
+                  <Badge className={cn("capitalize", getStatusColor(project.status))}>
+                    {project.status}
+                  </Badge>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary group-hover:underline">
                     Read more
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                   </span>
-                </CardContent>
+                </div>
+
+                {/* Bottom overlay: title */}
+                <div className="absolute bottom-0 left-0 right-0 bg-white/70 px-4 py-3">
+                  <h3 className="text-lg font-semibold font-sans text-foreground leading-snug break-words">
+                    {project.title}
+                  </h3>
+                </div>
               </Card>
               </Link>
-            )
-          })
+          ))
         )}
       </div>
     </section>
