@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -71,6 +71,7 @@ export function ColorPaletteDialog({
   colorPaletteJson,
 }: ColorPaletteDialogProps) {
   const [palette, setPalette] = useState<ColorPaletteData>(EMPTY_PALETTE)
+  const initialPaletteRef = useRef<ColorPaletteData>(EMPTY_PALETTE)
   const [unlocked, setUnlocked] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<"light" | "dark">("light")
@@ -79,7 +80,9 @@ export function ColorPaletteDialog({
 
   useEffect(() => {
     if (open) {
-      setPalette(parsePalette(colorPaletteJson))
+      const parsed = parsePalette(colorPaletteJson)
+      setPalette(parsed)
+      initialPaletteRef.current = parsed
       setUnlocked({})
     }
   }, [open, colorPaletteJson])
@@ -91,29 +94,13 @@ export function ColorPaletteDialog({
   const handleColorChange = (key: ColorVarKey, hex: string) => {
     const newHsl = hexToHsl(hex)
     const mode = activeTab
-    setPalette((prev) => {
-      const prevValue = getEffectiveValue(key, mode, prev)
-      const modeOverrides = mode === "light" ? prev.overrides.light : prev.overrides.dark
-      const modeHistory = mode === "light" ? prev.history.light : prev.history.dark
-      const newOverrides = { ...modeOverrides, [key]: newHsl }
-      let newHistory = modeHistory
-      // Save the previous color to history (the one we replaced), not the new one
-      if (prevValue !== newHsl) {
-        const arr = (modeHistory[key] ?? []).filter((v) => v !== prevValue)
-        newHistory = { ...modeHistory, [key]: [prevValue, ...arr].slice(0, MAX_HISTORY) }
-      }
-      return {
-        ...prev,
-        overrides: {
-          ...prev.overrides,
-          [mode]: newOverrides,
-        },
-        history: {
-          ...prev.history,
-          [mode]: newHistory,
-        },
-      }
-    })
+    setPalette((prev) => ({
+      ...prev,
+      overrides: {
+        ...prev.overrides,
+        [mode]: { ...(mode === "light" ? prev.overrides.light : prev.overrides.dark), [key]: newHsl },
+      },
+    }))
   }
 
   const handleHistoryClick = (key: ColorVarKey, hsl: string) => {
@@ -123,7 +110,23 @@ export function ColorPaletteDialog({
   const handleSave = async () => {
     setLoading(true)
     try {
-      const res = await updateSiteSetting("color_palette", JSON.stringify(palette))
+      const initial = initialPaletteRef.current
+      const updatedHistory = { light: { ...palette.history.light }, dark: { ...palette.history.dark } }
+      for (const { key } of COLOR_VARS) {
+        for (const mode of ["light", "dark"] as const) {
+          const current = getEffectiveValue(key, mode, palette)
+          const initialVal = getEffectiveValue(key, mode, initial)
+          if (current !== initialVal) {
+            const arr = (updatedHistory[mode][key] ?? []).filter((v) => v !== initialVal)
+            updatedHistory[mode][key] = [initialVal, ...arr].slice(0, MAX_HISTORY)
+          }
+        }
+      }
+      const toSave: ColorPaletteData = {
+        ...palette,
+        history: updatedHistory,
+      }
+      const res = await updateSiteSetting("color_palette", JSON.stringify(toSave))
       if (res?.error) {
         toast({ variant: "destructive", title: "Error", description: res.error })
         return
