@@ -127,7 +127,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
                   <Badge className={cn("capitalize", getStatusColor(project.status))}>
                     {project.status}
                   </Badge>
-                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary group-hover:underline">
+                  <span className="inline-flex items-center gap-1.5 text-base font-medium text-primary group-hover:underline">
                     Read more
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                   </span>
@@ -135,7 +135,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
 
                 {/* Bottom overlay: title */}
                 <div className="absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 py-3">
-                  <h3 className="text-lg font-semibold font-sans text-foreground leading-snug break-words">
+                  <h3 className="text-xl font-semibold font-sans text-foreground leading-snug break-words">
                     {project.title}
                   </h3>
                 </div>
