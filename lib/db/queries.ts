@@ -30,17 +30,15 @@ export type ProjectWithThemes = ProjectsRow & {
 
 export async function getProjects(): Promise<ProjectWithThemes[]> {
   const supabase = await createClient()
+  // Query without theme embed first - embed can fail if schema cache stale or relation name differs
   const query = supabase
     .from('projects')
-    .select(`*, theme:themes(*)`)
+    .select('*')
     .order('display_order', { ascending: true })
     .order('title', { ascending: true })
   let { data, error } = await query
   if (error) {
-    const fallback = await supabase
-      .from('projects')
-      .select(`*, theme:themes(*)`)
-      .order('title', { ascending: true })
+    const fallback = await supabase.from('projects').select('*').order('title', { ascending: true })
     if (fallback.error) return []
     data = fallback.data
   }
@@ -65,8 +63,10 @@ export async function getProjects(): Promise<ProjectWithThemes[]> {
     const ids = projectToThemes.get(r.id) ?? []
     const themeIds = ids.length > 0 ? ids : (r.theme_id ? [r.theme_id] : [])
     const themes = themeIds.map((tid) => themeById.get(tid)).filter(Boolean) as ThemesRow[]
+    const theme = themes[0] ?? null
     return {
       ...r,
+      theme,
       researchAreaIds: themeIds,
       themes,
     } as ProjectWithThemes
@@ -80,12 +80,13 @@ export async function getProjectBySlug(
   const supabase = await createClient()
   const { data } = await supabase
     .from('projects')
-    .select(`*, theme:themes(*)`)
+    .select('*')
     .eq('slug', slug)
     .maybeSingle()
-  const row = data as (ProjectsRow & { theme: ThemesRow | null }) | null
+  const row = data as (ProjectsRow & { theme?: ThemesRow | null }) | null
   if (!row || (row as { hidden?: boolean }).hidden) return null
-  return row
+  const theme = row.theme_id ? (await getThemes()).find((t) => t.id === row!.theme_id) ?? null : null
+  return { ...row, theme }
 }
 
 export async function getProjectByIdForAdmin(
@@ -94,10 +95,14 @@ export async function getProjectByIdForAdmin(
   const supabase = await createClient()
   const { data } = await supabase
     .from('projects')
-    .select(`*, theme:themes(*)`)
+    .select('*')
     .eq('id', id)
     .maybeSingle()
-  return (data || null) as (ProjectsRow & { theme: ThemesRow | null }) | null
+  const row = (data || null) as (ProjectsRow & { theme?: ThemesRow | null }) | null
+  if (!row) return null
+  const themes = await getThemes()
+  const theme = row.theme_id ? themes.find((t) => t.id === row.theme_id) ?? null : null
+  return { ...row, theme }
 }
 
 export async function getProjectThemeIds(projectId: string): Promise<string[]> {
