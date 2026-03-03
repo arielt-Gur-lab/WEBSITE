@@ -35,12 +35,24 @@ export async function getProjects(): Promise<ProjectWithThemes[]> {
     .select(`*, theme:themes(*)`)
     .order('display_order', { ascending: true })
     .order('title', { ascending: true })
-  const { data, error } = await query
-  if (error) return []
+  let { data, error } = await query
+  if (error) {
+    const fallback = await supabase
+      .from('projects')
+      .select(`*, theme:themes(*)`)
+      .order('title', { ascending: true })
+    if (fallback.error) return []
+    data = fallback.data
+  }
   const rows = (data || []) as (ProjectsRow & { theme: ThemesRow | null })[]
   const visible = rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
-  const { data: links } = await supabase.from('project_themes').select('project_id, theme_id')
-  const linkRows = (links || []) as { project_id: string; theme_id: string }[]
+  let linkRows: { project_id: string; theme_id: string }[] = []
+  try {
+    const { data: links, error: linksErr } = await supabase.from('project_themes').select('project_id, theme_id')
+    linkRows = linksErr ? [] : ((links || []) as { project_id: string; theme_id: string }[])
+  } catch {
+    // project_themes may not exist if migration 025 not yet applied
+  }
   const projectToThemes = new Map<string, string[]>()
   for (const l of linkRows) {
     const arr = projectToThemes.get(l.project_id) ?? []
@@ -49,7 +61,7 @@ export async function getProjects(): Promise<ProjectWithThemes[]> {
   }
   const allThemes = await getThemes()
   const themeById = new Map(allThemes.map((t) => [t.id, t]))
-  return visible.map((r) => {
+  const result = visible.map((r) => {
     const ids = projectToThemes.get(r.id) ?? []
     const themeIds = ids.length > 0 ? ids : (r.theme_id ? [r.theme_id] : [])
     const themes = themeIds.map((tid) => themeById.get(tid)).filter(Boolean) as ThemesRow[]
@@ -59,6 +71,7 @@ export async function getProjects(): Promise<ProjectWithThemes[]> {
       themes,
     } as ProjectWithThemes
   })
+  return result
 }
 
 export async function getProjectBySlug(
