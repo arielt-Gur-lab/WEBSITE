@@ -336,11 +336,10 @@ export default function ProjectEditPageClient({
           {/* Metadata block */}
           <EditableBlock
             blockId="meta"
-            label="Themes, status, dates, URL slug"
-            isEmpty={projectThemes.length === 0 && !durationLabel && !project.slug}
+            label="Status, dates, URL slug"
+            isEmpty={!durationLabel && !project.slug}
             isEditing={editingBlock === "meta"}
             onEdit={() => openEdit("meta", {
-              themeIds: [...themeIds],
               status: project.status,
               start_date: project.start_date || "",
               end_date: project.end_date || "",
@@ -349,8 +348,6 @@ export default function ProjectEditPageClient({
             })}
             onCancel={closeEdit}
             onSave={async () => {
-              const ids = (editDraft.themeIds as string[]) ?? themeIds
-              await handleSetThemes(ids)
               await handleUpdateProject({
                 status: editDraft.status as string,
                 start_date: (editDraft.start_date as string) || null,
@@ -362,14 +359,6 @@ export default function ProjectEditPageClient({
             isSaving={saving}
             editContent={
               <div className="space-y-3">
-                <div>
-                  <Label>Themes (research areas)</Label>
-                  <ThemesPicker
-                    themes={themes}
-                    selectedIds={(editDraft.themeIds as string[]) ?? themeIds}
-                    onChange={(ids) => setEditDraft((d) => ({ ...d, themeIds: ids }))}
-                  />
-                </div>
                 <div>
                   <Label>Status</Label>
                   <Select
@@ -427,12 +416,6 @@ export default function ProjectEditPageClient({
             }
           >
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              {projectThemes.length > 0 && (
-                <span className="flex items-center gap-2 text-primary font-medium">
-                  <FlaskConical className="h-4 w-4" aria-hidden />
-                  {projectThemes.map((t) => t.name).join(", ")}
-                </span>
-              )}
               <Badge className={getStatusColor(project.status)}>{project.status}</Badge>
               {durationLabel && (
                 <span className="flex items-center gap-2 text-muted-foreground">
@@ -441,6 +424,49 @@ export default function ProjectEditPageClient({
                 </span>
               )}
               <span className="text-muted-foreground">/projects/{project.slug}</span>
+            </div>
+          </EditableBlock>
+
+          {/* Research areas block */}
+          <EditableBlock
+            blockId="themes"
+            label="Research areas (נושאי מחקר)"
+            isEmpty={projectThemes.length === 0}
+            isEditing={editingBlock === "themes"}
+            onEdit={() => openEdit("themes", { themeIds: [...themeIds] })}
+            onCancel={closeEdit}
+            onSave={async () => {
+              const ids = (editDraft.themeIds as string[]) ?? themeIds
+              await handleSetThemes(ids)
+            }}
+            isSaving={saving}
+            editContent={
+              <div>
+                <Label>Select research areas linked to this project</Label>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Choose one or more themes. These appear on the project card and in the network view.
+                </p>
+                <ThemesPicker
+                  themes={themes}
+                  selectedIds={(editDraft.themeIds as string[]) ?? themeIds}
+                  onChange={(ids) => setEditDraft((d) => ({ ...d, themeIds: ids }))}
+                />
+              </div>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {projectThemes.length > 0 ? (
+                projectThemes.map((t) => (
+                  <span
+                    key={t.id}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-medium text-primary"
+                  >
+                    {t.name}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted-foreground text-sm">No research areas selected</span>
+              )}
             </div>
           </EditableBlock>
 
