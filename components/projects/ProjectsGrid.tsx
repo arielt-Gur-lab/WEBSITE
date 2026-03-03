@@ -2,7 +2,6 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { FlaskConical, ArrowRight } from "lucide-react"
@@ -16,22 +15,24 @@ export interface ProjectWithTheme {
   title: string
   description: string | null
   status: ProjectStatus
-  start_date: string | null
-  end_date: string | null
+  start_date?: string | null
+  end_date?: string | null
   image_url: string | null
   theme?: { name: string } | null
+  themes?: { id: string; name: string }[]
 }
 
 interface ProjectsGridProps {
   projects: ProjectWithTheme[]
+  filterStatus?: "all" | ProjectStatus
+  filterThemeId?: string | null
+  filterQuery?: string
+  onFilterStatus?: (v: "all" | ProjectStatus) => void
+  onFilterTheme?: (v: string | null) => void
+  onFilterQuery?: (v: string) => void
+  themes?: { id: string; name: string }[]
+  sectionTitle?: string
 }
-
-const STATUS_OPTIONS: { value: "all" | ProjectStatus; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "completed", label: "Completed" },
-  { value: "paused", label: "Paused" },
-]
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -87,9 +88,12 @@ function ProjectCardRow({ project }: { project: ProjectWithTheme }) {
           </span>
         </div>
 
-        {/* Bottom overlay: title */}
+        {/* Bottom overlay: title - line-clamp 2 for long titles, tooltip for full */}
         <div className="absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 py-3">
-          <h3 className="text-xl font-semibold font-sans text-foreground leading-snug break-words">
+          <h3
+            className="text-xl font-semibold font-sans text-foreground leading-snug break-words line-clamp-2"
+            title={project.title}
+          >
             {project.title}
           </h3>
         </div>
@@ -98,53 +102,30 @@ function ProjectCardRow({ project }: { project: ProjectWithTheme }) {
   )
 }
 
-export default function ProjectsGrid({ projects }: ProjectsGridProps) {
-  const [filter, setFilter] = useState<"all" | ProjectStatus>("all")
-
-  const filtered =
-    filter === "all"
-      ? projects
-      : projects.filter((p) => p.status === filter)
-
+export default function ProjectsGrid({
+  projects,
+  sectionTitle,
+}: ProjectsGridProps) {
   return (
     <section aria-labelledby="projects-heading">
       <h2 id="projects-heading" className="sr-only">
         Research projects
       </h2>
 
-      {/* Filter tabs */}
-      <div
-        className="flex flex-wrap gap-2 mb-8"
-        role="tablist"
-        aria-label="Filter projects by status"
-      >
-        {STATUS_OPTIONS.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={filter === value}
-            onClick={() => setFilter(value)}
-            className={cn(
-              "px-4 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              filter === value
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {sectionTitle && (
+        <h3 className="text-lg font-semibold text-foreground mb-6">
+          {sectionTitle}
+        </h3>
+      )}
 
       {/* Card grid: 1 col mobile, 2 tablet, 3 desktop */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        {filtered.length === 0 ? (
+        {projects.length === 0 ? (
           <p className="col-span-full text-center text-muted-foreground py-12">
             No projects in this category.
           </p>
         ) : (
-          filtered.map((project) => (
+          projects.map((project) => (
             <ProjectCardRow key={project.id} project={project} />
           ))
         )}

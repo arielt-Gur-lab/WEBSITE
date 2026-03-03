@@ -22,7 +22,13 @@ export async function getThemes(): Promise<ThemesRow[]> {
   return (data || []) as ThemesRow[]
 }
 
-export async function getProjects(): Promise<(ProjectsRow & { theme: ThemesRow | null })[]> {
+export type ProjectWithThemes = ProjectsRow & {
+  theme: ThemesRow | null
+  researchAreaIds: string[]
+  themes: ThemesRow[]
+}
+
+export async function getProjects(): Promise<ProjectWithThemes[]> {
   const supabase = await createClient()
   const query = supabase
     .from('projects')
@@ -32,7 +38,27 @@ export async function getProjects(): Promise<(ProjectsRow & { theme: ThemesRow |
   const { data, error } = await query
   if (error) return []
   const rows = (data || []) as (ProjectsRow & { theme: ThemesRow | null })[]
-  return rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
+  const visible = rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
+  const { data: links } = await supabase.from('project_themes').select('project_id, theme_id')
+  const linkRows = (links || []) as { project_id: string; theme_id: string }[]
+  const projectToThemes = new Map<string, string[]>()
+  for (const l of linkRows) {
+    const arr = projectToThemes.get(l.project_id) ?? []
+    arr.push(l.theme_id)
+    projectToThemes.set(l.project_id, arr)
+  }
+  const allThemes = await getThemes()
+  const themeById = new Map(allThemes.map((t) => [t.id, t]))
+  return visible.map((r) => {
+    const ids = projectToThemes.get(r.id) ?? []
+    const themeIds = ids.length > 0 ? ids : (r.theme_id ? [r.theme_id] : [])
+    const themes = themeIds.map((tid) => themeById.get(tid)).filter(Boolean) as ThemesRow[]
+    return {
+      ...r,
+      researchAreaIds: themeIds,
+      themes,
+    } as ProjectWithThemes
+  })
 }
 
 export async function getProjectBySlug(
@@ -59,6 +85,15 @@ export async function getProjectByIdForAdmin(
     .eq('id', id)
     .maybeSingle()
   return (data || null) as (ProjectsRow & { theme: ThemesRow | null }) | null
+}
+
+export async function getProjectThemeIds(projectId: string): Promise<string[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('project_themes')
+    .select('theme_id')
+    .eq('project_id', projectId)
+  return ((data || []) as { theme_id: string }[]).map((r) => r.theme_id)
 }
 
 export async function getProjectPersonIds(projectId: string): Promise<string[]> {

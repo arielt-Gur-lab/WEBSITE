@@ -1,8 +1,9 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
-import { getProjects } from "@/lib/db/queries"
-import ProjectsGrid from "@/components/projects/ProjectsGrid"
+import { getProjects, getThemes } from "@/lib/db/queries"
+import ProjectsPageClient from "@/components/projects/ProjectsPageClient"
 
 export const revalidate = 3600
 
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 }
 
 export default async function ProjectsPage() {
-  const projects = await getProjects()
+  const [projects, themes] = await Promise.all([
+    getProjects(),
+    getThemes(),
+  ])
 
   return (
     <>
@@ -27,7 +31,9 @@ export default async function ProjectsPage() {
             No projects available yet.
           </p>
         ) : (
-          <ProjectsGrid projects={projects} />
+          <Suspense fallback={<div className="min-h-[400px] animate-pulse rounded-lg bg-muted/30" />}>
+            <ProjectsPageClient projects={projects} themes={themes} />
+          </Suspense>
         )}
       </ContentSection>
     </>

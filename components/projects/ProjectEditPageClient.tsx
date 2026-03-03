@@ -23,6 +23,7 @@ import { EditableBlock } from "@/components/projects/editable/EditableBlock"
 import {
   updateProject,
   setProjectPeople,
+  setProjectThemes,
   toggleProjectVisibility,
 } from "@/lib/actions/projects"
 import { useToast } from "@/components/ui/use-toast"
@@ -80,6 +81,63 @@ interface ProjectEditPageClientProps {
   themes: Theme[]
   people: Person[]
   initialPersonIds: string[]
+  initialThemeIds?: string[]
+}
+
+function ThemesPicker({
+  themes,
+  selectedIds,
+  onChange,
+}: {
+  themes: Theme[]
+  selectedIds: string[]
+  onChange: (ids: string[]) => void
+}) {
+  const toggle = (id: string) => {
+    onChange(
+      selectedIds.includes(id)
+        ? selectedIds.filter((t) => t !== id)
+        : [...selectedIds, id]
+    )
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {themes.filter((t) => selectedIds.includes(t.id)).map((t) => (
+          <span
+            key={t.id}
+            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-medium text-primary"
+          >
+            {t.name}
+            <button
+              type="button"
+              onClick={() => toggle(t.id)}
+              className="ml-1 rounded-full hover:bg-primary/20 p-0.5"
+              aria-label={`Remove ${t.name}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="max-h-40 overflow-y-auto space-y-2 rounded border p-3">
+        {themes.map((theme) => (
+          <label
+            key={theme.id}
+            className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded px-2 py-1"
+          >
+            <input
+              type="checkbox"
+              checked={selectedIds.includes(theme.id)}
+              onChange={() => toggle(theme.id)}
+              className="rounded border-input"
+            />
+            <span className="text-sm">{theme.name}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function TeamPicker({
@@ -142,9 +200,11 @@ export default function ProjectEditPageClient({
   themes,
   people,
   initialPersonIds,
+  initialThemeIds = [],
 }: ProjectEditPageClientProps) {
   const [project, setProject] = useState(initialProject)
   const [personIds, setPersonIds] = useState(initialPersonIds)
+  const [themeIds, setThemeIds] = useState(initialThemeIds)
   const [editingBlock, setEditingBlock] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [togglingVisibility, setTogglingVisibility] = useState(false)
@@ -160,7 +220,7 @@ export default function ProjectEditPageClient({
   const closeEdit = useCallback(() => setEditingBlock(null), [])
 
   const team = people.filter((p) => personIds.includes(p.id))
-  const theme = themes.find((t) => t.id === project.theme_id)
+  const projectThemes = themes.filter((t) => themeIds.includes(t.id))
   const startYear = project.start_date ? new Date(project.start_date).getFullYear() : null
   const endYear = project.end_date ? new Date(project.end_date).getFullYear() : null
   const durationLabel =
@@ -196,6 +256,19 @@ export default function ProjectEditPageClient({
     setPersonIds(ids)
     toast({ title: "Team saved" })
     setEditingBlock(null)
+    router.refresh()
+  }
+
+  const handleSetThemes = async (ids: string[]) => {
+    setSaving(true)
+    const res = await setProjectThemes(project.id, ids)
+    setSaving(false)
+    if (res.error) {
+      toast({ variant: "destructive", title: "Error saving themes", description: res.error })
+      return
+    }
+    setThemeIds(ids)
+    toast({ title: "Themes saved" })
     router.refresh()
   }
 
@@ -263,11 +336,11 @@ export default function ProjectEditPageClient({
           {/* Metadata block */}
           <EditableBlock
             blockId="meta"
-            label="Theme, status, dates, URL slug"
-            isEmpty={!theme && !durationLabel && !project.slug}
+            label="Themes, status, dates, URL slug"
+            isEmpty={projectThemes.length === 0 && !durationLabel && !project.slug}
             isEditing={editingBlock === "meta"}
             onEdit={() => openEdit("meta", {
-              theme_id: project.theme_id || "none",
+              themeIds: [...themeIds],
               status: project.status,
               start_date: project.start_date || "",
               end_date: project.end_date || "",
@@ -276,8 +349,9 @@ export default function ProjectEditPageClient({
             })}
             onCancel={closeEdit}
             onSave={async () => {
+              const ids = (editDraft.themeIds as string[]) ?? themeIds
+              await handleSetThemes(ids)
               await handleUpdateProject({
-                theme_id: (editDraft.theme_id as string) === "none" ? null : (editDraft.theme_id as string),
                 status: editDraft.status as string,
                 start_date: (editDraft.start_date as string) || null,
                 end_date: (editDraft.end_date as string) || null,
@@ -289,21 +363,12 @@ export default function ProjectEditPageClient({
             editContent={
               <div className="space-y-3">
                 <div>
-                  <Label>Theme</Label>
-                  <Select
-                    value={(editDraft.theme_id as string) || "none"}
-                    onValueChange={(v) => setEditDraft((d) => ({ ...d, theme_id: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      {themes.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Themes (research areas)</Label>
+                  <ThemesPicker
+                    themes={themes}
+                    selectedIds={(editDraft.themeIds as string[]) ?? themeIds}
+                    onChange={(ids) => setEditDraft((d) => ({ ...d, themeIds: ids }))}
+                  />
                 </div>
                 <div>
                   <Label>Status</Label>
@@ -362,10 +427,10 @@ export default function ProjectEditPageClient({
             }
           >
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              {theme && (
+              {projectThemes.length > 0 && (
                 <span className="flex items-center gap-2 text-primary font-medium">
                   <FlaskConical className="h-4 w-4" aria-hidden />
-                  {theme.name}
+                  {projectThemes.map((t) => t.name).join(", ")}
                 </span>
               )}
               <Badge className={getStatusColor(project.status)}>{project.status}</Badge>

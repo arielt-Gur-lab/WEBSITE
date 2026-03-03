@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { getProjectPersonIds } from "@/lib/db/queries"
+import { getProjectPersonIds, getProjectThemeIds } from "@/lib/db/queries"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateProjectSchema } from "@/lib/schemas/server-actions"
@@ -301,6 +301,40 @@ export async function setProjectPeople(projectId: string, personIds: string[]) {
 
 export async function fetchProjectPersonIds(projectId: string): Promise<string[]> {
   return getProjectPersonIds(projectId)
+}
+
+export async function setProjectThemes(projectId: string, themeIds: string[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { data: project } = await supabase
+    .from('projects')
+    .select('id, slug')
+    .eq('id', projectId)
+    .single()
+  if (!project) return { error: 'Project not found' }
+
+  await supabase.from('project_themes').delete().eq('project_id', projectId)
+
+  if (themeIds.length > 0) {
+    const rows = themeIds.map((theme_id) => ({ project_id: projectId, theme_id }))
+    const { error } = await supabase
+      .from('project_themes')
+      // @ts-expect-error Supabase generated types may lag schema
+      .insert(rows)
+    if (error) return { error: error.message }
+  }
+
+  const slug = (project as { slug?: string })?.slug
+  revalidatePath('/admin/projects')
+  revalidatePath('/projects')
+  if (slug) revalidatePath(`/projects/${slug}`)
+  return { error: null }
+}
+
+export async function fetchProjectThemeIds(projectId: string): Promise<string[]> {
+  return getProjectThemeIds(projectId)
 }
 
 export async function toggleProjectVisibility(id: string) {

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import {
   getProjectByIdForAdmin,
   getProjectPersonIds,
+  getProjectThemeIds,
 } from "@/lib/db/queries"
 import ProjectEditPageClient from "@/components/projects/ProjectEditPageClient"
 
@@ -15,9 +16,10 @@ interface PageProps {
 export default async function AdminProjectEditPage({ params }: PageProps) {
   const { id } = await params
 
-  const [project, teamIds] = await Promise.all([
+  const [project, teamIds, themeIds] = await Promise.all([
     getProjectByIdForAdmin(id),
     getProjectPersonIds(id),
+    getProjectThemeIds(id),
   ])
   if (!project) notFound()
 
@@ -38,6 +40,7 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
       themes={themes || []}
       people={people || []}
       initialPersonIds={teamIds || []}
+      initialThemeIds={themeIds || []}
     />
   )
 }
