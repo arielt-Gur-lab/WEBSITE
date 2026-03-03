@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -52,10 +52,15 @@ interface ProjectsClientProps {
 export default function ProjectsClient({ initialProjects }: ProjectsClientProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const [projects, setProjects] = useState(initialProjects)
   const [deleteProject, setDeleteProject] = useState<Project | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
-  const [reorderingId, setReorderingId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+
+  const initialOrderKey = initialProjects.map((p) => p.id).join(",")
+  useEffect(() => {
+    setProjects(initialProjects)
+  }, [initialOrderKey])
 
   const handleCreateProject = async () => {
     setCreating(true)
@@ -78,11 +83,12 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
   }
 
   const handleReorder = async (reordered: Project[]) => {
-    setReorderingId(reordered[0]?.id ?? null)
+    const previous = projects
+    setProjects(reordered)
     const updates = reordered.map((p, i) => ({ id: p.id, display_order: i }))
     const res = await updateProjectOrder(updates)
-    setReorderingId(null)
     if (res.error) {
+      setProjects(previous)
       toast({ variant: "destructive", title: "Error reordering", description: res.error })
     } else {
       router.refresh()
@@ -133,13 +139,13 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
 
         <Card>
           <CardHeader>
-            <CardTitle>All Projects ({initialProjects.length})</CardTitle>
+            <CardTitle>All Projects ({projects.length})</CardTitle>
             <CardDescription>
               Research projects linked to themes
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {initialProjects.length === 0 ? (
+            {projects.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No projects yet.</p>
                 <Button onClick={handleCreateProject} disabled={creating}>
@@ -149,7 +155,7 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
                 </Button>
               </div>
             ) : (
-              <SortableAdminList items={initialProjects} onReorder={handleReorder}>
+              <SortableAdminList items={projects} onReorder={handleReorder}>
                 {(project, { dragHandleProps, isDragging }) => (
                   <div
                     className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${project.hidden ? "opacity-60" : ""} ${isDragging ? "opacity-50" : ""}`}

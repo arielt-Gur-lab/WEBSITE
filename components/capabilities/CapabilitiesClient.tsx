@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -33,18 +33,24 @@ interface CapabilitiesClientProps {
 export default function CapabilitiesClient({ initialCapabilities }: CapabilitiesClientProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const [capabilities, setCapabilities] = useState(initialCapabilities)
   const [createOpen, setCreateOpen] = useState(false)
   const [editCapability, setEditCapability] = useState<Capability | null>(null)
   const [deleteCapability, setDeleteCapability] = useState<Capability | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
-  const [reorderingId, setReorderingId] = useState<string | null>(null)
+
+  const initialOrderKey = initialCapabilities.map((c) => c.id).join(",")
+  useEffect(() => {
+    setCapabilities(initialCapabilities)
+  }, [initialOrderKey])
 
   const handleReorder = async (reordered: Capability[]) => {
-    setReorderingId(reordered[0]?.id ?? null)
+    const previous = capabilities
+    setCapabilities(reordered)
     const updates = reordered.map((c, i) => ({ id: c.id, display_order: i }))
     const res = await updateCapabilityOrder(updates)
-    setReorderingId(null)
     if (res.error) {
+      setCapabilities(previous)
       toast({ variant: "destructive", title: "Error reordering", description: res.error })
     } else {
       router.refresh()
@@ -88,13 +94,13 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
 
         <Card>
           <CardHeader>
-            <CardTitle>All Capabilities ({initialCapabilities.length})</CardTitle>
+            <CardTitle>All Capabilities ({capabilities.length})</CardTitle>
             <CardDescription>
               Lab capabilities available for research and analysis
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {initialCapabilities.length === 0 ? (
+            {capabilities.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No capabilities yet.</p>
                 <Button onClick={() => setCreateOpen(true)}>
@@ -103,7 +109,7 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                 </Button>
               </div>
             ) : (
-              <SortableAdminList items={initialCapabilities} onReorder={handleReorder}>
+              <SortableAdminList items={capabilities} onReorder={handleReorder}>
                 {(capability, { dragHandleProps, isDragging }) => (
                   <div
                     className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${capability.hidden ? "opacity-60" : ""} ${isDragging ? "opacity-50" : ""}`}

@@ -46,21 +46,11 @@ function getStatusColor(status: string) {
   }
 }
 
-function ProjectCardRow({
-  project,
-  index,
-}: {
-  project: ProjectWithTheme
-  index: number
-}) {
+function ProjectCardRow({ project }: { project: ProjectWithTheme }) {
   return (
     <Link
       href={`/projects/${project.slug}`}
-      className={cn(
-        "block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg opacity-100",
-        "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
-      )}
-      style={{ animationDelay: `${index * 50}ms` }}
+      className="block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
     >
       <Card
         className="overflow-hidden relative aspect-[4/3] border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
@@ -154,8 +144,8 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
             No projects in this category.
           </p>
         ) : (
-          filtered.map((project, index) => (
-            <ProjectCardRow key={project.id} project={project} index={index} />
+          filtered.map((project) => (
+            <ProjectCardRow key={project.id} project={project} />
           ))
         )}
       </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,17 +29,23 @@ interface ThemesClientProps {
 export default function ThemesClient({ initialThemes }: ThemesClientProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const [themes, setThemes] = useState(initialThemes)
   const [createOpen, setCreateOpen] = useState(false)
   const [editTheme, setEditTheme] = useState<Theme | null>(null)
   const [deleteTheme, setDeleteTheme] = useState<Theme | null>(null)
-  const [reorderingId, setReorderingId] = useState<string | null>(null)
+
+  const initialOrderKey = initialThemes.map((t) => t.id).join(",")
+  useEffect(() => {
+    setThemes(initialThemes)
+  }, [initialOrderKey])
 
   const handleReorder = async (reordered: Theme[]) => {
-    setReorderingId(reordered[0]?.id ?? null)
+    const previous = themes
+    setThemes(reordered)
     const updates = reordered.map((t, i) => ({ id: t.id, order: i }))
     const res = await updateThemeOrder(updates)
-    setReorderingId(null)
     if (res.error) {
+      setThemes(previous)
       toast({ variant: "destructive", title: "Error reordering", description: res.error })
     } else {
       router.refresh()
@@ -64,13 +70,13 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>All Themes ({initialThemes.length})</CardTitle>
+            <CardTitle>All Themes ({themes.length})</CardTitle>
             <CardDescription>
               Themes are used to categorize projects and publications
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {initialThemes.length === 0 ? (
+            {themes.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No themes yet.</p>
                 <Button onClick={() => setCreateOpen(true)}>
@@ -79,7 +85,7 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
                 </Button>
               </div>
             ) : (
-              <SortableAdminList items={initialThemes} onReorder={handleReorder}>
+              <SortableAdminList items={themes} onReorder={handleReorder}>
                 {(theme, { dragHandleProps, isDragging }) => (
                   <div
                     className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${isDragging ? "opacity-50" : ""}`}
