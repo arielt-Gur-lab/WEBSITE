@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Pencil, Trash2, Eye, EyeOff, Loader2, ChevronUp, ChevronDown } from "lucide-react"
+import { Plus, Pencil, Trash2, Eye, EyeOff, Loader2 } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportProjects, importProjects } from "@/lib/actions/export-import"
 import DeleteProjectDialog from "@/components/projects/DeleteProjectDialog"
+import { SortableAdminList, SortableDragHandle } from "@/components/admin/SortableAdminList"
 import { createProjectDraft, toggleProjectVisibility, updateProjectOrder } from "@/lib/actions/projects"
 import { useToast } from "@/components/ui/use-toast"
 
@@ -76,12 +77,8 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
     if (!res.error) router.refresh()
   }
 
-  const handleMove = async (index: number, direction: "up" | "down") => {
-    const newIndex = direction === "up" ? index - 1 : index + 1
-    if (newIndex < 0 || newIndex >= initialProjects.length) return
-    const reordered = [...initialProjects]
-    ;[reordered[index], reordered[newIndex]] = [reordered[newIndex], reordered[index]]
-    setReorderingId(initialProjects[index].id)
+  const handleReorder = async (reordered: Project[]) => {
+    setReorderingId(reordered[0]?.id ?? null)
     const updates = reordered.map((p, i) => ({ id: p.id, display_order: i }))
     const res = await updateProjectOrder(updates)
     setReorderingId(null)
@@ -152,14 +149,16 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {initialProjects.map((project, index) => (
+              <SortableAdminList items={initialProjects} onReorder={handleReorder}>
+                {(project, { dragHandleProps, isDragging }) => (
                   <div
-                    key={project.id}
-                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${project.hidden ? "opacity-60" : ""}`}
+                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${project.hidden ? "opacity-60" : ""} ${isDragging ? "opacity-50" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <SortableDragHandle dragHandleProps={dragHandleProps} />
+                      </div>
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2">
                           <h3 className="font-medium">{project.title}</h3>
                           <Badge className={getStatusColor(project.status)}>
@@ -196,28 +195,6 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
                         </div>
                       </div>
                       <div className="flex gap-2 items-center">
-                        <div className="flex flex-col gap-0">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => handleMove(index, "up")}
-                            disabled={index === 0 || !!reorderingId}
-                            title="Move up"
-                          >
-                            <ChevronUp className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => handleMove(index, "down")}
-                            disabled={index === initialProjects.length - 1 || !!reorderingId}
-                            title="Move down"
-                          >
-                            <ChevronDown className="h-4 w-4" />
-                          </Button>
-                        </div>
                         <Button
                           variant="outline"
                           size="sm"
@@ -249,8 +226,8 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+              </SortableAdminList>
             )}
           </CardContent>
         </Card>

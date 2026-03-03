@@ -17,6 +17,7 @@ export async function getThemes(): Promise<ThemesRow[]> {
   const { data } = await supabase
     .from('themes')
     .select('*')
+    .order('order', { ascending: true })
     .order('name', { ascending: true })
   return (data || []) as ThemesRow[]
 }
@@ -146,6 +147,7 @@ export async function getCapabilities(): Promise<CapabilitiesRow[]> {
   const { data } = await supabase
     .from('capabilities')
     .select('*')
+    .order('display_order', { ascending: true })
     .order('name', { ascending: true })
   const rows = (data || []) as CapabilitiesRow[]
   return rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)

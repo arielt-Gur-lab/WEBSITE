@@ -274,6 +274,7 @@ export type Database = {
           cta_text: string | null
           cta_button_label: string | null
           cta_button_url: string | null
+          display_order: number
           created_at: string
           updated_at: string
           updated_by: string | null
@@ -294,6 +295,7 @@ export type Database = {
           cta_text?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
+          display_order?: number
           created_at?: string
           updated_at?: string
           updated_by?: string | null
@@ -314,6 +316,7 @@ export type Database = {
           cta_text?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
+          display_order?: number
           created_at?: string
           updated_at?: string
           updated_by?: string | null

@@ -10,6 +10,7 @@ export default async function AdminThemesPage() {
   const { data: themes } = await supabase
     .from('themes')
     .select('*')
+    .order('order', { ascending: true })
     .order('name', { ascending: true })
 
   return <ThemesClient initialThemes={themes || []} />

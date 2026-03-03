@@ -114,6 +114,7 @@ export async function exportCapabilities(): Promise<{ data?: string; error?: str
   const { data: capabilities } = await supabase
     .from("capabilities")
     .select("*")
+    .order("display_order", { ascending: true })
     .order("name", { ascending: true })
 
   const payload: CapabilitiesExport = {
@@ -417,6 +418,7 @@ export async function importCapabilities(json: string): Promise<{ error?: string
       cta_button_label: c.cta_button_label ?? null,
       cta_button_url: c.cta_button_url ?? null,
       hidden: (c as { hidden?: boolean }).hidden ?? false,
+      display_order: (c as { display_order?: number }).display_order ?? 0,
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any).from("capabilities").insert(row)
@@ -560,6 +562,7 @@ export async function importFullSite(json: string): Promise<{ error?: string }> 
         cta_button_label: c.cta_button_label ?? null,
         cta_button_url: c.cta_button_url ?? null,
         hidden: (c as { hidden?: boolean }).hidden ?? false,
+        display_order: (c as { display_order?: number }).display_order ?? 0,
       })
     if (error) return { error: `Failed to insert capability ${c.name}: ${String(error)}` }
   }

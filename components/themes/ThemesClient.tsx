@@ -1,11 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, Pencil, Trash2 } from "lucide-react"
 import ThemeDialog from "@/components/themes/ThemeDialog"
 import DeleteThemeDialog from "@/components/themes/DeleteThemeDialog"
+import { SortableAdminList, SortableDragHandle } from "@/components/admin/SortableAdminList"
+import { updateThemeOrder } from "@/lib/actions/themes"
+import { useToast } from "@/components/ui/use-toast"
 
 interface Theme {
   id: string
@@ -13,6 +17,7 @@ interface Theme {
   slug: string
   description: string | null
   icon: string | null
+  order?: number
   created_at: string
   updated_at: string
 }
@@ -22,9 +27,24 @@ interface ThemesClientProps {
 }
 
 export default function ThemesClient({ initialThemes }: ThemesClientProps) {
+  const router = useRouter()
+  const { toast } = useToast()
   const [createOpen, setCreateOpen] = useState(false)
   const [editTheme, setEditTheme] = useState<Theme | null>(null)
   const [deleteTheme, setDeleteTheme] = useState<Theme | null>(null)
+  const [reorderingId, setReorderingId] = useState<string | null>(null)
+
+  const handleReorder = async (reordered: Theme[]) => {
+    setReorderingId(reordered[0]?.id ?? null)
+    const updates = reordered.map((t, i) => ({ id: t.id, order: i }))
+    const res = await updateThemeOrder(updates)
+    setReorderingId(null)
+    if (res.error) {
+      toast({ variant: "destructive", title: "Error reordering", description: res.error })
+    } else {
+      router.refresh()
+    }
+  }
 
   return (
     <>
@@ -59,13 +79,15 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {initialThemes.map((theme) => (
+              <SortableAdminList items={initialThemes} onReorder={handleReorder}>
+                {(theme, { dragHandleProps, isDragging }) => (
                   <div
-                    key={theme.id}
-                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${isDragging ? "opacity-50" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <SortableDragHandle dragHandleProps={dragHandleProps} />
+                      </div>
                       <div className="flex items-start gap-4 flex-1 min-w-0">
                         {/* Image first */}
                         {theme.icon && (
@@ -96,7 +118,7 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
                           </p>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 shrink-0">
                         <Button
                           variant="outline"
                           size="sm"
@@ -116,8 +138,8 @@ export default function ThemesClient({ initialThemes }: ThemesClientProps) {
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+              </SortableAdminList>
             )}
           </CardContent>
         </Card>

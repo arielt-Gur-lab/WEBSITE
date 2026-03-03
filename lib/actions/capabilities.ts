@@ -183,3 +183,29 @@ export async function toggleCapabilityVisibility(id: string) {
   if (slug) revalidatePath(`/capabilities/${slug}`)
   return { data: { hidden: nextHidden }, error: null }
 }
+
+export async function updateCapabilityOrder(updates: { id: string; display_order: number }[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  for (const { id, display_order } of updates) {
+    const { error } = await supabase
+      .from('capabilities')
+      // @ts-expect-error display_order added in migration 024
+      .update({ display_order, updated_by: user.id })
+      .eq('id', id)
+    if (error) return { error: error.message }
+  }
+
+  await logAdminAction({
+    action: 'update',
+    entity_type: 'capability',
+    entity_label: 'Reorder capabilities',
+    user,
+  })
+
+  revalidatePath('/admin/capabilities')
+  revalidatePath('/capabilities')
+  return { error: null }
+}

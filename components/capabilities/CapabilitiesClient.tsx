@@ -10,7 +10,9 @@ import { ExportButton, ImportButton } from "@/components/admin/ExportImportButto
 import { exportCapabilities, importCapabilities } from "@/lib/actions/export-import"
 import CapabilityDialog from "@/components/capabilities/CapabilityDialog"
 import DeleteCapabilityDialog from "@/components/capabilities/DeleteCapabilityDialog"
-import { toggleCapabilityVisibility } from "@/lib/actions/capabilities"
+import { SortableAdminList, SortableDragHandle } from "@/components/admin/SortableAdminList"
+import { toggleCapabilityVisibility, updateCapabilityOrder } from "@/lib/actions/capabilities"
+import { useToast } from "@/components/ui/use-toast"
 
 interface Capability {
   id: string
@@ -19,6 +21,7 @@ interface Capability {
   description: string | null
   image_url: string | null
   hidden?: boolean
+  display_order?: number
   created_at: string
   updated_at: string
 }
@@ -29,10 +32,24 @@ interface CapabilitiesClientProps {
 
 export default function CapabilitiesClient({ initialCapabilities }: CapabilitiesClientProps) {
   const router = useRouter()
+  const { toast } = useToast()
   const [createOpen, setCreateOpen] = useState(false)
   const [editCapability, setEditCapability] = useState<Capability | null>(null)
   const [deleteCapability, setDeleteCapability] = useState<Capability | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [reorderingId, setReorderingId] = useState<string | null>(null)
+
+  const handleReorder = async (reordered: Capability[]) => {
+    setReorderingId(reordered[0]?.id ?? null)
+    const updates = reordered.map((c, i) => ({ id: c.id, display_order: i }))
+    const res = await updateCapabilityOrder(updates)
+    setReorderingId(null)
+    if (res.error) {
+      toast({ variant: "destructive", title: "Error reordering", description: res.error })
+    } else {
+      router.refresh()
+    }
+  }
 
   const handleToggleVisibility = async (capability: Capability) => {
     setTogglingId(capability.id)
@@ -86,14 +103,16 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {initialCapabilities.map((capability) => (
+              <SortableAdminList items={initialCapabilities} onReorder={handleReorder}>
+                {(capability, { dragHandleProps, isDragging }) => (
                   <div
-                    key={capability.id}
-                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${capability.hidden ? "opacity-60" : ""}`}
+                    className={`border rounded-lg p-4 hover:bg-muted/50 transition-colors ${capability.hidden ? "opacity-60" : ""} ${isDragging ? "opacity-50" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <SortableDragHandle dragHandleProps={dragHandleProps} />
+                      </div>
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-medium">{capability.name}</h3>
                           {capability.hidden && (
@@ -106,7 +125,7 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                           </p>
                         )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 shrink-0">
                         <Button
                           variant="outline"
                           size="sm"
@@ -140,8 +159,8 @@ export default function CapabilitiesClient({ initialCapabilities }: Capabilities
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+              </SortableAdminList>
             )}
           </CardContent>
         </Card>

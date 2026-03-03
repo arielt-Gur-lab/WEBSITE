@@ -10,6 +10,7 @@ export default async function AdminCapabilitiesPage() {
   const { data: capabilities } = await supabase
     .from('capabilities')
     .select('*')
+    .order('display_order', { ascending: true })
     .order('name', { ascending: true })
 
   return <CapabilitiesClient initialCapabilities={capabilities || []} />

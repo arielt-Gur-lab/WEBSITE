@@ -46,6 +46,68 @@ function getStatusColor(status: string) {
   }
 }
 
+function ProjectCardRow({
+  project,
+  index,
+}: {
+  project: ProjectWithTheme
+  index: number
+}) {
+  return (
+    <Link
+      href={`/projects/${project.slug}`}
+      className={cn(
+        "block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg opacity-100",
+        "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
+      )}
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      <Card
+        className="overflow-hidden relative aspect-[4/3] border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
+      >
+        {/* Image or placeholder */}
+        <div className="absolute inset-0">
+          {project.image_url ? (
+            <Image
+              src={project.image_url}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              loading="lazy"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/5 to-primary/20"
+              aria-hidden
+            >
+              <FlaskConical className="h-12 w-12 text-primary/40" />
+            </div>
+          )}
+        </div>
+
+        {/* Top overlay: status + Read more */}
+        <div className="absolute top-0 left-0 right-0 bg-white/70 group-hover:bg-white transition-colors px-4 py-3 flex items-center justify-between">
+          <Badge className={cn("capitalize", getStatusColor(project.status))}>
+            {project.status}
+          </Badge>
+          <span className="inline-flex items-center gap-1.5 text-base font-medium text-primary group-hover:underline">
+            Read more
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+          </span>
+        </div>
+
+        {/* Bottom overlay: title */}
+        <div className="absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 py-3">
+          <h3 className="text-xl font-semibold font-sans text-foreground leading-snug break-words">
+            {project.title}
+          </h3>
+        </div>
+      </Card>
+    </Link>
+  )
+}
+
 export default function ProjectsGrid({ projects }: ProjectsGridProps) {
   const [filter, setFilter] = useState<"all" | ProjectStatus>("all")
 
@@ -93,58 +155,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
           </p>
         ) : (
           filtered.map((project, index) => (
-              <Link
-                key={project.id}
-                href={`/projects/${project.slug}`}
-                className={cn(
-                  "block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg",
-                  "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
-                )}
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-              <Card
-                className="overflow-hidden relative aspect-[4/3] border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
-              >
-                {/* Image or placeholder */}
-                <div className="absolute inset-0">
-                  {project.image_url ? (
-                    <Image
-                      src={project.image_url}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div
-                      className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/5 to-primary/20"
-                      aria-hidden
-                    >
-                      <FlaskConical className="h-12 w-12 text-primary/40" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Top overlay: status + Read more */}
-                <div className="absolute top-0 left-0 right-0 bg-white/70 group-hover:bg-white transition-colors px-4 py-3 flex items-center justify-between">
-                  <Badge className={cn("capitalize", getStatusColor(project.status))}>
-                    {project.status}
-                  </Badge>
-                  <span className="inline-flex items-center gap-1.5 text-base font-medium text-primary group-hover:underline">
-                    Read more
-                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-                  </span>
-                </div>
-
-                {/* Bottom overlay: title */}
-                <div className="absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 py-3">
-                  <h3 className="text-xl font-semibold font-sans text-foreground leading-snug break-words">
-                    {project.title}
-                  </h3>
-                </div>
-              </Card>
-              </Link>
+            <ProjectCardRow key={project.id} project={project} index={index} />
           ))
         )}
       </div>

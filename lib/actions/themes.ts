@@ -123,3 +123,29 @@ export async function deleteTheme(id: string) {
   
   return { error: null }
 }
+
+export async function updateThemeOrder(updates: { id: string; order: number }[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  for (const { id, order } of updates) {
+    const { error } = await supabase
+      .from('themes')
+      // @ts-expect-error order column exists; Supabase types may lag
+      .update({ order, updated_by: user.id })
+      .eq('id', id)
+    if (error) return { error: error.message }
+  }
+
+  await logAdminAction({
+    action: 'update',
+    entity_type: 'theme',
+    entity_label: 'Reorder themes',
+    user,
+  })
+
+  revalidatePath('/admin/themes')
+  revalidatePath('/research')
+  return { error: null }
+}

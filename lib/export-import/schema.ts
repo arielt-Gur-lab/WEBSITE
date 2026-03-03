@@ -93,6 +93,7 @@ export type CapabilityExport = Omit<
     cta_button_label: string | null
     cta_button_url: string | null
     hidden?: boolean
+    display_order?: number
   },
   never
 >
