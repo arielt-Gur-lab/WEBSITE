@@ -2,10 +2,15 @@
 
 import { useCallback, useMemo, useState, useRef, useEffect } from "react"
 import dynamic from "next/dynamic"
+import { forceCollide } from "d3-force"
 import { buildResearchGraph } from "@/lib/utils/research-graph"
 import type { ProjectWithThemes } from "@/lib/db/queries"
+import type { GraphNode } from "@/lib/utils/research-graph"
 
 const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), { ssr: false })
+
+const THEME_RADIUS = 22
+const PROJECT_RADIUS = 12
 
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
@@ -15,6 +20,19 @@ interface ResearchNetworkGraphProps {
   selectedProjectId: string | null
   onSelectProject: (projectId: string | null) => void
   onViewAsCards: () => void
+  themeBorderColor?: string
+  projectBorderColor?: string
+}
+
+function parseColorHex(hex: string): { r: number; g: number; b: number } {
+  const m = hex.replace(/^#/, "").match(/.{2}/g)
+  if (!m) return { r: 22, g: 163, b: 74 }
+  return { r: parseInt(m[0], 16), g: parseInt(m[1], 16), b: parseInt(m[2], 16) }
+}
+
+function toRgba(hex: string, alpha: number): string {
+  const { r, g, b } = parseColorHex(hex)
+  return `rgba(${r},${g},${b},${alpha})`
 }
 
 export default function ResearchNetworkGraph({
@@ -25,12 +43,18 @@ export default function ResearchNetworkGraph({
   selectedProjectId,
   onSelectProject,
   onViewAsCards,
+  themeBorderColor = "#16a34a",
+  projectBorderColor = "#2563eb",
 }: ResearchNetworkGraphProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
+  const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
+  const [bubblePosition, setBubblePosition] = useState<{ left: number; top: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const fgRef = useRef<{ graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }; d3Force: (name: string, fn: unknown) => unknown } | null>(null)
   const [dimensions, setDimensions] = useState({ width: 600, height: 500 })
   const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [, setImagesLoaded] = useState(0)
+  const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
     const iconUrls = themes
@@ -100,6 +124,50 @@ export default function ResearchNetworkGraph({
     return ids
   }, [focusedAreaId, hoveredNodeId, adjacency, graphData.nodes])
 
+  // Collision force: minimum distance so circles don't overlap
+  useEffect(() => {
+    const g = fgRef.current
+    if (!g || graphData.nodes.length === 0) return
+    const collide = forceCollide().radius((d) => {
+      const node = d as { type?: string }
+      return node.type === "area" ? THEME_RADIUS + 4 : PROJECT_RADIUS + 4
+    })
+    g.d3Force("collision", collide as never)
+  }, [graphData.nodes.length])
+
+  // Update bubble position when hovering a project node
+  useEffect(() => {
+    if (!hoveredNode || (hoveredNode as { type?: string }).type !== "project") {
+      setBubblePosition(null)
+      return
+    }
+    let cancelled = false
+    const tick = () => {
+      if (cancelled) return
+      const g = fgRef.current
+      const container = containerRef.current
+      if (!g || !container) {
+        rafRef.current = requestAnimationFrame(tick)
+        return
+      }
+      const node = hoveredNode as { x?: number; y?: number }
+      const x = node.x ?? 0
+      const y = node.y ?? 0
+      const screen = g.graph2ScreenCoords(x, y)
+      const rect = container.getBoundingClientRect()
+      setBubblePosition({
+        left: screen.x - rect.left + container.scrollLeft,
+        top: screen.y - rect.top + container.scrollTop - 36,
+      })
+      rafRef.current = requestAnimationFrame(tick)
+    }
+    rafRef.current = requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [hoveredNode])
+
   const nodeColor = useCallback(
     (node: { id?: string | number }) => {
       const id = node?.id != null ? String(node.id) : null
@@ -116,7 +184,7 @@ export default function ResearchNetworkGraph({
   )
 
   const nodeVal = useCallback((node: Record<string, unknown>) => {
-    return (node as { type?: string }).type === "area" ? 22 : 12
+    return (node as { type?: string }).type === "area" ? THEME_RADIUS : PROJECT_RADIUS
   }, [])
 
   const getLinkEndpointId = (ep: unknown): string | null => {
@@ -148,32 +216,26 @@ export default function ResearchNetworkGraph({
     [highlightedIds]
   )
 
+  // Native tooltip disabled for projects; we use custom bubble. Theme nodes keep label.
   const nodeLabel = useCallback(
     (node: Record<string, unknown>) => {
-      const n = node as { id?: string; type?: string; label?: string }
-      if ((n as { type?: string }).type === "project" && n.id) {
-        const project = projects.find((p) => p.id === n.id)
-        if (!project) return n.label ?? ""
-        const lines: string[] = [project.title]
-        lines.push(`Status: ${project.status}`)
-        if (project.themes?.length) {
-          lines.push(`Themes: ${project.themes.map((t) => t.name).join(", ")}`)
-        }
-        return lines.join("\n")
-      }
+      const n = node as { type?: string; label?: string }
+      if (n.type === "project") return ""
       return (n.label ?? "") as string
     },
-    [projects]
+    []
   )
 
   const nodeCanvasObjectMode = useCallback(() => "replace" as const, [])
 
   const nodeCanvasObject = useCallback(
     (node: Record<string, unknown>, ctx: CanvasRenderingContext2D) => {
-      const n = node as { id?: string; type?: string; icon?: string | null; label?: string; x?: number; y?: number }
+      const n = node as { id?: string; type?: string; icon?: string | null; label?: string; x?: number; y?: number; projectIndex?: number }
       const id = n?.id != null ? String(n.id) : null
       const isArea = n.type === "area"
       const isHighlighted = !id || highlightedIds.size === 0 || highlightedIds.has(id)
+      const themeStroke = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.4)
+      const projectStroke = isHighlighted ? projectBorderColor : toRgba(projectBorderColor, 0.4)
 
       if (isArea) {
         const x = (n.x ?? 0) as number
@@ -183,7 +245,7 @@ export default function ResearchNetworkGraph({
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
         ctx.fillStyle = "rgb(255, 255, 255)"
         ctx.fill()
-        ctx.strokeStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.4)"
+        ctx.strokeStyle = themeStroke
         ctx.lineWidth = 2.5
         ctx.stroke()
 
@@ -205,7 +267,7 @@ export default function ResearchNetworkGraph({
           } else {
             ctx.textAlign = "center"
             ctx.textBaseline = "middle"
-            ctx.fillStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.5)"
+            ctx.fillStyle = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.5)
             const fontSize = Math.min(radius * 1.2, 26)
             ctx.font = `${fontSize}px sans-serif`
             ctx.fillText(icon, x, y)
@@ -219,20 +281,19 @@ export default function ResearchNetworkGraph({
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
         ctx.fillStyle = "rgb(255, 255, 255)"
         ctx.fill()
-        ctx.strokeStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.4)"
+        ctx.strokeStyle = projectStroke
         ctx.lineWidth = 2
         ctx.stroke()
 
-        const label = (n.label ?? "") as string
-        const firstChar = label.trim() ? label.trim()[0].toUpperCase() : "?"
+        const num = n.projectIndex != null ? String(n.projectIndex) : "?"
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
         ctx.fillStyle = isHighlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.6)"
         ctx.font = `600 ${Math.min(radius * 1.2, 14)}px sans-serif`
-        ctx.fillText(firstChar, x, y)
+        ctx.fillText(num, x, y)
       }
     },
-    [highlightedIds]
+    [highlightedIds, themeBorderColor, projectBorderColor]
   )
 
   const handleNodeClick = useCallback(
@@ -250,8 +311,9 @@ export default function ResearchNetworkGraph({
   )
 
   const handleNodeHover = useCallback(
-    (node: { id?: string | number } | null) => {
+    (node: { id?: string | number; type?: string } | null) => {
       setHoveredNodeId(node?.id != null ? String(node.id) : null)
+      setHoveredNode(node && node.type === "project" ? (node as GraphNode) : null)
     },
     []
   )
@@ -271,6 +333,7 @@ export default function ResearchNetworkGraph({
         </div>
       ) : (
         <ForceGraph2D
+          ref={fgRef as never}
           graphData={graphData}
           width={dimensions.width}
           height={dimensions.height}
@@ -289,6 +352,19 @@ export default function ResearchNetworkGraph({
           onBackgroundClick={handleBackgroundClick}
           backgroundColor="transparent"
         />
+      )}
+      {/* Project title bubble above hovered node */}
+      {bubblePosition && hoveredNode && (hoveredNode as { type?: string }).type === "project" && (
+        <div
+          className="pointer-events-none absolute z-10 max-w-[200px] rounded-md border bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
+          style={{
+            left: bubblePosition.left,
+            top: bubblePosition.top,
+            transform: "translate(-50%, 0)",
+          }}
+        >
+          {projects.find((p) => p.id === (hoveredNode as { id?: string }).id)?.title ?? (hoveredNode as { label?: string }).label ?? ""}
+        </div>
       )}
       {/* Side panel when theme focused */}
       {focusedTheme && (

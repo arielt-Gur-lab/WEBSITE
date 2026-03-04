@@ -20,7 +20,8 @@ import {
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
 import { ColorPaletteDialog } from "@/components/admin/ColorPaletteDialog"
-import { Plus, FileText, Type, Megaphone, Palette } from "lucide-react"
+import { NetworkBordersDialog } from "@/components/admin/NetworkBordersDialog"
+import { Plus, FileText, Type, Megaphone, Palette, Network } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 
@@ -88,6 +89,7 @@ export default function AdminDashboardClient({
   const [joinUsPageOpen, setJoinUsPageOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [colorPaletteOpen, setColorPaletteOpen] = useState(false)
+  const [networkBordersOpen, setNetworkBordersOpen] = useState(false)
   const [recentPublicationsCount, setRecentPublicationsCount] = useState(
     siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count
   )
@@ -405,8 +407,23 @@ export default function AdminDashboardClient({
             <Palette className="h-4 w-4 mr-2" />
             Color Palette
           </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => setNetworkBordersOpen(true)}
+          >
+            <Network className="h-4 w-4 mr-2" />
+            Network graph borders
+          </Button>
         </CardContent>
       </Card>
+
+      <NetworkBordersDialog
+        open={networkBordersOpen}
+        onOpenChange={setNetworkBordersOpen}
+        themeBorderColor={siteSettings.network_theme_border_color}
+        projectBorderColor={siteSettings.network_project_border_color}
+      />
 
       <EditAnnouncementDialog
         open={announcementOpen}

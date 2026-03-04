@@ -19,11 +19,15 @@ type StatusFilter = "all" | "active" | "completed" | "paused"
 interface ProjectsPageClientProps {
   projects: ProjectWithThemes[]
   themes: { id: string; name: string; slug?: string; icon?: string | null }[]
+  themeBorderColor?: string
+  projectBorderColor?: string
 }
 
 export default function ProjectsPageClient({
   projects,
   themes,
+  themeBorderColor = "#16a34a",
+  projectBorderColor = "#2563eb",
 }: ProjectsPageClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -271,6 +275,8 @@ export default function ProjectsPageClient({
             selectedProjectId={selectedProjectId}
             onSelectProject={setSelected}
             onViewAsCards={handleViewAsCards}
+            themeBorderColor={themeBorderColor}
+            projectBorderColor={projectBorderColor}
           />
         </div>
       )}

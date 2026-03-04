@@ -6,6 +6,8 @@ export interface GraphNode {
   image?: string | null
   icon?: string | null
   status?: string
+  /** 1-based index for project nodes (display number in graph) */
+  projectIndex?: number
 }
 
 export interface GraphLink {
@@ -63,7 +65,9 @@ export function buildResearchGraph(
     countsPerTheme.set(area.id, 0)
   }
 
+  let projectIndex = 0
   for (const project of projects) {
+    projectIndex += 1
     nodes.push({
       id: project.id,
       type: "project",
@@ -71,6 +75,7 @@ export function buildResearchGraph(
       slug: project.slug,
       image: project.image_url,
       status: project.status,
+      projectIndex,
     })
     const areaIds: string[] = []
     projectIdToAreaIds.set(project.id, areaIds)
