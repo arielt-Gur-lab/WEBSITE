@@ -50,11 +50,16 @@ export default function ResearchNetworkGraph({
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
   const [bubblePosition, setBubblePosition] = useState<{ left: number; top: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const fgRef = useRef<{ graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }; d3Force: (name: string, fn: unknown) => unknown } | null>(null)
+  const fgRef = useRef<{
+    graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }
+    d3Force: (name: string, fn: unknown) => unknown
+    d3ReheatSimulation?: () => unknown
+  } | null>(null)
   const [dimensions, setDimensions] = useState({ width: 600, height: 500 })
   const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [, setImagesLoaded] = useState(0)
   const rafRef = useRef<number | null>(null)
+  const hasReheatedRef = useRef(false)
 
   useEffect(() => {
     const iconUrls = themes
@@ -124,15 +129,25 @@ export default function ResearchNetworkGraph({
     return ids
   }, [focusedAreaId, hoveredNodeId, adjacency, graphData.nodes])
 
-  // Collision force: minimum distance so circles don't overlap
+  // Collision force: minimum distance so circles don't overlap (strong radius + reheat)
   useEffect(() => {
-    const g = fgRef.current
-    if (!g || graphData.nodes.length === 0) return
-    const collide = forceCollide().radius((d) => {
-      const node = d as { type?: string }
-      return node.type === "area" ? THEME_RADIUS + 4 : PROJECT_RADIUS + 4
-    })
-    g.d3Force("collision", collide as never)
+    hasReheatedRef.current = false
+    const applyCollision = () => {
+      const g = fgRef.current
+      if (!g || graphData.nodes.length === 0) return
+      // Use larger collision radius so circles keep clear distance (visual radius ~20 theme, ~10 project)
+      const collide = forceCollide().radius((d) => {
+        const node = d as { type?: string }
+        return node.type === "area" ? THEME_RADIUS + 18 : PROJECT_RADIUS + 16
+      })
+      g.d3Force("collision", collide as never)
+      if (typeof g.d3ReheatSimulation === "function") {
+        g.d3ReheatSimulation()
+      }
+    }
+    // Run after graph has mounted and ref is set
+    const t = setTimeout(applyCollision, 150)
+    return () => clearTimeout(t)
   }, [graphData.nodes.length])
 
   // Update bubble position when hovering a project node
@@ -322,6 +337,13 @@ export default function ResearchNetworkGraph({
     onFocusArea(null)
   }, [onFocusArea])
 
+  // Reheat simulation once when engine stops so collision force gets another pass to separate overlapping nodes
+  const handleEngineStop = useCallback(() => {
+    if (hasReheatedRef.current) return
+    hasReheatedRef.current = true
+    fgRef.current?.d3ReheatSimulation?.()
+  }, [])
+
   const focusedTheme = focusedAreaId ? themes.find((t) => t.id === focusedAreaId) : null
   const projectCount = focusedAreaId ? countsPerTheme.get(focusedAreaId) ?? 0 : 0
 
@@ -350,6 +372,7 @@ export default function ResearchNetworkGraph({
           onNodeClick={handleNodeClick}
           onNodeHover={handleNodeHover}
           onBackgroundClick={handleBackgroundClick}
+          onEngineStop={handleEngineStop}
           backgroundColor="transparent"
         />
       )}
