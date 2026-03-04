@@ -116,7 +116,7 @@ export default function ResearchNetworkGraph({
   )
 
   const nodeVal = useCallback((node: Record<string, unknown>) => {
-    return (node as { type?: string }).type === "area" ? 12 : 6
+    return (node as { type?: string }).type === "area" ? 22 : 12
   }, [])
 
   const getLinkEndpointId = (ep: unknown): string | null => {
@@ -148,16 +148,29 @@ export default function ResearchNetworkGraph({
     [highlightedIds]
   )
 
-  const nodeLabel = useCallback((node: Record<string, unknown>) => {
-    const n = node as { label?: string }
-    return n.label ?? ""
-  }, [])
+  const nodeLabel = useCallback(
+    (node: Record<string, unknown>) => {
+      const n = node as { id?: string; type?: string; label?: string }
+      if ((n as { type?: string }).type === "project" && n.id) {
+        const project = projects.find((p) => p.id === n.id)
+        if (!project) return n.label ?? ""
+        const lines: string[] = [project.title]
+        lines.push(`Status: ${project.status}`)
+        if (project.themes?.length) {
+          lines.push(`Themes: ${project.themes.map((t) => t.name).join(", ")}`)
+        }
+        return lines.join("\n")
+      }
+      return (n.label ?? "") as string
+    },
+    [projects]
+  )
 
   const nodeCanvasObjectMode = useCallback(() => "replace" as const, [])
 
   const nodeCanvasObject = useCallback(
-    (node: Record<string, unknown>, ctx: CanvasRenderingContext2D, globalScale: number) => {
-      const n = node as { id?: string; type?: string; icon?: string | null; x?: number; y?: number }
+    (node: Record<string, unknown>, ctx: CanvasRenderingContext2D) => {
+      const n = node as { id?: string; type?: string; icon?: string | null; label?: string; x?: number; y?: number }
       const id = n?.id != null ? String(n.id) : null
       const isArea = n.type === "area"
       const isHighlighted = !id || highlightedIds.size === 0 || highlightedIds.has(id)
@@ -165,14 +178,13 @@ export default function ResearchNetworkGraph({
       if (isArea) {
         const x = (n.x ?? 0) as number
         const y = (n.y ?? 0) as number
-        const radius = 12
-        const opacity = isHighlighted ? 1 : 0.25
+        const radius = 20
         ctx.beginPath()
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
-        ctx.fillStyle = `rgba(34, 197, 94, ${opacity})`
+        ctx.fillStyle = "rgb(255, 255, 255)"
         ctx.fill()
-        ctx.strokeStyle = `rgba(34, 197, 94, ${opacity * 0.8})`
-        ctx.lineWidth = 2
+        ctx.strokeStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.4)"
+        ctx.lineWidth = 2.5
         ctx.stroke()
 
         const icon = n.icon
@@ -181,10 +193,10 @@ export default function ResearchNetworkGraph({
           if (isImageUrl) {
             const img = iconImagesRef.current.get(icon)
             if (img && img.complete && img.naturalWidth) {
-              const size = Math.min(radius * 1.6, 28)
+              const size = Math.min(radius * 1.5, 44)
               ctx.save()
               ctx.beginPath()
-              ctx.arc(x, y, radius - 1, 0, 2 * Math.PI)
+              ctx.arc(x, y, radius - 2, 0, 2 * Math.PI)
               ctx.closePath()
               ctx.clip()
               ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
@@ -193,8 +205,8 @@ export default function ResearchNetworkGraph({
           } else {
             ctx.textAlign = "center"
             ctx.textBaseline = "middle"
-            ctx.fillStyle = isHighlighted ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.4)"
-            const fontSize = Math.min(radius * 1.4, 20)
+            ctx.fillStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.5)"
+            const fontSize = Math.min(radius * 1.2, 26)
             ctx.font = `${fontSize}px sans-serif`
             ctx.fillText(icon, x, y)
           }
@@ -202,12 +214,22 @@ export default function ResearchNetworkGraph({
       } else {
         const x = (n.x ?? 0) as number
         const y = (n.y ?? 0) as number
-        const radius = 6
-        const opacity = isHighlighted ? 1 : 0.25
+        const radius = 10
         ctx.beginPath()
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
-        ctx.fillStyle = `rgba(59, 130, 246, ${opacity})`
+        ctx.fillStyle = "rgb(255, 255, 255)"
         ctx.fill()
+        ctx.strokeStyle = isHighlighted ? "rgb(22, 163, 74)" : "rgba(22, 163, 74, 0.4)"
+        ctx.lineWidth = 2
+        ctx.stroke()
+
+        const label = (n.label ?? "") as string
+        const firstChar = label.trim() ? label.trim()[0].toUpperCase() : "?"
+        ctx.textAlign = "center"
+        ctx.textBaseline = "middle"
+        ctx.fillStyle = isHighlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.6)"
+        ctx.font = `600 ${Math.min(radius * 1.2, 14)}px sans-serif`
+        ctx.fillText(firstChar, x, y)
       }
     },
     [highlightedIds]
