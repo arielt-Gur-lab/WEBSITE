@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useRef, useEffect } from "react"
 import dynamic from "next/dynamic"
-import { forceCollide } from "d3-force"
+import { forceCollide } from "d3-force-3d"
 import { buildResearchGraph } from "@/lib/utils/research-graph"
 import type { ProjectWithThemes } from "@/lib/db/queries"
 import type { GraphNode } from "@/lib/utils/research-graph"
@@ -136,10 +136,12 @@ export default function ResearchNetworkGraph({
       const g = fgRef.current
       if (!g || graphData.nodes.length === 0) return
       // Use larger collision radius so circles keep clear distance (visual radius ~20 theme, ~10 project)
-      const collide = forceCollide().radius((d) => {
-        const node = d as { type?: string }
-        return node.type === "area" ? THEME_RADIUS + 18 : PROJECT_RADIUS + 16
-      })
+      const collide = forceCollide()
+        .radius((d) => {
+          const node = d as { type?: string }
+          return node.type === "area" ? THEME_RADIUS + 18 : PROJECT_RADIUS + 16
+        })
+        .iterations(5)
       g.d3Force("collision", collide as never)
       if (typeof g.d3ReheatSimulation === "function") {
         g.d3ReheatSimulation()
