@@ -4,6 +4,7 @@ export interface GraphNode {
   label: string
   slug?: string
   image?: string | null
+  icon?: string | null
   status?: string
 }
 
@@ -37,6 +38,7 @@ export interface ThemeInput {
   id: string
   name: string
   slug?: string
+  icon?: string | null
 }
 
 export function buildResearchGraph(
@@ -55,6 +57,7 @@ export function buildResearchGraph(
       type: "area",
       label: area.name,
       slug: area.slug,
+      icon: area.icon ?? null,
     })
     areaIdToProjectIds.set(area.id, [])
     countsPerTheme.set(area.id, 0)

@@ -9,7 +9,7 @@ const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), { ssr: false 
 
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
-  themes: { id: string; name: string; slug?: string }[]
+  themes: { id: string; name: string; slug?: string; icon?: string | null }[]
   focusedAreaId: string | null
   onFocusArea: (areaId: string | null) => void
   selectedProjectId: string | null
@@ -29,6 +29,25 @@ export default function ResearchNetworkGraph({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [dimensions, setDimensions] = useState({ width: 600, height: 500 })
+  const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
+  const [, setImagesLoaded] = useState(0)
+
+  useEffect(() => {
+    const iconUrls = themes
+      .map((t) => t.icon)
+      .filter((icon): icon is string => Boolean(icon && (icon.startsWith("http") || icon.startsWith("/"))))
+    const seen = new Set(iconUrls)
+    seen.forEach((url) => {
+      if (iconImagesRef.current.has(url)) return
+      const img = new Image()
+      img.crossOrigin = "anonymous"
+      img.onload = () => {
+        iconImagesRef.current.set(url, img)
+        setImagesLoaded((n) => n + 1)
+      }
+      img.src = url
+    })
+  }, [themes])
 
   useEffect(() => {
     const ro = new ResizeObserver((entries) => {
@@ -49,7 +68,7 @@ export default function ResearchNetworkGraph({
         status: p.status,
         researchAreaIds: p.researchAreaIds,
       })),
-      themes.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))
+      themes.map((t) => ({ id: t.id, name: t.name, slug: t.slug, icon: t.icon }))
     )
     return {
       graphData: { nodes: input.nodes, links: input.links },
@@ -134,6 +153,66 @@ export default function ResearchNetworkGraph({
     return n.label ?? ""
   }, [])
 
+  const nodeCanvasObjectMode = useCallback(() => "replace" as const, [])
+
+  const nodeCanvasObject = useCallback(
+    (node: Record<string, unknown>, ctx: CanvasRenderingContext2D, globalScale: number) => {
+      const n = node as { id?: string; type?: string; icon?: string | null; x?: number; y?: number }
+      const id = n?.id != null ? String(n.id) : null
+      const isArea = n.type === "area"
+      const isHighlighted = !id || highlightedIds.size === 0 || highlightedIds.has(id)
+
+      if (isArea) {
+        const x = (n.x ?? 0) as number
+        const y = (n.y ?? 0) as number
+        const radius = 12
+        const opacity = isHighlighted ? 1 : 0.25
+        ctx.beginPath()
+        ctx.arc(x, y, radius, 0, 2 * Math.PI)
+        ctx.fillStyle = `rgba(34, 197, 94, ${opacity})`
+        ctx.fill()
+        ctx.strokeStyle = `rgba(34, 197, 94, ${opacity * 0.8})`
+        ctx.lineWidth = 2
+        ctx.stroke()
+
+        const icon = n.icon
+        if (icon) {
+          const isImageUrl = icon.startsWith("http") || icon.startsWith("/")
+          if (isImageUrl) {
+            const img = iconImagesRef.current.get(icon)
+            if (img && img.complete && img.naturalWidth) {
+              const size = Math.min(radius * 1.6, 28)
+              ctx.save()
+              ctx.beginPath()
+              ctx.arc(x, y, radius - 1, 0, 2 * Math.PI)
+              ctx.closePath()
+              ctx.clip()
+              ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
+              ctx.restore()
+            }
+          } else {
+            ctx.textAlign = "center"
+            ctx.textBaseline = "middle"
+            ctx.fillStyle = isHighlighted ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.4)"
+            const fontSize = Math.min(radius * 1.4, 20)
+            ctx.font = `${fontSize}px sans-serif`
+            ctx.fillText(icon, x, y)
+          }
+        }
+      } else {
+        const x = (n.x ?? 0) as number
+        const y = (n.y ?? 0) as number
+        const radius = 6
+        const opacity = isHighlighted ? 1 : 0.25
+        ctx.beginPath()
+        ctx.arc(x, y, radius, 0, 2 * Math.PI)
+        ctx.fillStyle = `rgba(59, 130, 246, ${opacity})`
+        ctx.fill()
+      }
+    },
+    [highlightedIds]
+  )
+
   const handleNodeClick = useCallback(
     (node: { id?: string | number; type?: string }) => {
       const n = node as { id?: string | number; type?: string }
@@ -176,6 +255,8 @@ export default function ResearchNetworkGraph({
           nodeId="id"
           linkSource="source"
           linkTarget="target"
+          nodeCanvasObjectMode={nodeCanvasObjectMode}
+          nodeCanvasObject={nodeCanvasObject}
           nodeColor={nodeColor}
           nodeVal={nodeVal}
           nodeLabel={nodeLabel}

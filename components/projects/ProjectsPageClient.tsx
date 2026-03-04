@@ -18,7 +18,7 @@ type StatusFilter = "all" | "active" | "completed" | "paused"
 
 interface ProjectsPageClientProps {
   projects: ProjectWithThemes[]
-  themes: { id: string; name: string; slug?: string }[]
+  themes: { id: string; name: string; slug?: string; icon?: string | null }[]
 }
 
 export default function ProjectsPageClient({
