@@ -185,10 +185,13 @@ export default function ResearchNetworkGraph({
       const y = node.y ?? 0
       const screen = g.graph2ScreenCoords(x, y)
       const rect = container.getBoundingClientRect()
-      setBubblePosition({
-        left: screen.x - rect.left + container.scrollLeft,
-        top: screen.y - rect.top + container.scrollTop - 36,
-      })
+      const bubbleHalfWidth = 100
+      const bubbleEstimatedHeight = 56
+      let left = screen.x - rect.left + container.scrollLeft
+      let top = screen.y - rect.top + container.scrollTop - 36
+      left = Math.max(bubbleHalfWidth, Math.min(rect.width - bubbleHalfWidth, left))
+      top = Math.max(0, Math.min(rect.height - bubbleEstimatedHeight, top))
+      setBubblePosition({ left, top })
       rafRef.current = requestAnimationFrame(tick)
     }
     rafRef.current = requestAnimationFrame(tick)
@@ -393,10 +396,10 @@ export default function ResearchNetworkGraph({
           backgroundColor="transparent"
         />
       )}
-      {/* Project title bubble above hovered node */}
+      {/* Project title bubble above hovered node — thin blue border */}
       {bubblePosition && hoveredNode && (hoveredNode as { type?: string }).type === "project" && (
         <div
-          className="pointer-events-none absolute z-10 max-w-[200px] rounded-md border bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
+          className="pointer-events-none absolute z-10 max-w-[200px] rounded-md border border-blue-500 bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
           style={{
             left: bubblePosition.left,
             top: bubblePosition.top,
@@ -406,6 +409,24 @@ export default function ResearchNetworkGraph({
           {projects.find((p) => p.id === (hoveredNode as { id?: string }).id)?.title ?? (hoveredNode as { label?: string }).label ?? ""}
         </div>
       )}
+      {/* Left panel: connected theme names when hovering a project — each with thin green border */}
+      {hoveredNode && (hoveredNode as { type?: string }).type === "project" && hoveredNodeId && (() => {
+        const areaIds = adjacency.projectIdToAreaIds.get(hoveredNodeId) ?? []
+        const linkedThemes = themes.filter((t) => areaIds.includes(t.id))
+        if (linkedThemes.length === 0) return null
+        return (
+          <div className="pointer-events-none absolute left-4 top-1/2 z-10 flex w-[180px] -translate-y-1/2 flex-col gap-2">
+            {linkedThemes.map((theme) => (
+              <div
+                key={theme.id}
+                className="rounded-md border border-green-500 bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
+              >
+                {theme.name}
+              </div>
+            ))}
+          </div>
+        )
+      })()}
       {/* Side panel when theme focused */}
       {focusedTheme && (
         <div className="absolute right-4 top-4 flex max-w-[220px] flex-col gap-2 rounded-lg border bg-background/95 p-4 shadow-md backdrop-blur">
