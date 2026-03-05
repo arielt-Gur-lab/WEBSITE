@@ -285,7 +285,7 @@ export default function ProjectEditPageClient({
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
@@ -570,7 +570,7 @@ export default function ProjectEditPageClient({
                   alt={project.title}
                   fill
                   className="object-cover"
-                  sizes="(max-width: 896px) 100vw, 896px"
+                  sizes="(max-width: 1152px) 100vw, 1152px"
                 />
               </div>
             ) : (

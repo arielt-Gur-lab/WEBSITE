@@ -32,7 +32,7 @@ export default async function ProjectsPage() {
         title="Projects"
         description="Current and completed research projects addressing key challenges in plant pathology."
       />
-      <ContentSection>
+      <ContentSection innerClassName="max-w-7xl">
         {projects.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">
             No projects available yet.

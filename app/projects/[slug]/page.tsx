@@ -77,7 +77,7 @@ export default async function ProjectPage({ params }: PageProps) {
   return (
     <>
       <ContentSection className="border-b bg-muted/30">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           <Button variant="ghost" size="sm" asChild className="mb-8 -ml-2">
             <Link
               href="/projects"
@@ -130,7 +130,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 alt={project.title}
                 fill
                 className="object-cover"
-                sizes="(max-width: 896px) 100vw, 896px"
+                sizes="(max-width: 1152px) 100vw, 1152px"
                 priority
               />
             </div>
@@ -196,7 +196,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
       {team.length > 0 && (
         <ContentSection>
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
               <Users className="h-5 w-5" aria-hidden />
               Team
@@ -224,7 +224,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
       {publications.length > 0 && (
         <ContentSection>
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
               <BookOpen className="h-5 w-5" aria-hidden />
               Related Publications
@@ -256,7 +256,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
       {news.length > 0 && (
         <ContentSection>
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
               <Newspaper className="h-5 w-5" aria-hidden />
               Project News
@@ -282,7 +282,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
       {hasCta && (
         <ContentSection>
-          <div className="max-w-4xl mx-auto rounded-xl border bg-card p-8">
+          <div className="max-w-6xl mx-auto rounded-xl border bg-card p-8">
             {project.cta_heading && (
               <h2 className="text-xl font-semibold mb-3 text-foreground">
                 {project.cta_heading}
