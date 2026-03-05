@@ -35,3 +35,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# optional local media (ignore so it does not block pull/push)
+public/cool_lab.gif
