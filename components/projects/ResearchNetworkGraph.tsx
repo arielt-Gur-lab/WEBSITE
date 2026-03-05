@@ -374,6 +374,8 @@ export default function ResearchNetworkGraph({
           graphData={graphData}
           width={dimensions.width}
           height={dimensions.height}
+          minZoom={0.25}
+          maxZoom={2}
           nodeId="id"
           linkSource="source"
           linkTarget="target"
