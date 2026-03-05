@@ -9,8 +9,15 @@ import type { GraphNode } from "@/lib/utils/research-graph"
 
 const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), { ssr: false })
 
-const THEME_RADIUS = 22
-const PROJECT_RADIUS = 12
+/** Visual radius (drawn circle) — theme nodes */
+const THEME_DISPLAY_RADIUS = 20
+/** Visual radius (drawn circle) — project nodes */
+const PROJECT_DISPLAY_RADIUS = 10
+/** Extra padding so collision boundary is far outside the circle — clear separation between nodes */
+const COLLISION_PADDING = 25
+/** For force simulation node size */
+const THEME_RADIUS = THEME_DISPLAY_RADIUS + 2
+const PROJECT_RADIUS = PROJECT_DISPLAY_RADIUS + 2
 
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
@@ -135,11 +142,12 @@ export default function ResearchNetworkGraph({
     const applyCollision = () => {
       const g = fgRef.current
       if (!g || graphData.nodes.length === 0) return
-      // Use larger collision radius so circles keep clear distance (visual radius ~20 theme, ~10 project)
+      // Each circle gets a boundary = its volume (display radius) + padding so circles don't overlap
       const collide = forceCollide()
         .radius((d) => {
           const node = d as { type?: string }
-          return node.type === "area" ? THEME_RADIUS + 18 : PROJECT_RADIUS + 16
+          const base = node.type === "area" ? THEME_DISPLAY_RADIUS : PROJECT_DISPLAY_RADIUS
+          return base + COLLISION_PADDING
         })
         .iterations(5)
       g.d3Force("collision", collide as never)
@@ -257,7 +265,7 @@ export default function ResearchNetworkGraph({
       if (isArea) {
         const x = (n.x ?? 0) as number
         const y = (n.y ?? 0) as number
-        const radius = 20
+        const radius = THEME_DISPLAY_RADIUS
         ctx.beginPath()
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
         ctx.fillStyle = "rgb(255, 255, 255)"
@@ -293,7 +301,7 @@ export default function ResearchNetworkGraph({
       } else {
         const x = (n.x ?? 0) as number
         const y = (n.y ?? 0) as number
-        const radius = 10
+        const radius = PROJECT_DISPLAY_RADIUS
         ctx.beginPath()
         ctx.arc(x, y, radius, 0, 2 * Math.PI)
         ctx.fillStyle = "rgb(255, 255, 255)"
