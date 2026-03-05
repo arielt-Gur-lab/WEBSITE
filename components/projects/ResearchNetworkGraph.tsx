@@ -62,7 +62,7 @@ export default function ResearchNetworkGraph({
     d3Force: (name: string, fn: unknown) => unknown
     d3ReheatSimulation?: () => unknown
   } | null>(null)
-  const [dimensions, setDimensions] = useState({ width: 600, height: 500 })
+  const [dimensions, setDimensions] = useState({ width: 600, height: 750 })
   const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [, setImagesLoaded] = useState(0)
   const rafRef = useRef<number | null>(null)
@@ -87,7 +87,7 @@ export default function ResearchNetworkGraph({
 
   useEffect(() => {
     const ro = new ResizeObserver((entries) => {
-      const { width, height } = entries[0]?.contentRect ?? { width: 600, height: 500 }
+      const { width, height } = entries[0]?.contentRect ?? { width: 600, height: 750 }
       setDimensions({ width: Math.max(300, width), height: Math.max(300, height) })
     })
     if (containerRef.current) ro.observe(containerRef.current)
@@ -363,7 +363,7 @@ export default function ResearchNetworkGraph({
   const projectCount = focusedAreaId ? countsPerTheme.get(focusedAreaId) ?? 0 : 0
 
   return (
-    <div ref={containerRef} className="relative h-[500px] min-h-[400px] w-full rounded-lg border bg-muted/20">
+    <div ref={containerRef} className="relative h-[750px] min-h-[600px] w-full rounded-lg border bg-muted/20">
       {graphData.nodes.length === 0 ? (
         <div className="flex h-full items-center justify-center text-muted-foreground">
           No projects or themes to display.
