@@ -7,7 +7,7 @@ import { buildResearchGraph } from "@/lib/utils/research-graph"
 import type { ProjectWithThemes } from "@/lib/db/queries"
 import type { GraphNode } from "@/lib/utils/research-graph"
 
-const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), { ssr: false })
+const ForceGraph2DWithRef = dynamic(() => import("./ForceGraph2DWithRef"), { ssr: false })
 
 /** Visual radius (drawn circle) — theme nodes */
 const THEME_DISPLAY_RADIUS = 20
@@ -136,13 +136,12 @@ export default function ResearchNetworkGraph({
     return ids
   }, [focusedAreaId, hoveredNodeId, adjacency, graphData.nodes])
 
-  // Collision force: minimum distance so circles don't overlap (strong radius + reheat)
+  // Collision force: apply when ref is ready (retry until fgRef.current is set, max 2s)
   useEffect(() => {
     hasReheatedRef.current = false
     const applyCollision = () => {
       const g = fgRef.current
-      if (!g || graphData.nodes.length === 0) return
-      // Each circle gets a boundary = its volume (display radius) + padding so circles don't overlap
+      if (!g || graphData.nodes.length === 0) return false
       const collide = forceCollide()
         .radius((d) => {
           const node = d as { type?: string }
@@ -154,10 +153,16 @@ export default function ResearchNetworkGraph({
       if (typeof g.d3ReheatSimulation === "function") {
         g.d3ReheatSimulation()
       }
+      return true
     }
-    // Run after graph has mounted and ref is set
-    const t = setTimeout(applyCollision, 150)
-    return () => clearTimeout(t)
+    const id = setInterval(() => {
+      if (applyCollision()) clearInterval(id)
+    }, 50)
+    const timeoutId = setTimeout(() => clearInterval(id), 2000)
+    return () => {
+      clearInterval(id)
+      clearTimeout(timeoutId)
+    }
   }, [graphData.nodes.length])
 
   // Update bubble position when hovering a project node
@@ -364,8 +369,8 @@ export default function ResearchNetworkGraph({
           No projects or themes to display.
         </div>
       ) : (
-        <ForceGraph2D
-          ref={fgRef as never}
+        <ForceGraph2DWithRef
+          graphRef={fgRef}
           graphData={graphData}
           width={dimensions.width}
           height={dimensions.height}
