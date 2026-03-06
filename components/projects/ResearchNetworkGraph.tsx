@@ -62,11 +62,10 @@ export default function ResearchNetworkGraph({
     d3Force: (name: string, fn: unknown) => unknown
     d3ReheatSimulation?: () => unknown
   } | null>(null)
-  const [dimensions, setDimensions] = useState({ width: 600, height: 750 })
+  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null)
   const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [, setImagesLoaded] = useState(0)
   const rafRef = useRef<number | null>(null)
-  const hasReheatedRef = useRef(false)
 
   useEffect(() => {
     const iconUrls = themes
@@ -86,11 +85,15 @@ export default function ResearchNetworkGraph({
   }, [themes])
 
   useEffect(() => {
-    const ro = new ResizeObserver((entries) => {
-      const { width, height } = entries[0]?.contentRect ?? { width: 600, height: 750 }
+    const el = containerRef.current
+    if (!el) return
+    const setSize = () => {
+      const { width, height } = el.getBoundingClientRect()
       setDimensions({ width: Math.max(300, width), height: Math.max(300, height) })
-    })
-    if (containerRef.current) ro.observe(containerRef.current)
+    }
+    const ro = new ResizeObserver(setSize)
+    ro.observe(el)
+    setSize() // initial size so we don't render graph with placeholder dimensions
     return () => ro.disconnect()
   }, [])
 
@@ -138,7 +141,6 @@ export default function ResearchNetworkGraph({
 
   // Collision force: apply when ref is ready (retry until fgRef.current is set, max 2s)
   useEffect(() => {
-    hasReheatedRef.current = false
     const applyCollision = () => {
       const g = fgRef.current
       if (!g || graphData.nodes.length === 0) return false
@@ -355,12 +357,8 @@ export default function ResearchNetworkGraph({
     onFocusArea(null)
   }, [onFocusArea])
 
-  // Reheat simulation once when engine stops so collision force gets another pass to separate overlapping nodes
-  const handleEngineStop = useCallback(() => {
-    if (hasReheatedRef.current) return
-    hasReheatedRef.current = true
-    fgRef.current?.d3ReheatSimulation?.()
-  }, [])
+  // No reheat on engine stop — avoids second jump; collision is applied once in useEffect above
+  const handleEngineStop = useCallback(() => {}, [])
 
   const focusedTheme = focusedAreaId ? themes.find((t) => t.id === focusedAreaId) : null
   const projectCount = focusedAreaId ? countsPerTheme.get(focusedAreaId) ?? 0 : 0
@@ -370,6 +368,10 @@ export default function ResearchNetworkGraph({
       {graphData.nodes.length === 0 ? (
         <div className="flex h-full items-center justify-center text-muted-foreground">
           No projects or themes to display.
+        </div>
+      ) : dimensions === null ? (
+        <div className="flex h-full items-center justify-center text-muted-foreground animate-pulse">
+          Loading graph…
         </div>
       ) : (
         <ForceGraph2DWithRef
