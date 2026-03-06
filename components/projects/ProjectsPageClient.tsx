@@ -170,6 +170,15 @@ export default function ProjectsPageClient({
     setView("cards")
   }, [setView])
 
+  const hasFocus = selectedProjectId != null || themeId != null
+
+  const clearFocus = useCallback(() => {
+    setSelectedProjectId(null)
+    setFocusedAreaId(null)
+    setThemeId(null)
+    syncToUrl({ project: null, theme: null })
+  }, [syncToUrl])
+
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768
 
   return (
@@ -181,39 +190,57 @@ export default function ProjectsPageClient({
       {/* View toggle + Filters */}
       <div className="mb-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <div
-            role="tablist"
-            aria-label="View mode"
-            className="inline-flex rounded-lg border p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "cards"}
-              onClick={() => setView("cards")}
-              className={cn(
-                "rounded-md px-4 py-2 text-sm font-medium transition-colors",
-                view === "cards"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+          <div className="relative inline-flex items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="View mode"
+              className="inline-flex rounded-lg border p-1"
             >
-              Cards
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "network"}
-              onClick={() => setView("network")}
-              className={cn(
-                "rounded-md px-4 py-2 text-sm font-medium transition-colors",
-                view === "network"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Network
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "cards"}
+                onClick={() => setView("cards")}
+                className={cn(
+                  "rounded-md px-4 py-2 text-sm font-medium transition-colors",
+                  view === "cards"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Cards
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "network"}
+                onClick={() => setView("network")}
+                className={cn(
+                  "rounded-md px-4 py-2 text-sm font-medium transition-colors",
+                  view === "network"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Network
+              </button>
+            </div>
+            {hasFocus && (
+              <>
+                <span
+                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background"
+                  aria-hidden
+                  title="Focus active"
+                />
+                <button
+                  type="button"
+                  onClick={clearFocus}
+                  className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Show all
+                </button>
+              </>
+            )}
           </div>
           {view === "network" && isMobile && (
             <span className="text-xs text-muted-foreground">
