@@ -182,7 +182,7 @@ export default function NewsEditPageClient({ newsItem: initialNewsItem, projects
             }
           >
             <div className="space-y-1">
-              <p className="font-medium">{newsItem.title || "No title"}</p>
+              <p className="font-medium">{newsItem.title || "No title set. Add a title so the item displays correctly."}</p>
               <p className="text-sm text-muted-foreground">
                 Published: {new Date(newsItem.published_at).toLocaleDateString("en-US", {
                   year: "numeric",
@@ -225,7 +225,7 @@ export default function NewsEditPageClient({ newsItem: initialNewsItem, projects
               {newsItem.summary ? (
                 <MarkdownContent>{newsItem.summary}</MarkdownContent>
               ) : (
-                <span className="text-muted-foreground italic">No summary</span>
+                <p className="text-muted-foreground italic text-sm">No summary. Optional; add a short preview shown on news lists and cards.</p>
               )}
             </div>
           </EditableBlock>
@@ -262,7 +262,7 @@ export default function NewsEditPageClient({ newsItem: initialNewsItem, projects
               {newsItem.content ? (
                 <MarkdownContent>{newsItem.content}</MarkdownContent>
               ) : (
-                <span className="text-muted-foreground italic">No content</span>
+                <p className="text-muted-foreground italic text-sm">No full content. Optional; add the main article body for the news detail page.</p>
               )}
             </div>
           </EditableBlock>
@@ -315,7 +315,7 @@ export default function NewsEditPageClient({ newsItem: initialNewsItem, projects
                   className="rounded-lg border object-cover max-h-48"
                 />
               ) : (
-                <span className="text-muted-foreground italic">No image</span>
+                <p className="text-muted-foreground italic text-sm">No featured image. Optional; add an image to show on lists and the news detail page.</p>
               )}
             </div>
           </EditableBlock>
@@ -374,7 +374,7 @@ export default function NewsEditPageClient({ newsItem: initialNewsItem, projects
                     {linkedProject.title}
                   </Link>
                 ) : (
-                  <span className="text-muted-foreground italic">None</span>
+                  <p className="text-muted-foreground italic text-sm">No related project. Optional; link to a project to show this news on that project’s page.</p>
                 )}
               </div>
             </EditableBlock>
