@@ -1,74 +1,74 @@
-# אפשרויות האתר — להכרזת פתיחה
+# Site Features — Launch Announcement
 
-רשימת האפשרויות והעמודים שהאתר מציע למבקרים (ללא חלק הניהול).  
-ניתן להעתיק ולהוסיף לפוסט הודעת פתיחת האתר.
-
----
-
-## דף הבית
-- **Hero** עם כותרת, תיאור וכפתורי פעולה (ניתנים להגדרה)
-- **נושאי מחקר** — תצוגה ויזואלית של תחומי המחקר עם אייקונים
-- **פרסומים אחרונים** — רשימת פרסומים עדכניים
-- **חדשות אחרונות** — כותרות וקישורים לחדשות
+List of features and pages the site offers to visitors (excluding the admin area).  
+You can copy and paste this into a site launch announcement post.
 
 ---
 
-## פרויקטים
-- **תצוגת כרטיסים** — כרטיסיות פרויקטים עם תמונה, כותרת, סטטוס ונושאי מחקר
-- **תצוגת רשת** — גרף קשרים בין פרויקטים לנושאי מחקר (many-to-many)
-  - עיגולי נושאי מחקר (עם אייקונים) ועיגולי פרויקטים (ממוספרים)
-  - סינון לפי סטטוס (Active / Completed / Paused) וחיפוש בכותרת
-  - הובר: הדגשת קשרים, בועת כותרת פרויקט, פאנל נושאי מחקר בצד
-  - לחיצה על נושא — נעילת פוקוס; לחיצה על פרויקט — drawer עם פרטים מלאים ו-CTA לעמוד הפרויקט
-  - מעבר חלק בין תצוגת כרטיסים לרשת עם שמירת פילטרים; אינדיקציית פוקוס וכפתור "הצג הכל"
-- **עמוד פרויקט בודד** — תמונה, כותרת, סטטוס, תיאור, ממצאים, צוות, פרסומים, חדשות, CTA
+## Home Page
+- **Hero** with headline, description, and action buttons (configurable)
+- **Research themes** — Visual display of research areas with icons
+- **Recent publications** — List of latest publications
+- **Latest news** — Headlines and links to news items
 
 ---
 
-## מחקר (Research)
-- **נושאי מחקר** — כרטיסים עם שם, תיאור ואייקון לכל תחום מחקר
+## Projects
+- **Cards view** — Project cards with image, title, status, and research themes
+- **Network view** — Graph of connections between projects and research themes (many-to-many)
+  - Research theme nodes (with icons) and project nodes (numbered)
+  - Filter by status (Active / Completed / Paused) and search by title
+  - Hover: highlight connections, project title bubble, side panel with linked themes
+  - Click theme — lock focus; click project — drawer with full details and CTA to project page
+  - Seamless switch between cards and network with filters preserved; focus indicator and “Show all” button
+- **Single project page** — Image, title, status, description, findings, team, publications, news, CTA
 
 ---
 
-## חדשות
-- **רשימת חדשות** — כותרות, תאריכים ותקצירים
-- **עמוד חדשה בודדת** — תוכן מלא, תמונה, שיתוף
+## Research
+- **Research themes** — Cards with name, description, and icon for each research area
 
 ---
 
-## אנשי צוות (People)
-- **גלריית אנשי צוות** — תמונה, שם ותפקיד
-- **עמוד אדם** — פרטים מלאים וקישור ל-LinkedIn אם קיים
+## News
+- **News list** — Headlines, dates, and summaries
+- **Single news item** — Full content, image, share options
 
 ---
 
-## יכולות (Capabilities)
-- **גריד יכולות** — כרטיסים עם כותרת ותיאור
-- **עמוד יכולת בודדת** — תוכן מפורט
+## People
+- **People gallery** — Photo, name, and role
+- **Person page** — Full details and LinkedIn link if available
 
 ---
 
-## פרסומים (Publications)
-- **רשימת פרסומים** — כותרות, מחברים, שנה, DOI
+## Capabilities
+- **Capabilities grid** — Cards with title and description
+- **Single capability page** — Detailed content
 
 ---
 
-## גלריה
-- **תצוגת גלריה** — תמונות במבנה גריד עם lightbox
+## Publications
+- **Publications list** — Titles, authors, year, DOI
 
 ---
 
-## צור קשר
-- **עמוד צור קשר** — פרטי התקשרות (ניתן להגדרה)
+## Gallery
+- **Gallery view** — Images in a grid with lightbox
 
 ---
 
-## נגישות וחוויית משתמש
-- **ניווט אחיד** — תפריט עליון עם קישורים לכל העמודים
-- **מעבר תצוגות** — Cards / Network בעמוד פרויקטים עם שמירת state ב-URL (ניתן לשתף קישור)
-- **רספונסיבי** — התאמה למובייל; בתצוגת רשת — הודעה "Best on desktop" במובייל
-- **כפתור "Switch to cards"** — גלוי תמיד בתצוגת הרשת
+## Contact
+- **Contact page** — Contact details (configurable)
 
 ---
 
-*מסמך זה נוצר לצורך הכרזת פתיחת האתר. לעדכונים בממשק הניהול — נא לפנות למנהל האתר.*
+## Accessibility and UX
+- **Unified navigation** — Top menu with links to all main pages
+- **View switching** — Cards / Network on the projects page with state in the URL (shareable links)
+- **Responsive** — Mobile-friendly; in network view — “Best on desktop” message on mobile
+- **“Switch to cards” button** — Always visible in network view
+
+---
+
+*This document was created for the site launch announcement. For updates via the admin interface, contact the site administrator.*

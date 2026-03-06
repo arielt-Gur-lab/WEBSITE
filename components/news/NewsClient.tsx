@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -34,7 +35,6 @@ interface NewsClientProps {
 
 export default function NewsClient({ initialNewsItems, projects }: NewsClientProps) {
   const [createOpen, setCreateOpen] = useState(false)
-  const [editNewsItem, setEditNewsItem] = useState<NewsItem | null>(null)
   const [deleteNewsItem, setDeleteNewsItem] = useState<NewsItem | null>(null)
 
   // Check if news item is new (within last 7 days)
@@ -133,10 +133,12 @@ export default function NewsClient({ initialNewsItems, projects }: NewsClientPro
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setEditNewsItem(newsItem)}
+                          asChild
                         >
-                          <Pencil className="h-4 w-4 mr-1" />
-                          Edit
+                          <Link href={`/admin/news/${newsItem.id}/edit`}>
+                            <Pencil className="h-4 w-4 mr-1" />
+                            Edit
+                          </Link>
                         </Button>
                         <Button
                           variant="outline"
@@ -161,14 +163,6 @@ export default function NewsClient({ initialNewsItems, projects }: NewsClientPro
         projects={projects}
         open={createOpen}
         onOpenChange={setCreateOpen}
-      />
-
-      {/* Edit Dialog */}
-      <NewsDialog
-        newsItem={editNewsItem}
-        projects={projects}
-        open={!!editNewsItem}
-        onOpenChange={(open) => !open && setEditNewsItem(null)}
       />
 
       {/* Delete Dialog */}

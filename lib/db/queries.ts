@@ -249,6 +249,25 @@ export async function getNewsItemBySlug(slug: string): Promise<NewsItemWithPubli
   } as NewsItemWithPublishedAt
 }
 
+export async function getNewsItemByIdForAdmin(
+  id: string
+): Promise<(NewsItemWithPublishedAt & { linked_project_id?: string | null; linked_publication_id?: string | null }) | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('news_items')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  if (!data) return null
+  const row = data as NewsItemRow & Record<string, unknown>
+  return {
+    ...row,
+    published_at: row.published_date,
+    linked_project_id: row.linked_project_id ?? null,
+    linked_publication_id: row.linked_publication_id ?? null,
+  } as NewsItemWithPublishedAt & { linked_project_id?: string | null; linked_publication_id?: string | null }
+}
+
 export async function getSiteSettings(): Promise<Record<string, string>> {
   const supabase = await createClient()
   const { data } = await supabase.from("site_settings").select("key, value")

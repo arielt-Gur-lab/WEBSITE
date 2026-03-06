@@ -58,8 +58,8 @@ export const updatePersonSchema = z.object({
 
 export const updateNewsItemSchema = z.object({
   title: z.string().min(1).max(512).optional(),
-  summary: z.string().max(2000).optional(),
-  content: z.string().max(50000).optional(),
+  summary: z.string().max(2000).optional().nullable(),
+  content: z.string().max(50000).optional().nullable(),
   published_at: z.string().optional(),
   published_date: z.string().optional(),
   image_url: imageUrlOrNull.optional(),

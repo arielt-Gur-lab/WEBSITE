@@ -152,6 +152,10 @@ export default function NewsDialog({
       })
 
       onOpenChange(false)
+      const createdId = !isEdit && (result as { data?: { id?: string } }).data?.id
+      if (createdId) {
+        router.push(`/admin/news/${createdId}/edit`)
+      }
       router.refresh()
     } catch (error: any) {
       toast({
