@@ -12,6 +12,7 @@ export interface AdminAuth {
 /**
  * Get the current user's admin allowlist entry and, for lab_partner, their assigned project IDs.
  * Returns null if user is not authenticated or not in the allowlist.
+ * If the role column is missing or the main query fails, falls back to id-only check and treats as admin.
  */
 export async function getAdminAuth(): Promise<AdminAuth | null> {
   const supabase = await createClient()
@@ -20,28 +21,44 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
   } = await supabase.auth.getUser()
   if (!user?.email) return null
 
-  const { data: row } = await supabase
+  const { data: row, error } = await supabase
     .from("admin_allowlist")
     .select("id, role")
     .eq("email", user.email)
     .single()
 
-  if (!row) return null
-  const role = (row as { id: string; role?: AdminRole }).role ?? "admin"
-  const allowlistId = (row as { id: string }).id
+  if (row) {
+    const role = (row as { id: string; role?: AdminRole }).role ?? "admin"
+    const allowlistId = (row as { id: string }).id
 
-  if (role === "lab_partner") {
-    const { data: accessRows } = await supabase
-      .from("admin_project_access")
-      .select("project_id")
-      .eq("admin_allowlist_id", allowlistId)
-    const allowedProjectIds = (accessRows ?? []).map(
-      (r: { project_id: string }) => r.project_id
-    )
-    return { role, allowlistId, allowedProjectIds }
+    if (role === "lab_partner") {
+      const { data: accessRows } = await supabase
+        .from("admin_project_access")
+        .select("project_id")
+        .eq("admin_allowlist_id", allowlistId)
+      const allowedProjectIds = (accessRows ?? []).map(
+        (r: { project_id: string }) => r.project_id
+      )
+      return { role, allowlistId, allowedProjectIds }
+    }
+
+    return { role, allowlistId, allowedProjectIds: null }
   }
 
-  return { role, allowlistId, allowedProjectIds: null }
+  // Fallback: role column missing or query failed; if user is in allowlist (by id), treat as admin
+  if (error) {
+    const { data: fallbackRow } = await supabase
+      .from("admin_allowlist")
+      .select("id")
+      .eq("email", user.email)
+      .single()
+    if (fallbackRow) {
+      const allowlistId = (fallbackRow as { id: string }).id
+      return { role: "admin", allowlistId, allowedProjectIds: null }
+    }
+  }
+
+  return null
 }
 
 export function isFullAdmin(auth: AdminAuth | null): boolean {

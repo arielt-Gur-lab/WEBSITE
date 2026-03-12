@@ -1,10 +1,5 @@
-Roles and permissions: Admin, Assistant Admin, Lab Partner
+Fix admin/assistant admin project edit: role column and RLS
 
-- DB: migration 027 add admin_role enum, role column on admin_allowlist, admin_project_access table; migration 028 RLS by role (public schema helpers + policies). Fix migrations: 026/027 run only when required tables exist; 028 uses public.* not auth.* (permission denied for schema auth).
-- lib/auth/admin-roles.ts: getAdminAuth(), canManageSiteSettings(), canManageUsers(), canAccessProject(), getAllowedProjectIds().
-- Layout + Dashboard: AdminNav and AdminAuthProvider; role-based nav (lab partner: Dashboard, Projects, Gallery; admin only: Users); dashboard cards by role (lab partner: My Projects + Gallery; assistant: no Site Content/Users; admin: all + Users card).
-- app/admin/users: new page + UsersManagementClient (add user with role, edit role, assign projects for lab partner, remove user); lib/actions/admin-users.ts with canManageUsers().
-- Projects: filter list for lab partner; allowCreate=false in ProjectsClient; project edit page canAccessProject check; gallery admin filtered for lab partner.
-- Project edit page: "Project images" section with list + "Add image" opening GalleryDialog with fixedProjectId.
-- Server actions: site-settings (canManageSiteSettings), projects create (admin/assistant only), update/delete/setPeople/setThemes/toggle/order (canAccessProject), gallery (lab partner project_id in allowed), news (linked_project_id in allowed), people/themes/capabilities/publications (lab partner Forbidden), export-import (lab partner Forbidden); admin-users (canManageUsers).
-- Types: admin_allowlist role + admin_project_access in database.ts; Supabase insert/update casts (as never) in admin-users and gallery where needed.
+- 029_fix_admin_role_column.sql: idempotent migration to ensure admin_allowlist has role column (enum + ADD COLUMN if missing) and UPDATE role = 'admin' WHERE role IS NULL.
+- 030_current_admin_role_coalesce.sql: current_admin_role() now returns COALESCE(role, 'admin'::admin_role) so existing allowlist rows with NULL role still allow project edit.
+- lib/auth/admin-roles.ts: getAdminAuth() fallback when main query errors (e.g. role column missing): try select id only; if user in allowlist, return role admin so UI and canAccessProject allow edit.
