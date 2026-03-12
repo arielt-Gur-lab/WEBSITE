@@ -1,0 +1,1 @@
+OTP login: allow 8–10 digit code (maxlength 10), update intro text and docs
