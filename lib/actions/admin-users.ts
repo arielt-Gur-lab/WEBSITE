@@ -22,7 +22,7 @@ export async function addAdminUser(email: string, role: AdminRole) {
       email: normalizedEmail,
       role,
       added_by: user.id,
-    })
+    } as never)
     .select("id, email, role")
     .single()
 
@@ -45,7 +45,7 @@ export async function updateAdminUserRole(
   const supabase = await createClient()
   const { error } = await supabase
     .from("admin_allowlist")
-    .update({ role })
+    .update({ role } as never)
     .eq("id", allowlistId)
 
   if (error) return { error: error.message }
@@ -72,7 +72,7 @@ export async function setAdminUserProjects(
       admin_allowlist_id: allowlistId,
       project_id,
     }))
-    const { error } = await supabase.from("admin_project_access").insert(rows)
+    const { error } = await supabase.from("admin_project_access").insert(rows as never)
     if (error) return { error: error.message }
   }
   revalidatePath("/admin/users")
