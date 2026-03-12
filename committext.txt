@@ -1,5 +1,1 @@
-Fix admin/assistant admin project edit: role column and RLS
-
-- 029_fix_admin_role_column.sql: idempotent migration to ensure admin_allowlist has role column (enum + ADD COLUMN if missing) and UPDATE role = 'admin' WHERE role IS NULL.
-- 030_current_admin_role_coalesce.sql: current_admin_role() now returns COALESCE(role, 'admin'::admin_role) so existing allowlist rows with NULL role still allow project edit.
-- lib/auth/admin-roles.ts: getAdminAuth() fallback when main query errors (e.g. role column missing): try select id only; if user in allowlist, return role admin so UI and canAccessProject allow edit.
+fix add user

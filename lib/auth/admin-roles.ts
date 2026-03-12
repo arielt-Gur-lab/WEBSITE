@@ -27,6 +27,18 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
     .eq("email", user.email)
     .single()
 
+  if (error && (error.message?.includes("role") || error.message?.includes("schema cache"))) {
+    const { data: fallbackRow } = await supabase
+      .from("admin_allowlist")
+      .select("id")
+      .eq("email", user.email)
+      .single()
+    if (fallbackRow) {
+      const allowlistId = (fallbackRow as { id: string }).id
+      return { role: "admin", allowlistId, allowedProjectIds: null }
+    }
+  }
+
   if (row) {
     const role = (row as { id: string; role?: AdminRole }).role ?? "admin"
     const allowlistId = (row as { id: string }).id

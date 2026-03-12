@@ -10,10 +10,24 @@ export default async function AdminUsersPage() {
   if (auth?.role !== "admin") redirect("/admin")
 
   const supabase = await createClient()
-  const { data: allowlistRows } = await supabase
+  let allowlistRows: Array<{ id: string; email: string; role?: string; added_at: string }> | null = null
+  const { data: withRole, error: roleError } = await supabase
     .from("admin_allowlist")
     .select("id, email, role, added_at")
     .order("email", { ascending: true })
+  if (withRole) allowlistRows = withRole as typeof allowlistRows
+  if (roleError && (roleError.message?.includes("role") || roleError.message?.includes("schema cache"))) {
+    const { data: withoutRole } = await supabase
+      .from("admin_allowlist")
+      .select("id, email, added_at")
+      .order("email", { ascending: true })
+    if (withoutRole) {
+      allowlistRows = (withoutRole as { id: string; email: string; added_at: string }[]).map((u) => ({
+        ...u,
+        role: "admin",
+      }))
+    }
+  }
 
   const list = (allowlistRows || []) as Array<{
     id: string
