@@ -28,6 +28,20 @@ export async function addAdminUser(email: string, role: AdminRole) {
 
   if (error) {
     if (error.code === "23505") return { error: "User already in allowlist" }
+    if (error.message?.includes("role") || error.message?.includes("schema cache")) {
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from("admin_allowlist")
+        .insert({ email: normalizedEmail, added_by: user.id } as never)
+        .select("id, email")
+        .single()
+      if (fallbackError) {
+        if (fallbackError.code === "23505") return { error: "User already in allowlist" }
+        return { error: fallbackError.message }
+      }
+      revalidatePath("/admin/users")
+      revalidatePath("/admin")
+      return { data: fallbackData ? { ...fallbackData, role } : fallbackData, error: null }
+    }
     return { error: error.message }
   }
   revalidatePath("/admin/users")
@@ -48,7 +62,13 @@ export async function updateAdminUserRole(
     .update({ role } as never)
     .eq("id", allowlistId)
 
-  if (error) return { error: error.message }
+  if (error) {
+    const msg = error.message ?? ""
+    if (msg.includes("role") || msg.includes("schema cache")) {
+      return { error: "Roles require DB migration. Run migration 031 then in SQL Editor: NOTIFY pgrst, 'reload schema';" }
+    }
+    return { error: error.message }
+  }
   revalidatePath("/admin/users")
   revalidatePath("/admin")
   return { error: null }

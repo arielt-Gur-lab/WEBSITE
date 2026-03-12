@@ -11,31 +11,24 @@ export default async function AdminUsersPage() {
 
   const supabase = await createClient()
   type AllowlistRow = { id: string; email: string; role?: string; added_at: string }
-  let allowlistRows: AllowlistRow[] | null = null
+  let list: AllowlistRow[] = []
   const { data: withRole, error: roleError } = await supabase
     .from("admin_allowlist")
     .select("id, email, role, added_at")
     .order("email", { ascending: true })
-  if (withRole) allowlistRows = withRole as AllowlistRow[]
+  if (withRole) list = withRole as AllowlistRow[]
   if (roleError && (roleError.message?.includes("role") || roleError.message?.includes("schema cache"))) {
     const { data: withoutRole } = await supabase
       .from("admin_allowlist")
       .select("id, email, added_at")
       .order("email", { ascending: true })
     if (withoutRole) {
-      allowlistRows = (withoutRole as { id: string; email: string; added_at: string }[]).map((u) => ({
+      list = (withoutRole as { id: string; email: string; added_at: string }[]).map((u) => ({
         ...u,
         role: "admin",
       }))
     }
   }
-
-  const list = (allowlistRows || []) as Array<{
-    id: string
-    email: string
-    role: string
-    added_at: string
-  }>
 
   const labPartnerIds = list.filter((r) => r.role === "lab_partner").map((r) => r.id)
   let projectAccess: Record<string, string[]> = {}
@@ -61,7 +54,7 @@ export default async function AdminUsersPage() {
   const users = list.map((u) => ({
     id: u.id,
     email: u.email,
-    role: u.role as "admin" | "assistant_admin" | "lab_partner",
+    role: (u.role ?? "admin") as "admin" | "assistant_admin" | "lab_partner",
     added_at: u.added_at,
     projectIds: projectAccess[u.id] ?? [],
   }))

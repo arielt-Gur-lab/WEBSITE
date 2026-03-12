@@ -11,8 +11,7 @@ export interface AdminAuth {
 
 /**
  * Get the current user's admin allowlist entry and, for lab_partner, their assigned project IDs.
- * Returns null if user is not authenticated or not in the allowlist.
- * If the role column is missing or the main query fails, falls back to id-only check and treats as admin.
+ * Tries select("id", "role") first; on schema cache / role column error, falls back to select("id") and treats as admin.
  */
 export async function getAdminAuth(): Promise<AdminAuth | null> {
   const supabase = await createClient()
@@ -57,7 +56,6 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
     return { role, allowlistId, allowedProjectIds: null }
   }
 
-  // Fallback: role column missing or query failed; if user is in allowlist (by id), treat as admin
   if (error) {
     const { data: fallbackRow } = await supabase
       .from("admin_allowlist")

@@ -209,6 +209,19 @@ ALTER TABLE capabilities DROP COLUMN IF EXISTS image_url;
 
 ---
 
+## Enabling admin roles (עוזר מנהל / שותף מעבדה)
+
+To use assistant admin and lab partner roles (and avoid "Could not find the 'role' column" / schema cache errors):
+
+1. **Run migration 031** (or the migration that adds the `role` column to `admin_allowlist`), e.g. via Supabase Dashboard → SQL Editor, or `supabase db push`.
+2. **Reload PostgREST schema cache** — in SQL Editor run:
+   ```sql
+   NOTIFY pgrst, 'reload schema';
+   ```
+3. Optionally run **migration 032** so future DDL changes trigger a schema reload automatically.
+
+---
+
 ## Next Steps
 
 Once migrations are applied:
