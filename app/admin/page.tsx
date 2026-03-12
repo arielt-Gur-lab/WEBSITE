@@ -2,22 +2,26 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { getSiteSettings } from "@/lib/db/queries"
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminDashboard() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect("/auth/login")
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const auth = await getAdminAuth()
 
-  if (!user) {
-    redirect("/auth/login")
+  let partnerProjects: { id: string; title: string; slug: string }[] = []
+  if (auth?.role === "lab_partner" && auth.allowedProjectIds?.length) {
+    const { data } = await supabase
+      .from("projects")
+      .select("id, title, slug")
+      .in("id", auth.allowedProjectIds)
+    partnerProjects = (data || []) as { id: string; title: string; slug: string }[]
   }
 
-  // Get entity counts, themes, and site settings
   const [
     themesCountRes,
     themesListRes,
@@ -63,9 +67,11 @@ export default async function AdminDashboard() {
 
   return (
     <AdminDashboardClient
+      adminAuth={auth}
       counts={counts}
       themes={themes}
       people={people}
+      partnerProjects={partnerProjects}
       userEmail={user.email || ""}
       siteSettings={siteSettings || {}}
     />

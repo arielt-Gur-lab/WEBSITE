@@ -6,6 +6,7 @@ import { getPublicationProjectIds } from '@/lib/db/queries'
 import { generateAPACitation } from '@/lib/utils/citation'
 import { logAdminAction } from './admin-log'
 import { updatePublicationSchema } from '@/lib/schemas/server-actions'
+import { getAdminAuth } from '@/lib/auth/admin-roles'
 
 export async function savePublicationFromDOI(metadata: {
   title: string
@@ -19,12 +20,11 @@ export async function savePublicationFromDOI(metadata: {
 }) {
   const supabase = await createClient()
 
-  // Check authentication
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   // Generate citation string
   const citation_string = generateAPACitation(metadata)
@@ -79,10 +79,10 @@ export async function updatePublication(id: string, updates: unknown) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { project_ids, ...rest } = parsed.data
   const updateData = {
@@ -129,12 +129,11 @@ export async function updatePublication(id: string, updates: unknown) {
 
 export async function deletePublication(id: string) {
   const supabase = await createClient()
-
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('publications').select('title').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Publication ${id}`

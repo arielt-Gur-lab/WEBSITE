@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateGalleryImageSchema } from "@/lib/schemas/server-actions"
 import type { Database } from "@/lib/types/database"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 type GalleryImageInsert = Database["public"]["Tables"]["gallery_images"]["Insert"]
 
@@ -22,9 +23,16 @@ export async function createGalleryImage(data: {
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
 
+  const auth = await getAdminAuth()
   const projectId = data.project_id && data.project_id.trim() ? data.project_id : null
+  if (auth?.role === "lab_partner") {
+    if (projectId && !auth.allowedProjectIds?.includes(projectId)) {
+      return { error: "Forbidden" }
+    }
+  }
+
   const insertPayload: GalleryImageInsert = {
     title: data.title,
     description: data.description ?? null,
@@ -72,7 +80,24 @@ export async function updateGalleryImage(id: string, data: unknown) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  const { data: existingRow } = await supabase
+    .from("gallery_images")
+    .select("project_id")
+    .eq("id", id)
+    .single()
+  const currentProjectId = (existingRow as { project_id?: string | null } | null)?.project_id ?? null
+  const newProjectId = parsed.data.project_id !== undefined
+    ? (parsed.data.project_id === "" ? null : parsed.data.project_id)
+    : currentProjectId
+  if (auth?.role === "lab_partner") {
+    const allowed = auth.allowedProjectIds ?? []
+    const allowedCurrent = currentProjectId == null || allowed.includes(currentProjectId)
+    const allowedNew = newProjectId == null || allowed.includes(newProjectId)
+    if (!allowedCurrent || !allowedNew) return { error: "Forbidden" }
+  }
 
   type GalleryImageUpdate = Database["public"]["Tables"]["gallery_images"]["Update"]
   const updateData: GalleryImageUpdate = {
@@ -112,11 +137,16 @@ export async function updateGalleryImage(id: string, data: unknown) {
 export async function deleteGalleryImage(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
 
   const { data: existing } = await supabase.from('gallery_images').select('title, project_id').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Gallery image ${id}`
   const projectId = (existing as { project_id?: string | null } | null)?.project_id
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner" && projectId != null && !auth.allowedProjectIds?.includes(projectId)) {
+    return { error: "Forbidden" }
+  }
 
   const { error } = await supabase.from('gallery_images').delete().eq('id', id)
   if (error) return { error: error.message }

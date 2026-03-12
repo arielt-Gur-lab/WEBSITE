@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { getAdminAuth, canManageSiteSettings } from "@/lib/auth/admin-roles"
 
 export type SiteSettingKey =
   | "contact_email"
@@ -34,6 +35,11 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
 
   if (!user) {
     return { error: "Not authenticated" }
+  }
+
+  const auth = await getAdminAuth()
+  if (!canManageSiteSettings(auth)) {
+    return { error: "Forbidden" }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

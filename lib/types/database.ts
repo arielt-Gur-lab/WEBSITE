@@ -518,18 +518,35 @@ export type Database = {
           email: string
           added_at: string
           added_by: string | null
+          role: 'admin' | 'assistant_admin' | 'lab_partner'
         }
         Insert: {
           id?: string
           email: string
           added_at?: string
           added_by?: string | null
+          role?: 'admin' | 'assistant_admin' | 'lab_partner'
         }
         Update: {
           id?: string
           email?: string
           added_at?: string
           added_by?: string | null
+          role?: 'admin' | 'assistant_admin' | 'lab_partner'
+        }
+      }
+      admin_project_access: {
+        Row: {
+          admin_allowlist_id: string
+          project_id: string
+        }
+        Insert: {
+          admin_allowlist_id: string
+          project_id: string
+        }
+        Update: {
+          admin_allowlist_id?: string
+          project_id?: string
         }
       }
       doi_cache: {
@@ -576,6 +593,7 @@ export type Database = {
     Enums: {
       lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
       project_status: 'active' | 'completed' | 'paused'
+      admin_role: 'admin' | 'assistant_admin' | 'lab_partner'
     }
   }
 }

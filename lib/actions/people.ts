@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updatePersonSchema } from "@/lib/schemas/server-actions"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 export async function createPerson(data: {
   first_name: string
@@ -26,10 +27,10 @@ export async function createPerson(data: {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: person, error } = await supabase
     .from('people')
@@ -69,9 +70,10 @@ export async function updatePerson(id: string, data: unknown) {
 
   const { data: { user } } = await supabase.auth.getUser()
   
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: person, error } = await supabase
     .from('people')
@@ -104,12 +106,11 @@ export async function updatePerson(id: string, data: unknown) {
 
 export async function deletePerson(id: string) {
   const supabase = await createClient()
-
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('people').select('first_name, last_name').eq('id', id).single()
   const ex = existing as { first_name?: string; last_name?: string } | null

@@ -47,9 +47,11 @@ interface Project {
 
 interface ProjectsClientProps {
   initialProjects: Project[]
+  /** When false, hide "New Project" / create buttons (e.g. for lab_partner role). Default true. */
+  allowCreate?: boolean
 }
 
-export default function ProjectsClient({ initialProjects }: ProjectsClientProps) {
+export default function ProjectsClient({ initialProjects, allowCreate = true }: ProjectsClientProps) {
   const router = useRouter()
   const { toast } = useToast()
   const [projects, setProjects] = useState(initialProjects)
@@ -129,11 +131,13 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
               label="Import"
               confirmMessage="This will replace all projects and project-team links. Continue?"
             />
-            <Button onClick={handleCreateProject} disabled={creating}>
-              {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              <Plus className="h-4 w-4 mr-2" />
-              New Project
-            </Button>
+            {allowCreate && (
+              <Button onClick={handleCreateProject} disabled={creating}>
+                {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                <Plus className="h-4 w-4 mr-2" />
+                New Project
+              </Button>
+            )}
           </div>
         </div>
 
@@ -147,12 +151,16 @@ export default function ProjectsClient({ initialProjects }: ProjectsClientProps)
           <CardContent>
             {projects.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No projects yet.</p>
-                <Button onClick={handleCreateProject} disabled={creating}>
-                  {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Project
-                </Button>
+                <p className="text-muted-foreground mb-4">
+                  {allowCreate ? "No projects yet." : "No projects assigned to you."}
+                </p>
+                {allowCreate && (
+                  <Button onClick={handleCreateProject} disabled={creating}>
+                    {creating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Your First Project
+                  </Button>
+                )}
               </div>
             ) : (
               <SortableAdminList items={projects} onReorder={handleReorder}>

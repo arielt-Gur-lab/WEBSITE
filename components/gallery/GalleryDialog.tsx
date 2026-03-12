@@ -43,6 +43,8 @@ interface ProjectOption {
 interface GalleryDialogProps {
   galleryImage?: GalleryImage | null
   projects?: ProjectOption[]
+  /** When set, project selector is hidden and this id is used for new images (e.g. from project edit page). */
+  fixedProjectId?: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -58,6 +60,7 @@ const CATEGORIES = [
 export default function GalleryDialog({
   galleryImage,
   projects = [],
+  fixedProjectId,
   open,
   onOpenChange,
 }: GalleryDialogProps) {
@@ -72,7 +75,7 @@ export default function GalleryDialog({
     category: galleryImage?.category || "general",
     taken_date: galleryImage?.taken_date || "",
     tags: galleryImage?.tags?.join(", ") || "",
-    project_id: galleryImage?.project_id || "",
+    project_id: galleryImage?.project_id || fixedProjectId || "",
   })
   const { toast } = useToast()
   const router = useRouter()
@@ -104,10 +107,10 @@ export default function GalleryDialog({
         category: "general",
         taken_date: "",
         tags: "",
-        project_id: "",
+        project_id: fixedProjectId || "",
       })
     }
-  }, [galleryImage, open])
+  }, [galleryImage, open, fixedProjectId])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -143,7 +146,7 @@ export default function GalleryDialog({
             category: formData.category,
             taken_date: formData.taken_date || null,
             tags: tagsArray,
-            project_id: formData.project_id || null,
+            project_id: fixedProjectId || formData.project_id || null,
           })
 
       if (result.error) {
@@ -232,8 +235,8 @@ export default function GalleryDialog({
             )}
           </div>
 
-          {/* Project (optional) */}
-          {projects.length > 0 && (
+          {/* Project (optional); hidden when fixedProjectId is set */}
+          {projects.length > 0 && !fixedProjectId && (
             <div>
               <Label htmlFor="project">Project</Label>
               <Select

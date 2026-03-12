@@ -34,8 +34,11 @@ import {
   Eye,
   EyeOff,
   FlaskConical,
+  Images,
+  Plus,
   Users,
 } from "lucide-react"
+import GalleryDialog from "@/components/gallery/GalleryDialog"
 
 interface Theme {
   id: string
@@ -76,12 +79,21 @@ interface Project {
   theme?: { id: string; name: string } | null
 }
 
+interface GalleryImageItem {
+  id: string
+  title: string
+  image_url: string
+  thumbnail_url?: string | null
+  project_id?: string | null
+}
+
 interface ProjectEditPageClientProps {
   project: Project
   themes: Theme[]
   people: Person[]
   initialPersonIds: string[]
   initialThemeIds?: string[]
+  projectImages?: GalleryImageItem[]
 }
 
 function ThemesPicker({
@@ -201,6 +213,7 @@ export default function ProjectEditPageClient({
   people,
   initialPersonIds,
   initialThemeIds = [],
+  projectImages = [],
 }: ProjectEditPageClientProps) {
   const [project, setProject] = useState(initialProject)
   const [personIds, setPersonIds] = useState(initialPersonIds)
@@ -209,6 +222,7 @@ export default function ProjectEditPageClient({
   const [saving, setSaving] = useState(false)
   const [togglingVisibility, setTogglingVisibility] = useState(false)
   const [editDraft, setEditDraft] = useState<Record<string, unknown>>({})
+  const [addImageOpen, setAddImageOpen] = useState(false)
   const { toast } = useToast()
   const router = useRouter()
 
@@ -469,6 +483,42 @@ export default function ProjectEditPageClient({
               )}
             </div>
           </EditableBlock>
+
+          {/* Project images */}
+          <div className="rounded-xl border bg-card p-6">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Images className="h-5 w-5" />
+                Project images
+              </h2>
+              <Button type="button" variant="outline" size="sm" onClick={() => setAddImageOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add image
+              </Button>
+            </div>
+            {projectImages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No images linked to this project yet.</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {projectImages.map((img) => (
+                  <a
+                    key={img.id}
+                    href={img.image_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-lg overflow-hidden border bg-muted aspect-square"
+                  >
+                    <img
+                      src={img.thumbnail_url || img.image_url}
+                      alt={img.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <p className="p-2 text-xs font-medium truncate">{img.title}</p>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Title block */}
           <EditableBlock
@@ -887,6 +937,13 @@ export default function ProjectEditPageClient({
           </div>
         </div>
       </ContentSection>
+
+      <GalleryDialog
+        open={addImageOpen}
+        onOpenChange={setAddImageOpen}
+        fixedProjectId={project.id}
+        projects={[]}
+      />
     </div>
   )
 }

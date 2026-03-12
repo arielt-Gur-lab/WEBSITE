@@ -5,6 +5,7 @@ import { getProjectPersonIds, getProjectThemeIds } from "@/lib/db/queries"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateProjectSchema } from "@/lib/schemas/server-actions"
+import { getAdminAuth, canAccessProject } from "@/lib/auth/admin-roles"
 
 const projectInsertKeys = [
   "title", "slug", "description", "theme_id", "status",
@@ -40,9 +41,11 @@ export async function createProject(data: {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!auth || (auth.role !== "admin" && auth.role !== "assistant_admin")) {
+    return { error: "Forbidden" }
   }
 
   const payload: Record<string, unknown> = {
@@ -101,7 +104,12 @@ export async function createProject(data: {
 export async function createProjectDraft() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!auth || (auth.role !== "admin" && auth.role !== "assistant_admin")) {
+    return { error: "Forbidden" }
+  }
 
   const slug = `new-project-${crypto.randomUUID().slice(0, 8)}`
   const payload = {
@@ -174,12 +182,11 @@ export async function updateProject(id: string, data: {
   grant_url?: string | null
 }) {
   const supabase = await createClient()
-
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, id)) return { error: "Forbidden" }
 
   const sanitized = { ...data }
   if (sanitized.theme_id === "none" || sanitized.theme_id === "") {
@@ -233,12 +240,11 @@ export async function updateProject(id: string, data: {
 
 export async function deleteProject(id: string) {
   const supabase = await createClient()
-
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, id)) return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('projects').select('title, slug').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Project ${id}`
@@ -272,7 +278,10 @@ export async function deleteProject(id: string) {
 export async function setProjectPeople(projectId: string, personIds: string[]) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, projectId)) return { error: "Forbidden" }
 
   const { data: project } = await supabase
     .from('projects')
@@ -306,7 +315,10 @@ export async function fetchProjectPersonIds(projectId: string): Promise<string[]
 export async function setProjectThemes(projectId: string, themeIds: string[]) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, projectId)) return { error: "Forbidden" }
 
   const { data: project } = await supabase
     .from('projects')
@@ -340,7 +352,10 @@ export async function fetchProjectThemeIds(projectId: string): Promise<string[]>
 export async function toggleProjectVisibility(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, id)) return { error: "Forbidden" }
 
   const { data: row } = await supabase
     .from('projects')
@@ -377,7 +392,12 @@ export async function toggleProjectVisibility(id: string) {
 export async function updateProjectOrder(updates: { id: string; display_order: number }[]) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  for (const { id } of updates) {
+    if (!canAccessProject(auth, id)) return { error: "Forbidden" }
+  }
 
   for (const { id, display_order } of updates) {
     const { error } = await supabase

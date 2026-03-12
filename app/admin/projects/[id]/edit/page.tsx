@@ -4,8 +4,10 @@ import {
   getProjectByIdForAdmin,
   getProjectPersonIds,
   getProjectThemeIds,
+  getGalleryImagesByProjectId,
 } from "@/lib/db/queries"
 import ProjectEditPageClient from "@/components/projects/ProjectEditPageClient"
+import { getAdminAuth, canAccessProject } from "@/lib/auth/admin-roles"
 
 export const dynamic = "force-dynamic"
 
@@ -15,11 +17,14 @@ interface PageProps {
 
 export default async function AdminProjectEditPage({ params }: PageProps) {
   const { id } = await params
+  const auth = await getAdminAuth()
+  if (!canAccessProject(auth, id)) notFound()
 
-  const [project, teamIds, themeIds] = await Promise.all([
+  const [project, teamIds, themeIds, projectImages] = await Promise.all([
     getProjectByIdForAdmin(id),
     getProjectPersonIds(id),
     getProjectThemeIds(id),
+    getGalleryImagesByProjectId(id),
   ])
   if (!project) notFound()
 
@@ -41,6 +46,7 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
       people={people || []}
       initialPersonIds={teamIds || []}
       initialThemeIds={themeIds || []}
+      projectImages={projectImages}
     />
   )
 }

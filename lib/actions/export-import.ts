@@ -20,11 +20,14 @@ import { stripMetadata } from "@/lib/export-import/schema"
 
 async function requireAuth() {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     return { error: "Not authenticated", supabase: null as unknown as Awaited<ReturnType<typeof createClient>> }
+  }
+  const { getAdminAuth } = await import("@/lib/auth/admin-roles")
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") {
+    return { error: "Forbidden", supabase: null as unknown as Awaited<ReturnType<typeof createClient>> }
   }
   return { error: null, supabase }
 }

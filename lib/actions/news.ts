@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import type { Database } from "@/lib/types/database"
 import { logAdminAction } from "./admin-log"
 import { updateNewsItemSchema } from "@/lib/schemas/server-actions"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 type NewsItemInsert = Database["public"]["Tables"]["news_items"]["Insert"]
 
@@ -21,7 +22,13 @@ export async function createNewsItem(data: {
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  const linkedProjectId = data.linked_project_id ?? null
+  if (auth?.role === "lab_partner" && linkedProjectId != null && !auth.allowedProjectIds?.includes(linkedProjectId)) {
+    return { error: "Forbidden" }
+  }
 
   const { published_at, ...rest } = data
   const slug =
@@ -76,7 +83,19 @@ export async function updateNewsItem(id: string, data: unknown) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  const { data: existingRow } = await supabase.from("news_items").select("linked_project_id").eq("id", id).single()
+  const currentLinked = (existingRow as { linked_project_id?: string | null } | null)?.linked_project_id ?? null
+  const newLinked = parsed.data.linked_project_id !== undefined
+    ? (parsed.data.linked_project_id === "" ? null : parsed.data.linked_project_id)
+    : currentLinked
+  if (auth?.role === "lab_partner") {
+    const allowed = auth.allowedProjectIds ?? []
+    if (currentLinked != null && !allowed.includes(currentLinked)) return { error: "Forbidden" }
+    if (newLinked != null && !allowed.includes(newLinked)) return { error: "Forbidden" }
+  }
 
   const { published_at, published_date, ...rest } = parsed.data
   const effectiveDate = published_at ?? published_date
@@ -113,10 +132,16 @@ export async function updateNewsItem(id: string, data: unknown) {
 export async function deleteNewsItem(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
 
-  const { data: existing } = await supabase.from('news_items').select('title').eq('id', id).single()
+  const { data: existing } = await supabase.from('news_items').select('title, linked_project_id').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `News ${id}`
+  const linkedProjectId = (existing as { linked_project_id?: string | null } | null)?.linked_project_id ?? null
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner" && linkedProjectId != null && !auth.allowedProjectIds?.includes(linkedProjectId)) {
+    return { error: "Forbidden" }
+  }
 
   const { error } = await supabase.from('news_items').delete().eq('id', id)
   if (error) return { error: error.message }

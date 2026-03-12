@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateCapabilitySchema } from "@/lib/schemas/server-actions"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 function slugify(name: string): string {
   return name
@@ -33,7 +34,10 @@ export async function createCapability(data: {
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const slug = data.slug?.trim() || slugify(data.name)
   const insertData = {
@@ -94,7 +98,10 @@ export async function updateCapability(id: string, data: unknown) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: capability, error } = await supabase
     .from('capabilities')
@@ -124,7 +131,10 @@ export async function updateCapability(id: string, data: unknown) {
 export async function deleteCapability(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('capabilities').select('name, slug').eq('id', id).single()
   const entityLabel = (existing as { name?: string } | null)?.name ?? `Capability ${id}`
@@ -150,7 +160,10 @@ export async function deleteCapability(id: string) {
 export async function toggleCapabilityVisibility(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: row } = await supabase
     .from('capabilities')

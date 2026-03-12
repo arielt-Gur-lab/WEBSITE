@@ -12,7 +12,7 @@ import NewsDialog from "@/components/news/NewsDialog"
 import { createProjectDraft } from "@/lib/actions/projects"
 import { updateSiteSetting } from "@/lib/actions/site-settings"
 import { useToast } from "@/components/ui/use-toast"
-import { Loader2 } from "lucide-react"
+import { Loader2, Users } from "lucide-react"
 import {
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
@@ -24,6 +24,7 @@ import { NetworkBordersDialog } from "@/components/admin/NetworkBordersDialog"
 import { Plus, FileText, Type, Megaphone, Palette, Network } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
+import type { AdminAuth } from "@/lib/auth/admin-roles"
 
 interface Theme {
   id: string
@@ -38,6 +39,7 @@ interface Person {
 }
 
 interface AdminDashboardClientProps {
+  adminAuth: AdminAuth | null
   counts: {
     themes: number
     projects: number
@@ -48,6 +50,7 @@ interface AdminDashboardClientProps {
   }
   themes: Theme[]
   people: Person[]
+  partnerProjects: { id: string; title: string; slug: string }[]
   userEmail: string
   siteSettings: Record<string, string>
 }
@@ -73,14 +76,20 @@ const DEFAULTS: Record<string, string> = {
 }
 
 export default function AdminDashboardClient({
+  adminAuth,
   counts,
   themes,
   people,
+  partnerProjects,
   userEmail,
   siteSettings,
 }: AdminDashboardClientProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const role = adminAuth?.role ?? "admin"
+  const showSiteContent = role === "admin"
+  const showUsersCard = role === "admin"
+  const isLabPartner = role === "lab_partner"
   const navbarLeafSeparatorEnabled = siteSettings.navbar_leaf_separator_enabled !== "false"
   const [personOpen, setPersonOpen] = useState(false)
   const [projectCreating, setProjectCreating] = useState(false)
@@ -141,115 +150,172 @@ export default function AdminDashboardClient({
         <p className="text-muted-foreground">Welcome back, {userEmail}</p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Research Areas</CardTitle>
-            <CardDescription>{counts.themes} themes</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/themes">Manage Themes</Link>
-            </Button>
-          </CardContent>
-        </Card>
+      {isLabPartner ? (
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>My Projects</CardTitle>
+              <CardDescription>
+                {partnerProjects.length} project(s) you can edit
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {partnerProjects.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No projects assigned yet.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {partnerProjects.map((p) => (
+                    <li key={p.id}>
+                      <Button asChild variant="outline" className="w-full justify-start">
+                        <Link href={`/admin/projects/${p.id}/edit`}>{p.title}</Link>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Gallery</CardTitle>
+              <CardDescription>Images linked to your projects</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/gallery">Manage Gallery</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-3 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Research Areas</CardTitle>
+              <CardDescription>{counts.themes} themes</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/themes">Manage Themes</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects</CardTitle>
-            <CardDescription>{counts.projects} projects</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="default"
-              className="w-full"
-              disabled={projectCreating}
-              onClick={async () => {
-                setProjectCreating(true)
-                const res = await createProjectDraft()
-                setProjectCreating(false)
-                if (res.error) {
-                  toast({ variant: "destructive", title: "Error creating project", description: res.error })
-                  return
-                }
-                if (res.data?.id) router.push(`/admin/projects/${res.data.id}/edit`)
-              }}
-            >
-              {projectCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              <Plus className="h-4 w-4 mr-2" />
-              Quick Add
-            </Button>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/projects">Manage Projects</Link>
-            </Button>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Projects</CardTitle>
+              <CardDescription>{counts.projects} projects</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button
+                variant="default"
+                className="w-full"
+                disabled={projectCreating}
+                onClick={async () => {
+                  setProjectCreating(true)
+                  const res = await createProjectDraft()
+                  setProjectCreating(false)
+                  if (res.error) {
+                    toast({ variant: "destructive", title: "Error creating project", description: res.error })
+                    return
+                  }
+                  if (res.data?.id) router.push(`/admin/projects/${res.data.id}/edit`)
+                }}
+              >
+                {projectCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                <Plus className="h-4 w-4 mr-2" />
+                Quick Add
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/projects">Manage Projects</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Lab Members</CardTitle>
-            <CardDescription>{counts.people} people</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="default"
-              className="w-full"
-              onClick={() => setPersonOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Quick Add
-            </Button>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/people">Manage People</Link>
-            </Button>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Lab Members</CardTitle>
+              <CardDescription>{counts.people} people</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={() => setPersonOpen(true)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Quick Add
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/people">Manage People</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Publications</CardTitle>
-            <CardDescription>{counts.publications} publications</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/publications">Manage Publications</Link>
-            </Button>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Publications</CardTitle>
+              <CardDescription>{counts.publications} publications</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/publications">Manage Publications</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Capabilities</CardTitle>
-            <CardDescription>{counts.capabilities} capabilities</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/capabilities">Manage Capabilities</Link>
-            </Button>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Capabilities</CardTitle>
+              <CardDescription>{counts.capabilities} capabilities</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/capabilities">Manage Capabilities</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>News & Events</CardTitle>
-            <CardDescription>{counts.news} news items</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="default"
-              className="w-full"
-              onClick={() => setNewsOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Quick Add
-            </Button>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/admin/news">Manage News</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>News & Events</CardTitle>
+              <CardDescription>{counts.news} news items</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={() => setNewsOpen(true)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Quick Add
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/admin/news">Manage News</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
+          {showUsersCard && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  Users
+                </CardTitle>
+                <CardDescription>Manage admin users and roles</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/admin/users">Manage Users</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {showSiteContent && (
       <Card>
         <CardHeader>
           <CardTitle>Site Content</CardTitle>
@@ -417,6 +483,7 @@ export default function AdminDashboardClient({
           </Button>
         </CardContent>
       </Card>
+      )}
 
       <NetworkBordersDialog
         open={networkBordersOpen}

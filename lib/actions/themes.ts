@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
+import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 export async function createTheme(data: {
   name: string
@@ -13,10 +14,10 @@ export async function createTheme(data: {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: theme, error } = await supabase
     .from('themes')
@@ -55,10 +56,10 @@ export async function updateTheme(id: string, data: {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: theme, error } = await supabase
     .from('themes')
@@ -91,12 +92,11 @@ export async function updateTheme(id: string, data: {
 
 export async function deleteTheme(id: string) {
   const supabase = await createClient()
-
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Not authenticated' }
-  }
+  if (!user) return { error: "Not authenticated" }
+
+  const auth = await getAdminAuth()
+  if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('themes').select('name').eq('id', id).single()
   const entityLabel = (existing as { name?: string } | null)?.name ?? `Theme ${id}`
