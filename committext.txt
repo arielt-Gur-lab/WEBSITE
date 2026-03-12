@@ -1,1 +1,4 @@
-improve gallery filtering and connection to project
+Fix Vercel deploy: gallery insert/update types and queries Set iteration
+
+- lib/actions/gallery.ts: use Database Insert/Update types for payloads; insert/update with "as never" for Supabase client typings; fix revalidatePath slug (extract slug variable to avoid null cast)
+- lib/db/queries.ts: getProjectsWithGalleryImages use Array.from(new Set(...)) instead of [...new Set(...)] for ES target compatibility

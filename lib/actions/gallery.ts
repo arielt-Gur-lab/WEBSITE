@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateGalleryImageSchema } from "@/lib/schemas/server-actions"
+import type { Database } from "@/lib/types/database"
+
+type GalleryImageInsert = Database["public"]["Tables"]["gallery_images"]["Insert"]
 
 export async function createGalleryImage(data: {
   title: string
@@ -22,10 +25,22 @@ export async function createGalleryImage(data: {
   if (!user) return { error: 'Not authenticated' }
 
   const projectId = data.project_id && data.project_id.trim() ? data.project_id : null
-  const insertPayload = { ...data, project_id: projectId, updated_by: user.id }
+  const insertPayload: GalleryImageInsert = {
+    title: data.title,
+    description: data.description ?? null,
+    image_url: data.image_url,
+    thumbnail_url: data.thumbnail_url ?? null,
+    image_display_width: data.image_display_width ?? null,
+    image_display_height: data.image_display_height ?? null,
+    category: data.category,
+    taken_date: data.taken_date ?? null,
+    tags: data.tags,
+    project_id: projectId ?? null,
+    updated_by: user.id,
+  }
   const { data: galleryImage, error } = await supabase
     .from('gallery_images')
-    .insert(insertPayload as Record<string, unknown>)
+    .insert(insertPayload as never)
     .select()
     .single()
 
@@ -43,7 +58,8 @@ export async function createGalleryImage(data: {
   revalidatePath('/gallery')
   if (projectId) {
     const { data: proj } = await supabase.from('projects').select('slug').eq('id', projectId).single()
-    if ((proj as { slug?: string } | null)?.slug) revalidatePath(`/projects/${(proj as { slug: string }).slug}`)
+    const slug = (proj as { slug?: string } | null)?.slug
+    if (slug) revalidatePath(`/projects/${slug}`)
   }
   return { data: galleryImage, error: null }
 }
@@ -58,12 +74,16 @@ export async function updateGalleryImage(id: string, data: unknown) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  const updateData = { ...parsed.data, updated_by: user.id } as Record<string, unknown>
+  type GalleryImageUpdate = Database["public"]["Tables"]["gallery_images"]["Update"]
+  const updateData: GalleryImageUpdate = {
+    ...parsed.data,
+    updated_by: user.id,
+  }
   if (updateData.project_id === '') updateData.project_id = null
 
   const { data: galleryImage, error } = await supabase
     .from('gallery_images')
-    .update(updateData)
+    .update(updateData as never)
     .eq('id', id)
     .select()
     .single()
@@ -83,7 +103,8 @@ export async function updateGalleryImage(id: string, data: unknown) {
   const projectId = (galleryImage as { project_id?: string | null })?.project_id
   if (projectId) {
     const { data: proj } = await supabase.from('projects').select('slug').eq('id', projectId).single()
-    if ((proj as { slug?: string } | null)?.slug) revalidatePath(`/projects/${(proj as { slug: string }).slug}`)
+    const slug = (proj as { slug?: string } | null)?.slug
+    if (slug) revalidatePath(`/projects/${slug}`)
   }
   return { data: galleryImage, error: null }
 }
@@ -112,7 +133,8 @@ export async function deleteGalleryImage(id: string) {
   revalidatePath('/gallery')
   if (projectId) {
     const { data: proj } = await supabase.from('projects').select('slug').eq('id', projectId).single()
-    if ((proj as { slug?: string } | null)?.slug) revalidatePath(`/projects/${(proj as { slug: string }).slug}`)
+    const slug = (proj as { slug?: string } | null)?.slug
+    if (slug) revalidatePath(`/projects/${slug}`)
   }
   return { error: null }
 }

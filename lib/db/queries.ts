@@ -303,7 +303,7 @@ export async function getProjectsWithGalleryImages(): Promise<{ id: string; slug
     .from('gallery_images')
     .select('project_id')
     .not('project_id', 'is', null)
-  const projectIds = [...new Set((rows || []).map((r: { project_id: string }) => r.project_id).filter(Boolean))]
+  const projectIds = Array.from(new Set((rows || []).map((r: { project_id: string }) => r.project_id).filter(Boolean)))
   if (projectIds.length === 0) return []
   const { data: projects } = await supabase
     .from('projects')

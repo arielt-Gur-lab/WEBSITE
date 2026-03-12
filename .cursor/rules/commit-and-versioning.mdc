@@ -1,0 +1,20 @@
+---
+description: Commit summary and versioning workflow for the project
+alwaysApply: true
+---
+
+# Commit Summary and Versioning
+
+## Commit summary (committext.txt)
+
+- **At the end of every edit, fix, upgrade, or any change to code or project files**, when the operation is finished, you **must** write a short commit summary to the file **`committext.txt`** in the project root.
+- The summary should be clear enough for the user to push the change to Git (e.g. via `commit.bat` which uses `git commit -F committext.txt`).
+- Write in one or a few lines: what was done, which area (e.g. gallery, docs, admin), and if relevant the version or scope (e.g. "Gallery–project link", "Docs reorg", "Fix X in Y").
+
+## Versioning
+
+- The project works with **versions** (e.g. v1.12, main). Take this into account in every session.
+- **Before or at the start of work**, ask the user:
+  1. **Which version we are working on** (e.g. main, v1.12-dev, or a new version name).
+  2. **Whether the result of this work should be considered a new version** (e.g. a release or a new dev branch).
+- Use the answers to tailor messages and, if requested, to suggest branch/tag or to mention the version in the commit summary in `committext.txt`.
