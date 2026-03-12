@@ -31,10 +31,18 @@ interface GalleryImage {
   category: string
   taken_date: string | null
   tags: string[]
+  project_id?: string | null
+}
+
+interface ProjectOption {
+  id: string
+  slug: string
+  title: string
 }
 
 interface GalleryDialogProps {
   galleryImage?: GalleryImage | null
+  projects?: ProjectOption[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -49,6 +57,7 @@ const CATEGORIES = [
 
 export default function GalleryDialog({
   galleryImage,
+  projects = [],
   open,
   onOpenChange,
 }: GalleryDialogProps) {
@@ -63,6 +72,7 @@ export default function GalleryDialog({
     category: galleryImage?.category || "general",
     taken_date: galleryImage?.taken_date || "",
     tags: galleryImage?.tags?.join(", ") || "",
+    project_id: galleryImage?.project_id || "",
   })
   const { toast } = useToast()
   const router = useRouter()
@@ -81,6 +91,7 @@ export default function GalleryDialog({
         category: galleryImage.category || "general",
         taken_date: galleryImage.taken_date || "",
         tags: galleryImage.tags?.join(", ") || "",
+        project_id: galleryImage.project_id || "",
       })
     } else {
       setFormData({
@@ -93,6 +104,7 @@ export default function GalleryDialog({
         category: "general",
         taken_date: "",
         tags: "",
+        project_id: "",
       })
     }
   }, [galleryImage, open])
@@ -119,6 +131,7 @@ export default function GalleryDialog({
             category: formData.category,
             taken_date: formData.taken_date || null,
             tags: tagsArray,
+            project_id: formData.project_id || null,
           })
         : await createGalleryImage({
             title: formData.title,
@@ -130,6 +143,7 @@ export default function GalleryDialog({
             category: formData.category,
             taken_date: formData.taken_date || null,
             tags: tagsArray,
+            project_id: formData.project_id || null,
           })
 
       if (result.error) {
@@ -217,6 +231,30 @@ export default function GalleryDialog({
               </div>
             )}
           </div>
+
+          {/* Project (optional) */}
+          {projects.length > 0 && (
+            <div>
+              <Label htmlFor="project">Project</Label>
+              <Select
+                value={formData.project_id || "none"}
+                onValueChange={(value) => setFormData({ ...formData, project_id: value === "none" ? "" : value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="No project" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No project</SelectItem>
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Link this image to a project to show it on the project page and in gallery filters.
+              </p>
+            </div>
+          )}
 
           {/* Category */}
           <div>

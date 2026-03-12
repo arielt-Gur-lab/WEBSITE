@@ -278,13 +278,36 @@ export async function getSiteSettings(): Promise<Record<string, string>> {
   return out
 }
 
-export async function getGalleryImages() {
+export async function getGalleryImages(projectId?: string) {
   const supabase = await createClient()
-  const { data } = await supabase
+  let query = supabase
     .from('gallery_images')
     .select('*')
     .order('display_order', { ascending: true })
     .order('taken_date', { ascending: false })
-  // gallery_images not in generated Database types
+  if (projectId) {
+    query = query.eq('project_id', projectId)
+  }
+  const { data } = await query
   return (data || []) as any[]
+}
+
+export async function getGalleryImagesByProjectId(projectId: string) {
+  return getGalleryImages(projectId)
+}
+
+/** Projects that have at least one gallery image (for gallery filter) */
+export async function getProjectsWithGalleryImages(): Promise<{ id: string; slug: string; title: string }[]> {
+  const supabase = await createClient()
+  const { data: rows } = await supabase
+    .from('gallery_images')
+    .select('project_id')
+    .not('project_id', 'is', null)
+  const projectIds = [...new Set((rows || []).map((r: { project_id: string }) => r.project_id).filter(Boolean))]
+  if (projectIds.length === 0) return []
+  const { data: projects } = await supabase
+    .from('projects')
+    .select('id, slug, title')
+    .in('id', projectIds)
+  return (projects || []) as { id: string; slug: string; title: string }[]
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
-import { getGalleryImages } from "@/lib/db/queries"
+import { getGalleryImages, getProjectsWithGalleryImages } from "@/lib/db/queries"
 import GalleryGrid from "@/components/gallery/GalleryGrid"
 
 export const revalidate = 3600
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 }
 
 export default async function GalleryPage() {
-  const images = await getGalleryImages()
+  const [images, projectsWithImages] = await Promise.all([
+    getGalleryImages(),
+    getProjectsWithGalleryImages(),
+  ])
 
   return (
     <>
@@ -26,7 +29,7 @@ export default async function GalleryPage() {
             <p className="text-muted-foreground">No images in the gallery yet.</p>
           </div>
         ) : (
-          <GalleryGrid images={images} />
+          <GalleryGrid images={images} projects={projectsWithImages} />
         )}
       </ContentSection>
     </>

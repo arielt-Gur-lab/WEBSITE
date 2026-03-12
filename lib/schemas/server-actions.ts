@@ -79,6 +79,7 @@ export const updateGalleryImageSchema = z.object({
   category: z.string().max(128).optional(),
   taken_date: z.string().optional().nullable().or(z.literal('')),
   tags: z.array(z.string()).optional(),
+  project_id: z.string().uuid().optional().nullable().or(z.literal('')),
 }).strict()
 
 /** Accepts URL, mailto:, relative path, empty, or null for CTA links */

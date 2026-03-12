@@ -418,6 +418,65 @@ export type Database = {
           updated_by?: string | null
         }
       }
+      gallery_images: {
+        Row: {
+          id: string
+          title: string
+          description: string | null
+          image_url: string
+          thumbnail_url: string | null
+          category: string
+          taken_date: string | null
+          photographer: string | null
+          tags: string[]
+          display_order: number
+          is_featured: boolean
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+          image_display_width: number | null
+          image_display_height: number | null
+          project_id: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          description?: string | null
+          image_url: string
+          thumbnail_url?: string | null
+          category?: string
+          taken_date?: string | null
+          photographer?: string | null
+          tags?: string[]
+          display_order?: number
+          is_featured?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          project_id?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          description?: string | null
+          image_url?: string
+          thumbnail_url?: string | null
+          category?: string
+          taken_date?: string | null
+          photographer?: string | null
+          tags?: string[]
+          display_order?: number
+          is_featured?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+          image_display_width?: number | null
+          image_display_height?: number | null
+          project_id?: string | null
+        }
+      }
       admin_activity_log: {
         Row: {
           id: string

@@ -1,0 +1,27 @@
+# Plant Pathology Lab Website — Documentation
+
+Documentation for the Gur Lab (Plant Pathology) website project.
+
+## Architecture & overview
+
+- [Architecture](architecture/ARCHITECTURE.md) — System overview, tech stack, patterns (ISR, auth, DB)
+- [Project summary](architecture/PROJECT_SUMMARY.md) — High-level project description
+
+## Guides
+
+- [Quickstart](guides/QUICKSTART.md) — Get the project running locally
+- [Migration instructions](guides/MIGRATION_INSTRUCTIONS.md) — Database and schema migrations
+- [Testing instructions](guides/TESTING_INSTRUCTIONS.md) — How to run and write tests
+- [PI demo script](guides/PI_DEMO_SCRIPT.md) — Demo walkthrough for principal investigators
+
+## Changelog & completion notes
+
+Summary and completion docs for features and fixes live in [changelog/](changelog/):
+
+- CRUD and implementation summaries (e.g. `COMPLETE_CRUD_SUMMARY.md`, `IMPLEMENTATION_COMPLETE.md`)
+- Visual and design updates (`DESIGN_REFRESH.md`, `VISUAL_OVERHAUL_COMPLETE.md`)
+- Database integration, themes, performance, RLS and other fixes
+
+## Testing reports
+
+- [Acceptance test report](testing/ACCEPTANCE_TEST_REPORT.md)

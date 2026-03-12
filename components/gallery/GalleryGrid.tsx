@@ -15,10 +15,21 @@ interface GalleryImage {
   taken_date: string | null
   photographer: string | null
   tags: string[]
+  project_id?: string | null
+}
+
+interface ProjectOption {
+  id: string
+  slug: string
+  title: string
 }
 
 interface GalleryGridProps {
   images: GalleryImage[]
+  /** When false, category filter row is hidden (e.g. when showing only one project's images) */
+  showCategoryFilter?: boolean
+  /** Projects that have gallery images; when provided, project filter is shown */
+  projects?: ProjectOption[]
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -29,14 +40,17 @@ const CATEGORY_LABELS: Record<string, string> = {
   equipment: 'Equipment',
 }
 
-export default function GalleryGrid({ images }: GalleryGridProps) {
+export default function GalleryGrid({ images, showCategoryFilter = true, projects = [] }: GalleryGridProps) {
   const [filter, setFilter] = useState<string>('general')
+  const [projectFilter, setProjectFilter] = useState<string>('all')
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
-  const filteredImages = filter === 'general' 
-    ? images 
-    : images.filter(img => img.category === filter)
+  const byCategory = filter === 'general' ? images : images.filter((img) => img.category === filter)
+  const filteredImages =
+    projectFilter === 'all'
+      ? byCategory
+      : byCategory.filter((img) => (img as GalleryImage & { project_id?: string }).project_id === projectFilter)
 
   const openLightbox = (index: number) => {
     setCurrentImageIndex(index)
@@ -54,6 +68,7 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
   return (
     <>
       {/* Category Filters */}
+      {showCategoryFilter && (
       <div className="flex flex-wrap gap-2 mb-8">
         <Button 
           type="button"
@@ -77,6 +92,35 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
           )
         })}
       </div>
+      )}
+
+      {/* Project Filters */}
+      {projects.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          <Button
+            type="button"
+            onClick={() => setProjectFilter('all')}
+            variant={projectFilter === 'all' ? 'default' : 'outline'}
+          >
+            All projects ({images.length})
+          </Button>
+          {projects.map((p) => {
+            const count = images.filter(
+              (img) => (img as GalleryImage & { project_id?: string }).project_id === p.id
+            ).length
+            return (
+              <Button
+                type="button"
+                key={p.id}
+                onClick={() => setProjectFilter(projectFilter === p.id ? 'all' : p.id)}
+                variant={projectFilter === p.id ? 'default' : 'outline'}
+              >
+                {p.title} ({count})
+              </Button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Gallery Grid */}
       {filteredImages.length === 0 ? (

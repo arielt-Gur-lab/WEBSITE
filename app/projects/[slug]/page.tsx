@@ -9,10 +9,12 @@ import {
   getProjectPeople,
   getProjectPublications,
   getNewsItemsByProjectId,
+  getGalleryImagesByProjectId,
 } from "@/lib/db/queries"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Calendar, ExternalLink, FlaskConical, BookOpen, Users, Newspaper } from "lucide-react"
+import { ArrowLeft, Calendar, ExternalLink, FlaskConical, BookOpen, Users, Newspaper, Images } from "lucide-react"
+import GalleryGrid from "@/components/gallery/GalleryGrid"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
 
@@ -54,10 +56,11 @@ export default async function ProjectPage({ params }: PageProps) {
   const project = await getProjectBySlug(slug)
   if (!project) notFound()
 
-  const [team, publications, news] = await Promise.all([
+  const [team, publications, news, projectImages] = await Promise.all([
     getProjectPeople(project.id),
     getProjectPublications(project.id),
     getNewsItemsByProjectId(project.id),
+    getGalleryImagesByProjectId(project.id),
   ])
 
   const startYear = project.start_date ? new Date(project.start_date).getFullYear() : null
@@ -193,6 +196,18 @@ export default async function ProjectPage({ params }: PageProps) {
           )}
         </div>
       </ContentSection>
+
+      {projectImages.length > 0 && (
+        <ContentSection>
+          <div className="max-w-6xl mx-auto">
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
+              <Images className="h-5 w-5" aria-hidden />
+              Project images
+            </h2>
+            <GalleryGrid images={projectImages} showCategoryFilter={false} />
+          </div>
+        </ContentSection>
+      )}
 
       {team.length > 0 && (
         <ContentSection>
