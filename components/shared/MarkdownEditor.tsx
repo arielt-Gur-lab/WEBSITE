@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ImageSourceField } from "@/components/shared/ImageSourceField"
+import { FigureCaption } from "@/lib/tiptap-figure"
 import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
 import { cn } from "@/lib/utils"
 import {
@@ -36,6 +38,7 @@ import {
   ListOrdered,
   Table as TableIcon,
   Link as LinkIcon,
+  Image as ImageIcon,
   Columns2,
   Rows2,
   Trash2,
@@ -43,6 +46,12 @@ import {
   Palette,
   FileText,
 } from "lucide-react"
+
+export type ImageDisplayMode = "plain" | "separated" | "caption"
+
+function escapeMarkdownAlt(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/]/g, "\\]")
+}
 
 /** TextStyle with renderMarkdown to emit [textStyle color="hex"]...[/textStyle] for MarkdownContent. */
 const TextStyleWithMarkdown = TextStyle.extend({
@@ -93,9 +102,10 @@ function createExtensions(placeholder: string) {
       HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
     }),
     Image.configure({
-      inline: false,
+      inline: true,
       allowBase64: false,
     }),
+    FigureCaption,
     Underline,
     TextStyleWithMarkdown,
     Color,
@@ -112,6 +122,8 @@ interface MarkdownEditorProps {
   minHeight?: string
   id?: string
   className?: string
+  /** Show image insert toolbar button and dialog (URL, upload, library). */
+  enableImageInsert?: boolean
 }
 
 function ToolbarButton({
@@ -153,6 +165,7 @@ export function MarkdownEditor({
   minHeight = "120px",
   id,
   className,
+  enableImageInsert = false,
 }: MarkdownEditorProps) {
   const lastEmittedRef = useRef<string>(value)
   const isInternalUpdate = useRef(false)
@@ -161,6 +174,11 @@ export function MarkdownEditor({
   const [embedDialogOpen, setEmbedDialogOpen] = useState(false)
   const [embedUrl, setEmbedUrl] = useState("")
   const [embedError, setEmbedError] = useState("")
+  const [imageDialogOpen, setImageDialogOpen] = useState(false)
+  const [imageUrl, setImageUrl] = useState("")
+  const [imageAlt, setImageAlt] = useState("")
+  const [imageDisplayMode, setImageDisplayMode] = useState<ImageDisplayMode>("plain")
+  const [imageError, setImageError] = useState("")
 
   const extensions = useMemo(() => createExtensions(placeholder), [placeholder])
 
@@ -272,6 +290,50 @@ export function MarkdownEditor({
     setEmbedDialogOpen(false)
   }, [editor, embedUrl])
 
+  const openImageDialog = useCallback(() => {
+    setImageUrl("")
+    setImageAlt("")
+    setImageDisplayMode("plain")
+    setImageError("")
+    setImageDialogOpen(true)
+  }, [])
+
+  const insertImage = useCallback(() => {
+    if (!editor) return
+    const src = imageUrl.trim()
+    if (!src) {
+      setImageError("Please choose or enter an image URL.")
+      return
+    }
+    const alt = imageAlt.trim()
+    const safeAlt = escapeMarkdownAlt(alt)
+
+    if (imageDisplayMode === "caption") {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "figureCaption",
+          attrs: { src, alt, caption: alt },
+        })
+        .run()
+    } else if (imageDisplayMode === "separated") {
+      editor
+        .chain()
+        .focus()
+        .insertContent(`\n\n![${safeAlt}](${src})\n\n`, { contentType: "markdown" })
+        .run()
+    } else {
+      editor
+        .chain()
+        .focus()
+        .insertContent(`![${safeAlt}](${src})`, { contentType: "markdown" })
+        .run()
+    }
+
+    setImageDialogOpen(false)
+  }, [editor, imageUrl, imageAlt, imageDisplayMode])
+
   if (!editor) {
     return (
       <div
@@ -346,6 +408,11 @@ export function MarkdownEditor({
         >
           <TableIcon className="h-4 w-4" />
         </ToolbarButton>
+        {enableImageInsert && (
+          <ToolbarButton onClick={openImageDialog} title="Insert image">
+            <ImageIcon className="h-4 w-4" />
+          </ToolbarButton>
+        )}
         <ToolbarButton
           onClick={openLinkDialog}
           isActive={editor.isActive("link")}
@@ -386,7 +453,7 @@ export function MarkdownEditor({
         </div>
       </div>
       <div
-        className="[&_.ProseMirror]:min-h-[80px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none"
+        className="[&_.ProseMirror]:min-h-[80px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_figure.content-image-caption]:my-4 [&_.ProseMirror_figure.content-image-caption]:rounded-lg [&_.ProseMirror_figure.content-image-caption]:border [&_.ProseMirror_figure.content-image-caption]:border-border [&_.ProseMirror_figure.content-image-caption]:overflow-hidden [&_.ProseMirror_figure.content-image-caption_img]:block [&_.ProseMirror_figure.content-image-caption_img]:w-full [&_.ProseMirror_figure.content-image-caption_img]:h-auto [&_.ProseMirror_figure.content-image-caption_figcaption]:px-3 [&_.ProseMirror_figure.content-image-caption_figcaption]:py-2 [&_.ProseMirror_figure.content-image-caption_figcaption]:text-sm [&_.ProseMirror_figure.content-image-caption_figcaption]:text-muted-foreground [&_.ProseMirror_figure.content-image-caption_figcaption]:bg-muted/40 [&_.ProseMirror_figure.content-image-caption_figcaption]:border-t [&_.ProseMirror_figure.content-image-caption_figcaption]:border-border"
         style={{ minHeight }}
       >
         <BubbleMenu
@@ -505,6 +572,89 @@ export function MarkdownEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {enableImageInsert && (
+        <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Insert image</DialogTitle>
+              <DialogDescription>
+                Upload an image, pick from the library, or paste a URL. Choose how it appears in the
+                text.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <ImageSourceField
+                id={`${id ?? "editor"}-image`}
+                label="Image"
+                value={imageUrl}
+                onChange={(v) => {
+                  setImageUrl(v)
+                  setImageError("")
+                }}
+                placeholder="https://example.com/image.jpg"
+                hint="Use Image URL, Public folder, or Upload."
+                previewSize="md"
+              />
+              <div className="grid gap-2">
+                <Label htmlFor={`${id ?? "editor"}-image-alt`}>
+                  Alt / caption text
+                </Label>
+                <Input
+                  id={`${id ?? "editor"}-image-alt`}
+                  value={imageAlt}
+                  onChange={(e) => setImageAlt(e.target.value)}
+                  placeholder="Short description of the image"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label>Display mode</Label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={imageDisplayMode === "plain" ? "default" : "outline"}
+                    onClick={() => setImageDisplayMode("plain")}
+                  >
+                    With text
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={imageDisplayMode === "separated" ? "default" : "outline"}
+                    onClick={() => setImageDisplayMode("separated")}
+                  >
+                    Between text
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={imageDisplayMode === "caption" ? "default" : "outline"}
+                    onClick={() => setImageDisplayMode("caption")}
+                  >
+                    Caption box
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {imageDisplayMode === "plain" &&
+                    "Inserts at the cursor with no extra blank lines."}
+                  {imageDisplayMode === "separated" &&
+                    "Adds a blank line above and below the image."}
+                  {imageDisplayMode === "caption" &&
+                    "Shows the image in a bordered box with caption text underneath."}
+                </p>
+              </div>
+              {imageError && <p className="text-sm text-destructive">{imageError}</p>}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setImageDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={insertImage}>Insert</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -1,1 +1,1 @@
-commit.bat: show committext.txt preview in bold bright cyan with magenta header before commit
+Project edit: add image insertion to Markdown editor (URL/upload/library) with plain, separated, and caption-box display modes; enable in all project text blocks.
