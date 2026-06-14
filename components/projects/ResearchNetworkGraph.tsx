@@ -14,10 +14,11 @@ const SVG_WIDTH = 960
 const SVG_HEIGHT = 700
 const CENTER_X = SVG_WIDTH / 2
 const CENTER_Y = SVG_HEIGHT / 2
-const THEME_RING_RADIUS = 265
-const PROJECT_MAX_RADIUS = 155
-const THEME_RADIUS = 26
+const THEME_RING_RADIUS = 285
+const PROJECT_MAX_RADIUS = 150
+const THEME_RADIUS = 52
 const PROJECT_RADIUS = 14
+const THEME_HIT_RADIUS = THEME_RADIUS + 10
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
 type PositionedNode = GraphNode & {
@@ -65,7 +66,11 @@ function themeLabelAnchor(angle: number): "start" | "middle" | "end" {
   return Math.cos(angle) > 0 ? "start" : "end"
 }
 
-function projectTitleLabelPosition(node: PositionedNode) {
+function projectTitleLabelPosition(node: PositionedNode): {
+  x: number
+  y: number
+  anchor: "start" | "middle" | "end"
+} {
   const dx = node.x - CENTER_X
   const dy = node.y - CENTER_Y
   const dist = Math.sqrt(dx * dx + dy * dy) || 1
@@ -114,6 +119,7 @@ export default function ResearchNetworkGraph({
   projectBorderColor = "#2563eb",
 }: ResearchNetworkGraphProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
+  const [hoveredThemeId, setHoveredThemeId] = useState<string | null>(null)
 
   const { graphData, adjacency, countsPerTheme } = useMemo(() => {
     const input = buildResearchGraph(
@@ -176,17 +182,17 @@ export default function ResearchNetworkGraph({
 
   const highlightedIds = useMemo(() => {
     const ids = new Set<string>()
-    if (hoveredNodeId) {
+    if (hoveredThemeId) {
+      ids.add(hoveredThemeId)
+      const projIds = adjacency.areaIdToProjectIds.get(hoveredThemeId) ?? []
+      projIds.forEach((id) => ids.add(id))
+    }
+    if (hoveredNodeId && hoveredNodeId !== hoveredThemeId) {
       ids.add(hoveredNodeId)
       const node = graphData.nodes.find((n) => n.id === hoveredNodeId)
-      if (node) {
-        if (node.type === "area") {
-          const projIds = adjacency.areaIdToProjectIds.get(hoveredNodeId) ?? []
-          projIds.forEach((id) => ids.add(id))
-        } else {
-          const areaIds = adjacency.projectIdToAreaIds.get(hoveredNodeId) ?? []
-          areaIds.forEach((id) => ids.add(id))
-        }
+      if (node?.type === "project") {
+        const areaIds = adjacency.projectIdToAreaIds.get(hoveredNodeId) ?? []
+        areaIds.forEach((id) => ids.add(id))
       }
     }
     if (selectedProjectId) {
@@ -195,7 +201,7 @@ export default function ResearchNetworkGraph({
       areaIds.forEach((id) => ids.add(id))
     }
     return ids
-  }, [hoveredNodeId, adjacency, graphData.nodes, selectedProjectId])
+  }, [hoveredThemeId, hoveredNodeId, adjacency, graphData.nodes, selectedProjectId])
 
   const getLinkEndpointId = (ep: unknown): string | null => {
     if (ep == null) return null
@@ -204,20 +210,24 @@ export default function ResearchNetworkGraph({
     return obj?.id != null ? String(obj.id) : null
   }
 
-  const hoveredNode = hoveredNodeId ? nodesById.get(hoveredNodeId) ?? null : null
+  const hoveredTheme = useMemo(() => {
+    if (!hoveredThemeId) return null
+    return themes.find((theme) => theme.id === hoveredThemeId) ?? null
+  }, [hoveredThemeId, themes])
+
+  const hoveredProjectNode = useMemo(() => {
+    if (!hoveredNodeId) return null
+    const node = graphData.nodes.find((n) => n.id === hoveredNodeId)
+    return node?.type === "project" ? node : null
+  }, [hoveredNodeId, graphData.nodes])
 
   const hoveredProject = useMemo(() => {
-    if (!hoveredNode || hoveredNode.type !== "project") return null
-    return projects.find((project) => project.id === hoveredNode.id) ?? null
-  }, [hoveredNode, projects])
+    if (!hoveredProjectNode) return null
+    return projects.find((project) => project.id === hoveredProjectNode.id) ?? null
+  }, [hoveredProjectNode, projects])
 
-  const hoveredTheme = useMemo(() => {
-    if (!hoveredNode || hoveredNode.type !== "area") return null
-    return themes.find((theme) => theme.id === hoveredNode.id) ?? null
-  }, [hoveredNode, themes])
-
-  const hoverThemeIds = hoveredNode?.type === "project"
-    ? adjacency.projectIdToAreaIds.get(hoveredNode.id) ?? []
+  const hoverThemeIds = hoveredProjectNode
+    ? adjacency.projectIdToAreaIds.get(hoveredProjectNode.id) ?? []
     : []
 
   const hoverThemes = useMemo(
@@ -225,11 +235,22 @@ export default function ResearchNetworkGraph({
     [themes, hoverThemeIds]
   )
 
-  const hoverProjects = useMemo(() => {
-    if (!hoveredNode || hoveredNode.type !== "area") return []
-    const projectIds = adjacency.areaIdToProjectIds.get(hoveredNode.id) ?? []
-    return projects.filter((project) => projectIds.includes(project.id))
-  }, [hoveredNode, adjacency.areaIdToProjectIds, projects])
+  const showProjectTitlesOnGraph = hoveredThemeId != null
+
+  const themeConnectedProjectIds = useMemo(() => {
+    if (!hoveredThemeId) return new Set<string>()
+    return new Set(adjacency.areaIdToProjectIds.get(hoveredThemeId) ?? [])
+  }, [hoveredThemeId, adjacency.areaIdToProjectIds])
+
+  const handleThemeHover = useCallback((themeId: string | null) => {
+    setHoveredThemeId(themeId)
+    setHoveredNodeId(themeId)
+  }, [])
+
+  const handleProjectHover = useCallback((projectId: string | null) => {
+    setHoveredNodeId(projectId)
+    if (projectId) setHoveredThemeId(null)
+  }, [])
 
   const handleNodeClick = useCallback(
     (node: GraphNode) => {
@@ -237,13 +258,6 @@ export default function ResearchNetworkGraph({
       onSelectProject(selectedProjectId === node.id ? null : node.id)
     },
     [onSelectProject, selectedProjectId]
-  )
-
-  const handleNodeHover = useCallback(
-    (nodeId: string | null) => {
-      setHoveredNodeId(nodeId)
-    },
-    []
   )
 
   const detailTitle = hoveredProject?.title ?? hoveredTheme?.name ?? "Hover a project or topic"
@@ -272,23 +286,6 @@ export default function ResearchNetworkGraph({
                   {theme.name}
                 </span>
               ))}
-            </div>
-          )}
-
-          {hoveredTheme && (
-            <div className="mt-4 max-h-[260px] space-y-2 overflow-y-auto pr-1">
-              {hoverProjects.length > 0 ? (
-                hoverProjects.map((project) => (
-                  <div
-                    key={project.id}
-                    className="rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-sm text-foreground"
-                  >
-                    {project.title}
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">No connected projects in this view.</p>
-              )}
             </div>
           )}
         </div>
@@ -403,6 +400,7 @@ export default function ResearchNetworkGraph({
               stroke="rgba(148, 163, 184, 0.18)"
               strokeWidth="1"
               strokeDasharray="4 6"
+              pointerEvents="none"
             />
 
             {linkSourceProjectId &&
@@ -429,46 +427,53 @@ export default function ResearchNetworkGraph({
 
             {positionedThemeNodes.map((node) => {
               const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(node.id)
-              const isHovered = hoveredNodeId === node.id
+              const isHovered = hoveredThemeId === node.id
               const stroke = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.35)
               const angle = node.angle ?? -Math.PI / 2
-              const labelDistance = THEME_RADIUS + 14
+              const labelDistance = THEME_RADIUS + 18
               const labelX = node.x + labelDistance * Math.cos(angle)
               const labelY = node.y + labelDistance * Math.sin(angle) + 4
               const labelAnchor = themeLabelAnchor(angle)
 
               return (
-                <g
-                  key={node.id}
-                  onMouseEnter={() => handleNodeHover(node.id)}
-                  onMouseLeave={() => handleNodeHover(null)}
-                  className="cursor-default"
-                >
+                <g key={node.id} className="cursor-default">
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r={isHovered ? THEME_RADIUS + 3 : THEME_RADIUS}
+                    r={THEME_HIT_RADIUS}
+                    fill="transparent"
+                    pointerEvents="all"
+                    onMouseEnter={() => handleThemeHover(node.id)}
+                    onMouseLeave={() => handleThemeHover(null)}
+                  />
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={isHovered ? THEME_RADIUS + 4 : THEME_RADIUS}
                     fill="white"
                     stroke={stroke}
-                    strokeWidth={isHovered ? 3 : 2.5}
+                    strokeWidth={isHovered ? 3.5 : 2.5}
+                    pointerEvents="none"
                   />
                   {node.icon ? (
                     node.icon.startsWith("http") || node.icon.startsWith("/") ? (
                       <image
                         href={node.icon}
-                        x={node.x - 16}
-                        y={node.y - 16}
-                        width={32}
-                        height={32}
+                        x={node.x - 32}
+                        y={node.y - 32}
+                        width={64}
+                        height={64}
                         preserveAspectRatio="xMidYMid meet"
+                        pointerEvents="none"
                       />
                     ) : (
                       <text
                         x={node.x}
-                        y={node.y + 8}
+                        y={node.y + 12}
                         textAnchor="middle"
                         fill={isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.45)}
-                        fontSize="26"
+                        fontSize="52"
+                        pointerEvents="none"
                       >
                         {node.icon}
                       </text>
@@ -476,11 +481,12 @@ export default function ResearchNetworkGraph({
                   ) : (
                     <text
                       x={node.x}
-                      y={node.y + 5}
+                      y={node.y + 8}
                       textAnchor="middle"
                       fill={isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.45)}
-                      fontSize="14"
+                      fontSize="18"
                       fontWeight="700"
+                      pointerEvents="none"
                     >
                       {node.label.slice(0, 2).toUpperCase()}
                     </text>
@@ -490,8 +496,11 @@ export default function ResearchNetworkGraph({
                     y={labelY}
                     textAnchor={labelAnchor}
                     fill={isHighlighted ? "#0f172a" : "rgba(15, 23, 42, 0.55)"}
-                    fontSize="13"
+                    fontSize="14"
                     fontWeight={isHovered ? "700" : "500"}
+                    pointerEvents="all"
+                    onMouseEnter={() => handleThemeHover(node.id)}
+                    onMouseLeave={() => handleThemeHover(null)}
                   >
                     {node.label.length > 28 ? `${node.label.slice(0, 28)}...` : node.label}
                   </text>
@@ -502,7 +511,7 @@ export default function ResearchNetworkGraph({
             {positionedProjectNodes.map((node) => {
               const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(node.id)
               const isSelected = selectedProjectId === node.id
-              const isHovered = hoveredNodeId === node.id
+              const isHovered = hoveredNodeId === node.id && hoveredThemeId !== node.id
               const stroke = isSelected
                 ? projectBorderColor
                 : isHighlighted
@@ -512,8 +521,8 @@ export default function ResearchNetworkGraph({
               return (
                 <g
                   key={node.id}
-                  onMouseEnter={() => handleNodeHover(node.id)}
-                  onMouseLeave={() => handleNodeHover(null)}
+                  onMouseEnter={() => handleProjectHover(node.id)}
+                  onMouseLeave={() => handleProjectHover(null)}
                   onClick={() => handleNodeClick(node)}
                   className="cursor-pointer"
                 >
@@ -532,12 +541,37 @@ export default function ResearchNetworkGraph({
                     fill={isHighlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.55)"}
                     fontSize="11"
                     fontWeight="700"
+                    pointerEvents="none"
                   >
                     {node.projectIndex ?? "?"}
                   </text>
                 </g>
               )
             })}
+
+            {showProjectTitlesOnGraph &&
+              positionedProjectNodes
+                .filter((node) => themeConnectedProjectIds.has(node.id))
+                .map((node) => {
+                  const label = projectTitleLabelPosition(node)
+                  return (
+                    <text
+                      key={`title-${node.id}`}
+                      x={label.x}
+                      y={label.y}
+                      textAnchor={label.anchor}
+                      fill="#1e3a8a"
+                      fontSize="12"
+                      fontWeight="600"
+                      stroke="white"
+                      strokeWidth={5}
+                      paintOrder="stroke"
+                      pointerEvents="none"
+                    >
+                      {truncateTitle(node.label)}
+                    </text>
+                  )
+                })}
           </svg>
         )}
       </div>
