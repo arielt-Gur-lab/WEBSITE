@@ -1,7 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
-import type { Database } from "@/lib/types/database"
+import { createClient } from "@/lib/supabase/server"
 
 export const UPLOAD_BUCKET = "uploads"
+
+type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
 const IMAGE_EXT = [".jpg", ".jpeg", ".png", ".webp", ".gif"]
 
@@ -12,7 +13,7 @@ function isImageFile(name: string): boolean {
 
 /** Recursively list image paths in the uploads bucket. */
 async function listUploadPaths(
-  supabase: SupabaseClient<Database>,
+  supabase: ServerSupabaseClient,
   folder: string,
   acc: string[]
 ): Promise<void> {
@@ -38,7 +39,7 @@ async function listUploadPaths(
 export type UploadImageItem = { url: string; label: string; path: string }
 
 export async function listUploadedImageItems(
-  supabase: SupabaseClient<Database>
+  supabase: ServerSupabaseClient
 ): Promise<UploadImageItem[]> {
   const paths: string[] = []
   await listUploadPaths(supabase, "", paths)

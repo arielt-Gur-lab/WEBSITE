@@ -1,5 +1,3 @@
-v1.12 — Image library: choose uploaded images in picker (public + Supabase uploads)
+v1.12 — fix(build): image-library Supabase client type for Vercel
 
-- New /api/image-library (admin): merges public/ folder files and uploads bucket.
-- lib/storage/uploads.ts: recursive list of uploaded images.
-- ImageSourceField: "Choose Image" shows Public folder + Uploaded images groups; after upload stays in picker mode.
+- lib/storage/uploads.ts: use Awaited<ReturnType<typeof createClient>> instead of SupabaseClient<Database>.
