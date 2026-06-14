@@ -40,7 +40,8 @@ export async function addAdminUser(email: string, role: AdminRole) {
       }
       revalidatePath("/admin/users")
       revalidatePath("/admin")
-      return { data: fallbackData ? { ...fallbackData, role } : fallbackData, error: null }
+      const row = fallbackData as { id: string; email: string } | null
+      return { data: row ? { id: row.id, email: row.email, role } : null, error: null }
     }
     return { error: error.message }
   }

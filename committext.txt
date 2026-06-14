@@ -1,6 +1,1 @@
-fix(roles): schema cache fix plan – zero role dependency + fallback + reload
-
-- Phase 1: admin-roles.ts uses only select("id"); users page select("id, email, added_at") with role: "admin"; admin-users insert without role, select without role, updateAdminUserRole returns friendly error on role/schema cache.
-- Phase 2: Add migration 032_pgrst_reload_on_ddl.sql (event trigger to NOTIFY pgrst on DDL).
-- Phase 3: Restore select("id", "role") in getAdminAuth with fallback to select("id") + admin; users page try-with-role then fallback; admin-users insert/select with role and fallback on schema cache error.
-- Docs: MIGRATION_INSTRUCTIONS.md – section "Enabling admin roles" (run 031, NOTIFY pgrst, optional 032).
+Fix Vercel build: TypeScript error in admin-users fallback insert return (spread on non-object type).
