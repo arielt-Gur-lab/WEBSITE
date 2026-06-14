@@ -2,8 +2,9 @@ import { NextResponse } from "next/server"
 import { readdir } from "fs/promises"
 import path from "path"
 import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
-import { listUploadedImageItems } from "@/lib/storage/uploads"
+import { listAllUploadedImageItems } from "@/lib/storage/uploads"
 
 const PUBLIC_IMAGE_EXT = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]
 
@@ -42,9 +43,12 @@ export async function GET() {
   }
 
   const supabase = await createClient()
+  const serviceClient = createServiceClient()
+  const storageClient = serviceClient ?? supabase
+
   const [publicItems, uploadRows] = await Promise.all([
     listPublicImageItems(),
-    listUploadedImageItems(supabase),
+    listAllUploadedImageItems(supabase, storageClient),
   ])
 
   const uploads: ImageLibraryItem[] = uploadRows.map((row) => ({

@@ -147,6 +147,14 @@ export function ImageSourceField({
 
       onChange(result.url)
       setSourceType("file")
+      const fileName = result.url.split("/").pop() ?? "uploaded image"
+      setLibraryItems((prev) => {
+        if (prev.some((item) => item.url === result.url)) return prev
+        return [
+          ...prev,
+          { url: result.url!, label: fileName, source: "upload" as const },
+        ]
+      })
       await fetchLibrary()
     } catch {
       setUploadError("Upload failed")

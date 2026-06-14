@@ -1,3 +1,5 @@
-v1.12 — fix(build): image-library Supabase client type for Vercel
+v1.12 — fix: show uploaded images in Choose Image picker
 
-- lib/storage/uploads.ts: use Awaited<ReturnType<typeof createClient>> instead of SupabaseClient<Database>.
+- Service-role client for storage.list; DB URL fallback from gallery/news/etc.
+- Fix folder detection in uploads list; optimistic add after upload.
+- Migration 035: authenticated list policy on storage.objects (optional).
