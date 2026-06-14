@@ -9,6 +9,12 @@ import { getAdminAuth } from "@/lib/auth/admin-roles"
 
 type GalleryImageInsert = Database["public"]["Tables"]["gallery_images"]["Insert"]
 
+/** v1.12 — tolerate PostgREST schema cache missing gallery_images.project_id */
+function isProjectIdSchemaCacheError(message: string | undefined): boolean {
+  if (!message) return false
+  return message.includes("project_id") || message.includes("schema cache")
+}
+
 export async function createGalleryImage(data: {
   title: string
   description: string | null
@@ -52,6 +58,26 @@ export async function createGalleryImage(data: {
     .select()
     .single()
 
+  if (error && isProjectIdSchemaCacheError(error.message)) {
+    const { project_id: _omit, ...withoutProject } = insertPayload
+    const { data: fallbackImage, error: fallbackError } = await supabase
+      .from('gallery_images')
+      .insert(withoutProject as never)
+      .select()
+      .single()
+    if (fallbackError) return { error: fallbackError.message }
+    await logAdminAction({
+      action: "create",
+      entity_type: "gallery_image",
+      entity_id: (fallbackImage as { id?: string })?.id,
+      entity_label: data.title,
+      user,
+    })
+    revalidatePath('/admin/gallery')
+    revalidatePath('/gallery')
+    return { data: fallbackImage, error: null }
+  }
+
   if (error) return { error: error.message }
 
   await logAdminAction({
@@ -83,12 +109,17 @@ export async function updateGalleryImage(id: string, data: unknown) {
   if (!user) return { error: "Not authenticated" }
 
   const auth = await getAdminAuth()
-  const { data: existingRow } = await supabase
+  let currentProjectId: string | null = null
+  const { data: existingRow, error: existingError } = await supabase
     .from("gallery_images")
     .select("project_id")
     .eq("id", id)
     .single()
-  const currentProjectId = (existingRow as { project_id?: string | null } | null)?.project_id ?? null
+  if (existingRow) {
+    currentProjectId = (existingRow as { project_id?: string | null }).project_id ?? null
+  } else if (existingError && !isProjectIdSchemaCacheError(existingError.message)) {
+    return { error: existingError.message }
+  }
   const newProjectId = parsed.data.project_id !== undefined
     ? (parsed.data.project_id === "" ? null : parsed.data.project_id)
     : currentProjectId
@@ -112,6 +143,27 @@ export async function updateGalleryImage(id: string, data: unknown) {
     .eq('id', id)
     .select()
     .single()
+
+  if (error && isProjectIdSchemaCacheError(error.message) && updateData.project_id !== undefined) {
+    const { project_id: _omit, ...withoutProject } = updateData
+    const { data: fallbackImage, error: fallbackError } = await supabase
+      .from('gallery_images')
+      .update(withoutProject as never)
+      .eq('id', id)
+      .select()
+      .single()
+    if (fallbackError) return { error: fallbackError.message }
+    await logAdminAction({
+      action: "update",
+      entity_type: "gallery_image",
+      entity_id: id,
+      entity_label: (fallbackImage as { title?: string })?.title ?? "",
+      user,
+    })
+    revalidatePath('/admin/gallery')
+    revalidatePath('/gallery')
+    return { data: fallbackImage, error: null }
+  }
 
   if (error) return { error: error.message }
 
@@ -139,9 +191,26 @@ export async function deleteGalleryImage(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
 
-  const { data: existing } = await supabase.from('gallery_images').select('title, project_id').eq('id', id).single()
-  const entityLabel = (existing as { title?: string } | null)?.title ?? `Gallery image ${id}`
-  const projectId = (existing as { project_id?: string | null } | null)?.project_id
+  let existing: { title?: string; project_id?: string | null } | null = null
+  const { data: existingRow, error: existingError } = await supabase
+    .from('gallery_images')
+    .select('title, project_id')
+    .eq('id', id)
+    .single()
+  if (existingRow) existing = existingRow as { title?: string; project_id?: string | null }
+  if (existingError && !isProjectIdSchemaCacheError(existingError.message)) {
+    return { error: existingError.message }
+  }
+  if (existingError && isProjectIdSchemaCacheError(existingError.message)) {
+    const { data: titleOnly } = await supabase
+      .from('gallery_images')
+      .select('title')
+      .eq('id', id)
+      .single()
+    if (titleOnly) existing = titleOnly as { title?: string }
+  }
+  const entityLabel = existing?.title ?? `Gallery image ${id}`
+  const projectId = existing?.project_id
 
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner" && projectId != null && !auth.allowedProjectIds?.includes(projectId)) {

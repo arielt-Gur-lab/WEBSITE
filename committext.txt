@@ -1,1 +1,6 @@
-Image upload: Supabase uploads bucket migration (033), uploadImage server action, Upload option in ImageSourceField (gallery/admin forms).
+v1.12 — fix(schema): gallery project_id schema cache; 032 optional on hosted Supabase
+
+- Migration 032: wrap event trigger in exception handler (skips on insufficient_privilege on Supabase hosted).
+- Migration 026: add NOTIFY pgrst reload at end; new 034_ensure_gallery_project_id.sql (idempotent column + NOTIFY).
+- gallery.ts: fallback omit project_id on insert/update/select when schema cache error.
+- Docs: 032 optional; manual NOTIFY after migrations; gallery project_id section.
