@@ -29,10 +29,6 @@ const sanitizeSchema: Schema = {
     h5: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
     h6: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
     figure: [["class", new RegExp(`^${FIGURE_CAPTION_CLASS}$`)]],
-    img: [
-      ...((defaultSchema.attributes?.img as string[][]) || []),
-      ["class", /^[\w-]+$/],
-    ],
   },
 }
 

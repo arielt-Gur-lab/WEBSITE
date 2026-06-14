@@ -1,1 +1,1 @@
-Project edit: add image insertion to Markdown editor (URL/upload/library) with plain, separated, and caption-box display modes; enable in all project text blocks.
+Fix Vercel build: remove invalid img attribute spread in MarkdownContent sanitize schema (TypeScript PropertyDefinition error).
