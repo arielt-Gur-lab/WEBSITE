@@ -85,28 +85,58 @@ export function ImageSourceField({
   const imgRef = useRef<HTMLImageElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
+  // Sync mode when value changes externally (e.g. edit form load). Do not override
+  // explicit "file" or "upload" mode chosen by the user.
   useEffect(() => {
-    if (sourceType !== "upload") {
-      setSourceType(inferSourceType(value))
-    }
+    if (sourceType === "upload" || sourceType === "file") return
+    setSourceType(inferSourceType(value))
   }, [value, sourceType])
+
+  const [libraryError, setLibraryError] = useState<string | null>(null)
+
+  const fetchPublicFilesFallback = useCallback(async (): Promise<ImageLibraryItem[]> => {
+    try {
+      const res = await fetch("/api/public-files")
+      const data = await res.json()
+      if (!Array.isArray(data)) return []
+      return data.map((url: string) => ({
+        url,
+        label: url.split("/").pop() ?? url,
+        source: "public" as const,
+      }))
+    } catch {
+      return []
+    }
+  }, [])
 
   const fetchLibrary = useCallback(async () => {
     setLoadingFiles(true)
+    setLibraryError(null)
     try {
       const res = await fetch("/api/image-library")
       if (!res.ok) {
-        setLibraryItems([])
+        const publicOnly = await fetchPublicFilesFallback()
+        setLibraryItems(publicOnly)
+        if (publicOnly.length === 0) {
+          setLibraryError(res.status === 401 ? "Not authorized" : "Could not load image library")
+        }
         return
       }
       const data = await res.json()
-      setLibraryItems(Array.isArray(data.items) ? data.items : [])
+      let items: ImageLibraryItem[] = Array.isArray(data.items) ? data.items : []
+      if (!items.some((i) => i.source === "public")) {
+        const publicOnly = await fetchPublicFilesFallback()
+        items = [...publicOnly, ...items.filter((i) => i.source === "upload")]
+      }
+      setLibraryItems(items)
     } catch {
-      setLibraryItems([])
+      const publicOnly = await fetchPublicFilesFallback()
+      setLibraryItems(publicOnly)
+      if (publicOnly.length === 0) setLibraryError("Could not load images")
     } finally {
       setLoadingFiles(false)
     }
-  }, [])
+  }, [fetchPublicFilesFallback])
 
   useEffect(() => {
     if (sourceType === "file") fetchLibrary()
@@ -205,7 +235,7 @@ export function ImageSourceField({
             if (value && !isLibraryImageValue(value)) onChange("")
           }}
         >
-          Choose Image
+          From Public Folder
         </Button>
         <Button
           type="button"
@@ -223,48 +253,60 @@ export function ImageSourceField({
       </div>
 
       {sourceType === "file" ? (
-        <div className="flex gap-2 items-center">
-          <Select
-            value={value || undefined}
-            onValueChange={(v) => onChange(v)}
-            disabled={loadingFiles}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={loadingFiles ? "Loading…" : "Select an image file"} />
-            </SelectTrigger>
-            <SelectContent>
-              {publicItems.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>Public folder</SelectLabel>
-                  {publicItems.map((item) => (
-                    <SelectItem key={item.url} value={item.url}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-              {uploadItems.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>Uploaded images</SelectLabel>
-                  {uploadItems.map((item) => (
-                    <SelectItem key={item.url} value={item.url}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={fetchLibrary}
-            disabled={loadingFiles}
-            title="Refresh list"
-          >
-            <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
-          </Button>
+        <div className="space-y-2">
+          <div className="flex gap-2 items-center">
+            <Select
+              value={value && value !== "__empty__" ? value : undefined}
+              onValueChange={(v) => {
+                if (v !== "__empty__") onChange(v)
+              }}
+              disabled={loadingFiles}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={loadingFiles ? "Loading…" : "Select an image file"} />
+              </SelectTrigger>
+              <SelectContent>
+                {publicItems.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Public folder</SelectLabel>
+                    {publicItems.map((item) => (
+                      <SelectItem key={item.url} value={item.url}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {uploadItems.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Uploaded images</SelectLabel>
+                    {uploadItems.map((item) => (
+                      <SelectItem key={item.url} value={item.url}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {publicItems.length === 0 && uploadItems.length === 0 && !loadingFiles && (
+                  <SelectItem value="__empty__" disabled>
+                    No images in library
+                  </SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={fetchLibrary}
+              disabled={loadingFiles}
+              title="Refresh list"
+            >
+              <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
+          {libraryError && (
+            <p className="text-xs text-destructive">{libraryError}</p>
+          )}
         </div>
       ) : sourceType === "upload" ? (
         <div className="space-y-2">
