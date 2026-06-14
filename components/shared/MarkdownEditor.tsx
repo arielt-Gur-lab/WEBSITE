@@ -49,10 +49,6 @@ import {
 
 export type ImageDisplayMode = "plain" | "separated" | "caption"
 
-function escapeMarkdownAlt(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/]/g, "\\]")
-}
-
 /** TextStyle with renderMarkdown to emit [textStyle color="hex"]...[/textStyle] for MarkdownContent. */
 const TextStyleWithMarkdown = TextStyle.extend({
   renderMarkdown: (node, h) => {
@@ -306,7 +302,6 @@ export function MarkdownEditor({
       return
     }
     const alt = imageAlt.trim()
-    const safeAlt = escapeMarkdownAlt(alt)
 
     if (imageDisplayMode === "caption") {
       editor
@@ -321,13 +316,16 @@ export function MarkdownEditor({
       editor
         .chain()
         .focus()
-        .insertContent(`\n\n![${safeAlt}](${src})\n\n`, { contentType: "markdown" })
+        .insertContent({
+          type: "paragraph",
+          content: [{ type: "image", attrs: { src, alt } }],
+        })
         .run()
     } else {
       editor
         .chain()
         .focus()
-        .insertContent(`![${safeAlt}](${src})`, { contentType: "markdown" })
+        .insertContent({ type: "image", attrs: { src, alt } })
         .run()
     }
 

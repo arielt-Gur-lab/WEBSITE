@@ -1,1 +1,1 @@
-Fix Vercel build: remove invalid img attribute spread in MarkdownContent sanitize schema (TypeScript PropertyDefinition error).
+Fix project editor image insertion: insert explicit ProseMirror nodes instead of markdown strings. Markdown insert threw "Invalid content for node doc: <image>", breaking the "with text" and "between text" modes. Plain now inserts inline image, separated inserts its own paragraph, caption uses figure node.
