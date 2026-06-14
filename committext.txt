@@ -1,1 +1,1 @@
-v1.12-dev: Theme hover — show connected projects in side panel with graph-style node circles and truncated titles (not on graph).
+commit.bat: show committext.txt preview in bold bright cyan with magenta header before commit

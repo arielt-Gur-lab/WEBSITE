@@ -9,6 +9,9 @@ set "GRN=%ESC%[32m"
 set "CYN=%ESC%[36m"
 set "YEL=%ESC%[33m"
 set "RED=%ESC%[31m"
+set "MAG=%ESC%[35m"
+set "BOLD=%ESC%[1m"
+set "MSG=%ESC%[1;96m"
 
 cd /d "%~dp0"
 
@@ -39,6 +42,9 @@ if errorlevel 1 goto :fail
 
 call :step 2 5 "git add -A"
 git add -A
+if errorlevel 1 goto :fail
+
+call :show_commit_message
 if errorlevel 1 goto :fail
 
 call :step 3 5 "git commit -F committext.txt"
@@ -92,4 +98,29 @@ goto :eof
 REM %1 = step idx, %2 = total, %3 = text
 echo %CYN%[%1/%2]%RST% %~3
 call :spin
+goto :eof
+
+:show_commit_message
+echo.
+echo %MAG%=========================================%RST%
+echo %BOLD%%YEL%  COMMIT MESSAGE ^(committext.txt^)%RST%
+echo %MAG%=========================================%RST%
+if not exist committext.txt (
+    echo %RED%  ^(file missing^)%RST%
+    echo %MAG%=========================================%RST%
+    echo.
+    exit /b 1
+)
+for /f %%A in ('find /c /v "" ^< committext.txt') do set "LINE_COUNT=%%A"
+if "!LINE_COUNT!"=="0" (
+    echo %RED%  ^(empty — add a message before committing^)%RST%
+    echo %MAG%=========================================%RST%
+    echo.
+    exit /b 1
+)
+for /f "usebackq delims=" %%L in ("committext.txt") do (
+    echo   !MSG!%%L!RST!
+)
+echo %MAG%=========================================%RST%
+echo.
 goto :eof
