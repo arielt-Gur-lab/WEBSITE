@@ -1,40 +1,36 @@
 "use client"
 
-import { useCallback, useMemo, useState, useRef, useEffect } from "react"
-import dynamic from "next/dynamic"
-import { forceCollide } from "d3-force-3d"
+import Image from "next/image"
+import Link from "next/link"
+import { useCallback, useMemo, useState } from "react"
+import { ArrowRight, FlaskConical, X } from "lucide-react"
 import { buildResearchGraph } from "@/lib/utils/research-graph"
 import type { ProjectWithThemes } from "@/lib/db/queries"
 import type { GraphNode } from "@/lib/utils/research-graph"
+import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 
-const ForceGraph2DWithRef = dynamic(() => import("./ForceGraph2DWithRef"), { ssr: false })
+const SVG_WIDTH = 960
+const SVG_HEIGHT = 700
+const DETAILS_PANEL_WIDTH = 280
+const GRAPH_LEFT = 70
+const GRAPH_RIGHT = SVG_WIDTH - 50
+const THEME_X = 120
+const PROJECT_START_X = 300
+const GRAPH_TOP = 70
+const GRAPH_BOTTOM = SVG_HEIGHT - 70
+const THEME_RADIUS = 26
+const PROJECT_RADIUS = 14
+const PROJECT_COLUMNS = 5
 
-/** Visual radius (drawn circle) — theme nodes */
-const THEME_DISPLAY_RADIUS = 20
-/** Visual radius (drawn circle) — project nodes */
-const PROJECT_DISPLAY_RADIUS = 10
-/** Extra padding so collision boundary is far outside the circle — clear separation between nodes */
-const COLLISION_PADDING = 25
-/** For force simulation node size */
-const THEME_RADIUS = THEME_DISPLAY_RADIUS + 2
-const PROJECT_RADIUS = PROJECT_DISPLAY_RADIUS + 2
-/** Ignore resize deltas smaller than a typical scrollbar (drawer open/close) */
-const RESIZE_IGNORE_DELTA = 24
-
-type SimNode = GraphNode & { x?: number; y?: number; fx?: number; fy?: number }
-
-type ForceGraphRef = {
-  graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }
-  d3Force: (name: string, fn: unknown) => unknown
-  d3ReheatSimulation?: () => unknown
-  graphData?: () => { nodes: SimNode[]; links: unknown[] }
+type PositionedNode = GraphNode & {
+  x: number
+  y: number
 }
 
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
   themes: { id: string; name: string; slug?: string; icon?: string | null }[]
-  focusedAreaId: string | null
-  onFocusArea: (areaId: string | null) => void
   selectedProjectId: string | null
   onSelectProject: (projectId: string | null) => void
   onViewAsCards: () => void
@@ -56,8 +52,6 @@ function toRgba(hex: string, alpha: number): string {
 export default function ResearchNetworkGraph({
   projects,
   themes,
-  focusedAreaId,
-  onFocusArea,
   selectedProjectId,
   onSelectProject,
   onViewAsCards,
@@ -65,55 +59,6 @@ export default function ResearchNetworkGraph({
   projectBorderColor = "#2563eb",
 }: ResearchNetworkGraphProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
-  const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
-  const [bubblePosition, setBubblePosition] = useState<{ left: number; top: number } | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const fgRef = useRef<ForceGraphRef | null>(null)
-  const positionCacheRef = useRef<Map<string, { x: number; y: number }>>(new Map())
-  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null)
-  const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
-  const [, setImagesLoaded] = useState(0)
-  const rafRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    const iconUrls = themes
-      .map((t) => t.icon)
-      .filter((icon): icon is string => Boolean(icon && (icon.startsWith("http") || icon.startsWith("/"))))
-    const seen = new Set(iconUrls)
-    seen.forEach((url) => {
-      if (iconImagesRef.current.has(url)) return
-      const img = new Image()
-      img.crossOrigin = "anonymous"
-      img.onload = () => {
-        iconImagesRef.current.set(url, img)
-        setImagesLoaded((n) => n + 1)
-      }
-      img.src = url
-    })
-  }, [themes])
-
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const setSize = () => {
-      const { width, height } = el.getBoundingClientRect()
-      const next = { width: Math.max(300, width), height: Math.max(300, height) }
-      setDimensions((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.width - next.width) < RESIZE_IGNORE_DELTA &&
-          Math.abs(prev.height - next.height) < RESIZE_IGNORE_DELTA
-        ) {
-          return prev
-        }
-        return next
-      })
-    }
-    const ro = new ResizeObserver(setSize)
-    ro.observe(el)
-    setSize() // initial size so we don't render graph with placeholder dimensions
-    return () => ro.disconnect()
-  }, [])
 
   const { graphData, adjacency, countsPerTheme } = useMemo(() => {
     const input = buildResearchGraph(
@@ -134,28 +79,58 @@ export default function ResearchNetworkGraph({
     }
   }, [projects, themes])
 
-  const graphDataForRender = useMemo(() => {
-    const cache = positionCacheRef.current
-    const nodes = graphData.nodes.map((n) => {
-      const cached = cache.get(n.id)
-      if (!cached) return n
-      return { ...n, x: cached.x, y: cached.y, fx: cached.x, fy: cached.y }
-    })
-    return { nodes, links: graphData.links }
-  }, [graphData])
+  const selectedProject = useMemo(
+    () => projects.find((project) => project.id === selectedProjectId) ?? null,
+    [projects, selectedProjectId]
+  )
 
-  const nodeIdSignature = useMemo(
-    () => graphData.nodes.map((n) => n.id).sort().join(","),
+  const themeNodes = useMemo(
+    () => graphData.nodes.filter((node) => node.type === "area"),
     [graphData.nodes]
   )
 
+  const projectNodes = useMemo(
+    () => graphData.nodes.filter((node) => node.type === "project"),
+    [graphData.nodes]
+  )
+
+  const positionedThemeNodes = useMemo<PositionedNode[]>(() => {
+    const step = themeNodes.length > 1 ? (GRAPH_BOTTOM - GRAPH_TOP) / (themeNodes.length - 1) : 0
+    return themeNodes.map((node, index) => ({
+      ...node,
+      x: THEME_X,
+      y: themeNodes.length === 1 ? SVG_HEIGHT / 2 : GRAPH_TOP + index * step,
+    }))
+  }, [themeNodes])
+
+  const positionedProjectNodes = useMemo<PositionedNode[]>(() => {
+    const rows = Math.max(1, Math.ceil(projectNodes.length / PROJECT_COLUMNS))
+    const usableWidth = GRAPH_RIGHT - PROJECT_START_X
+    const usableHeight = GRAPH_BOTTOM - GRAPH_TOP
+    const columnStep = PROJECT_COLUMNS > 1 ? usableWidth / (PROJECT_COLUMNS - 1) : 0
+    const rowStep = rows > 1 ? usableHeight / (rows - 1) : 0
+
+    return projectNodes.map((node, index) => {
+      const column = index % PROJECT_COLUMNS
+      const row = Math.floor(index / PROJECT_COLUMNS)
+      const offset = row % 2 === 0 ? 0 : Math.min(28, columnStep / 5)
+      return {
+        ...node,
+        x: PROJECT_START_X + column * columnStep + offset,
+        y: rows === 1 ? SVG_HEIGHT / 2 : GRAPH_TOP + row * rowStep,
+      }
+    })
+  }, [projectNodes])
+
+  const nodesById = useMemo(() => {
+    const map = new Map<string, PositionedNode>()
+    positionedThemeNodes.forEach((node) => map.set(node.id, node))
+    positionedProjectNodes.forEach((node) => map.set(node.id, node))
+    return map
+  }, [positionedThemeNodes, positionedProjectNodes])
+
   const highlightedIds = useMemo(() => {
     const ids = new Set<string>()
-    if (focusedAreaId) {
-      ids.add(focusedAreaId)
-      const projIds = adjacency.areaIdToProjectIds.get(focusedAreaId) ?? []
-      projIds.forEach((id) => ids.add(id))
-    }
     if (hoveredNodeId) {
       ids.add(hoveredNodeId)
       const node = graphData.nodes.find((n) => n.id === hoveredNodeId)
@@ -169,92 +144,13 @@ export default function ResearchNetworkGraph({
         }
       }
     }
+    if (selectedProjectId) {
+      ids.add(selectedProjectId)
+      const areaIds = adjacency.projectIdToAreaIds.get(selectedProjectId) ?? []
+      areaIds.forEach((id) => ids.add(id))
+    }
     return ids
-  }, [focusedAreaId, hoveredNodeId, adjacency, graphData.nodes])
-
-  // Collision force: apply when ref is ready; reheat only for nodes without cached positions
-  useEffect(() => {
-    const applyCollision = () => {
-      const g = fgRef.current
-      if (!g || graphData.nodes.length === 0) return false
-      const collide = forceCollide()
-        .radius((d) => {
-          const node = d as { type?: string }
-          const base = node.type === "area" ? THEME_DISPLAY_RADIUS : PROJECT_DISPLAY_RADIUS
-          return base + COLLISION_PADDING
-        })
-        .iterations(5)
-      g.d3Force("collision", collide as never)
-      const needsLayout = graphData.nodes.some((n) => !positionCacheRef.current.has(n.id))
-      if (needsLayout && typeof g.d3ReheatSimulation === "function") {
-        g.d3ReheatSimulation()
-      }
-      return true
-    }
-    const id = setInterval(() => {
-      if (applyCollision()) clearInterval(id)
-    }, 50)
-    const timeoutId = setTimeout(() => clearInterval(id), 2000)
-    return () => {
-      clearInterval(id)
-      clearTimeout(timeoutId)
-    }
-  }, [nodeIdSignature, graphData.nodes])
-
-  // Update bubble position when hovering a project node
-  useEffect(() => {
-    if (!hoveredNode || (hoveredNode as { type?: string }).type !== "project") {
-      setBubblePosition(null)
-      return
-    }
-    let cancelled = false
-    const tick = () => {
-      if (cancelled) return
-      const g = fgRef.current
-      const container = containerRef.current
-      if (!g || !container) {
-        rafRef.current = requestAnimationFrame(tick)
-        return
-      }
-      const node = hoveredNode as { x?: number; y?: number }
-      const x = node.x ?? 0
-      const y = node.y ?? 0
-      const screen = g.graph2ScreenCoords(x, y)
-      const rect = container.getBoundingClientRect()
-      const bubbleHalfWidth = 100
-      const bubbleEstimatedHeight = 56
-      let left = screen.x - rect.left + container.scrollLeft
-      let top = screen.y - rect.top + container.scrollTop - 36
-      left = Math.max(bubbleHalfWidth, Math.min(rect.width - bubbleHalfWidth, left))
-      top = Math.max(0, Math.min(rect.height - bubbleEstimatedHeight, top))
-      setBubblePosition({ left, top })
-      rafRef.current = requestAnimationFrame(tick)
-    }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => {
-      cancelled = true
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
-    }
-  }, [hoveredNode])
-
-  const nodeColor = useCallback(
-    (node: { id?: string | number }) => {
-      const id = node?.id != null ? String(node.id) : null
-      if (!id) return "#94a3b8"
-      const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(id)
-      const opacity = isHighlighted ? 1 : 0.25
-      const nodeData = node as { type?: string }
-      if (nodeData.type === "area") {
-        return `rgba(34, 197, 94, ${opacity})`
-      }
-      return `rgba(59, 130, 246, ${opacity})`
-    },
-    [highlightedIds]
-  )
-
-  const nodeVal = useCallback((node: Record<string, unknown>) => {
-    return (node as { type?: string }).type === "area" ? THEME_RADIUS : PROJECT_RADIUS
-  }, [])
+  }, [hoveredNodeId, adjacency, graphData.nodes, selectedProjectId])
 
   const getLinkEndpointId = (ep: unknown): string | null => {
     if (ep == null) return null
@@ -275,239 +171,362 @@ export default function ResearchNetworkGraph({
     [highlightedIds]
   )
 
-  const linkVisibility = useCallback(
-    (link: { source?: unknown; target?: unknown }) => {
-      if (highlightedIds.size === 0) return true
-      const src = getLinkEndpointId(link.source)
-      const tgt = getLinkEndpointId(link.target)
-      return Boolean(src && tgt && (highlightedIds.has(src) || highlightedIds.has(tgt)))
-    },
-    [highlightedIds]
+  const hoveredNode = hoveredNodeId ? nodesById.get(hoveredNodeId) ?? null : null
+
+  const hoveredProject = useMemo(() => {
+    if (!hoveredNode || hoveredNode.type !== "project") return null
+    return projects.find((project) => project.id === hoveredNode.id) ?? null
+  }, [hoveredNode, projects])
+
+  const hoveredTheme = useMemo(() => {
+    if (!hoveredNode || hoveredNode.type !== "area") return null
+    return themes.find((theme) => theme.id === hoveredNode.id) ?? null
+  }, [hoveredNode, themes])
+
+  const hoverThemeIds = hoveredNode?.type === "project"
+    ? adjacency.projectIdToAreaIds.get(hoveredNode.id) ?? []
+    : []
+
+  const hoverThemes = useMemo(
+    () => themes.filter((theme) => hoverThemeIds.includes(theme.id)),
+    [themes, hoverThemeIds]
   )
 
-  // Native tooltip disabled for projects; we use custom bubble. Theme nodes keep label.
-  const nodeLabel = useCallback(
-    (node: Record<string, unknown>) => {
-      const n = node as { type?: string; label?: string }
-      if (n.type === "project") return ""
-      return (n.label ?? "") as string
-    },
-    []
-  )
-
-  const nodeCanvasObjectMode = useCallback(() => "replace" as const, [])
-
-  const nodeCanvasObject = useCallback(
-    (node: Record<string, unknown>, ctx: CanvasRenderingContext2D) => {
-      const n = node as { id?: string; type?: string; icon?: string | null; label?: string; x?: number; y?: number; projectIndex?: number }
-      const id = n?.id != null ? String(n.id) : null
-      const isArea = n.type === "area"
-      const isHighlighted = !id || highlightedIds.size === 0 || highlightedIds.has(id)
-      const themeStroke = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.4)
-      const projectStroke = isHighlighted ? projectBorderColor : toRgba(projectBorderColor, 0.4)
-
-      if (isArea) {
-        const x = (n.x ?? 0) as number
-        const y = (n.y ?? 0) as number
-        const radius = THEME_DISPLAY_RADIUS
-        ctx.beginPath()
-        ctx.arc(x, y, radius, 0, 2 * Math.PI)
-        ctx.fillStyle = "rgb(255, 255, 255)"
-        ctx.fill()
-        ctx.strokeStyle = themeStroke
-        ctx.lineWidth = 2.5
-        ctx.stroke()
-
-        const icon = n.icon
-        if (icon) {
-          const isImageUrl = icon.startsWith("http") || icon.startsWith("/")
-          if (isImageUrl) {
-            const img = iconImagesRef.current.get(icon)
-            if (img && img.complete && img.naturalWidth) {
-              const size = Math.min(radius * 1.5, 44)
-              ctx.save()
-              ctx.beginPath()
-              ctx.arc(x, y, radius - 2, 0, 2 * Math.PI)
-              ctx.closePath()
-              ctx.clip()
-              ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
-              ctx.restore()
-            }
-          } else {
-            ctx.textAlign = "center"
-            ctx.textBaseline = "middle"
-            ctx.fillStyle = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.5)
-            const fontSize = Math.min(radius * 1.2, 26)
-            ctx.font = `${fontSize}px sans-serif`
-            ctx.fillText(icon, x, y)
-          }
-        }
-      } else {
-        const x = (n.x ?? 0) as number
-        const y = (n.y ?? 0) as number
-        const radius = PROJECT_DISPLAY_RADIUS
-        ctx.beginPath()
-        ctx.arc(x, y, radius, 0, 2 * Math.PI)
-        ctx.fillStyle = "rgb(255, 255, 255)"
-        ctx.fill()
-        ctx.strokeStyle = projectStroke
-        ctx.lineWidth = 2
-        ctx.stroke()
-
-        const num = n.projectIndex != null ? String(n.projectIndex) : "?"
-        ctx.textAlign = "center"
-        ctx.textBaseline = "middle"
-        ctx.fillStyle = isHighlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.6)"
-        ctx.font = `600 ${Math.min(radius * 1.2, 14)}px sans-serif`
-        ctx.fillText(num, x, y)
-      }
-    },
-    [highlightedIds, themeBorderColor, projectBorderColor]
-  )
+  const hoverProjects = useMemo(() => {
+    if (!hoveredNode || hoveredNode.type !== "area") return []
+    const projectIds = adjacency.areaIdToProjectIds.get(hoveredNode.id) ?? []
+    return projects.filter((project) => projectIds.includes(project.id))
+  }, [hoveredNode, adjacency.areaIdToProjectIds, projects])
 
   const handleNodeClick = useCallback(
-    (node: { id?: string | number; type?: string }) => {
-      const n = node as { id?: string | number; type?: string }
-      const id = n?.id != null ? String(n.id) : null
-      if (!id) return
-      if (n.type === "area") {
-        onFocusArea(focusedAreaId === id ? null : id)
-      } else {
-        onSelectProject(id)
-      }
+    (node: GraphNode) => {
+      if (node.type !== "project") return
+      onSelectProject(selectedProjectId === node.id ? null : node.id)
     },
-    [focusedAreaId, onFocusArea, onSelectProject]
+    [onSelectProject, selectedProjectId]
   )
 
   const handleNodeHover = useCallback(
-    (node: { id?: string | number; type?: string } | null) => {
-      setHoveredNodeId(node?.id != null ? String(node.id) : null)
-      setHoveredNode(node && node.type === "project" ? (node as GraphNode) : null)
+    (nodeId: string | null) => {
+      setHoveredNodeId(nodeId)
     },
     []
   )
 
-  const handleBackgroundClick = useCallback(() => {
-    onFocusArea(null)
-  }, [onFocusArea])
-
-  // Pin settled positions so re-renders / drawer resize don't restart the layout
-  const handleEngineStop = useCallback(() => {
-    const g = fgRef.current
-    if (!g?.graphData) return
-    const data = g.graphData()
-    for (const node of data.nodes) {
-      if (node.x == null || node.y == null) continue
-      node.fx = node.x
-      node.fy = node.y
-      positionCacheRef.current.set(node.id, { x: node.x, y: node.y })
-    }
-  }, [])
-
-  const focusedTheme = focusedAreaId ? themes.find((t) => t.id === focusedAreaId) : null
-  const projectCount = focusedAreaId ? countsPerTheme.get(focusedAreaId) ?? 0 : 0
+  const detailTitle = hoveredProject?.title ?? hoveredTheme?.name ?? "Hover a project or topic"
+  const detailSubtitle = hoveredProject
+    ? "Research topics"
+    : hoveredTheme
+      ? `${countsPerTheme.get(hoveredTheme.id) ?? 0} connected projects`
+      : "The details panel stays fixed while the nodes remain completely static."
 
   return (
-    <div ref={containerRef} className="relative h-[750px] min-h-[600px] w-full rounded-lg border bg-muted/20">
-      {graphData.nodes.length === 0 ? (
-        <div className="flex h-full items-center justify-center text-muted-foreground">
-          No projects or themes to display.
+    <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <aside className="flex min-h-[700px] flex-col gap-4 rounded-lg border bg-muted/20 p-4">
+        <div className="rounded-lg border bg-background/95 p-4 shadow-sm">
+          <p className="text-sm font-semibold text-foreground">{detailTitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{detailSubtitle}</p>
+
+          {hoveredProject && hoverThemes.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {hoverThemes.map((theme) => (
+                <span
+                  key={theme.id}
+                  className="rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700"
+                >
+                  {theme.name}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {hoveredTheme && (
+            <div className="mt-4 max-h-[260px] space-y-2 overflow-y-auto pr-1">
+              {hoverProjects.length > 0 ? (
+                hoverProjects.map((project) => (
+                  <div
+                    key={project.id}
+                    className="rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-sm text-foreground"
+                  >
+                    {project.title}
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No connected projects in this view.</p>
+              )}
+            </div>
+          )}
+
+          {!hoveredNode && (
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+              <li>Hover a project node to see its connected research topics.</li>
+              <li>Hover a topic node to see the projects linked to it.</li>
+              <li>Click a project node to open a short preview card.</li>
+            </ul>
+          )}
         </div>
-      ) : dimensions === null ? (
-        <div className="flex h-full items-center justify-center text-muted-foreground animate-pulse">
-          Loading graph…
-        </div>
-      ) : (
-        <ForceGraph2DWithRef
-          graphRef={fgRef}
-          graphData={graphDataForRender}
-          width={dimensions.width}
-          height={dimensions.height}
-          minZoom={0.25}
-          maxZoom={2}
-          nodeId="id"
-          linkSource="source"
-          linkTarget="target"
-          nodeCanvasObjectMode={nodeCanvasObjectMode}
-          nodeCanvasObject={nodeCanvasObject}
-          nodeColor={nodeColor}
-          nodeVal={nodeVal}
-          nodeLabel={nodeLabel}
-          linkColor={linkColor}
-          linkVisibility={linkVisibility}
-          onNodeClick={handleNodeClick}
-          onNodeHover={handleNodeHover}
-          onBackgroundClick={handleBackgroundClick}
-          onEngineStop={handleEngineStop}
-          backgroundColor="transparent"
-        />
-      )}
-      {/* Project title bubble above hovered node — thin blue border */}
-      {bubblePosition && hoveredNode && (hoveredNode as { type?: string }).type === "project" && (
-        <div
-          className="pointer-events-none absolute z-10 max-w-[200px] rounded-md border border-blue-500 bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
-          style={{
-            left: bubblePosition.left,
-            top: bubblePosition.top,
-            transform: "translate(-50%, 0)",
-          }}
-        >
-          {projects.find((p) => p.id === (hoveredNode as { id?: string }).id)?.title ?? (hoveredNode as { label?: string }).label ?? ""}
-        </div>
-      )}
-      {/* Left panel: connected theme names when hovering a project — each with thin green border */}
-      {hoveredNode && (hoveredNode as { type?: string }).type === "project" && hoveredNodeId && (() => {
-        const areaIds = adjacency.projectIdToAreaIds.get(hoveredNodeId) ?? []
-        const linkedThemes = themes.filter((t) => areaIds.includes(t.id))
-        if (linkedThemes.length === 0) return null
-        return (
-          <div className="pointer-events-none absolute left-4 top-1/2 z-10 flex w-[180px] -translate-y-1/2 flex-col gap-2">
-            {linkedThemes.map((theme) => (
-              <div
-                key={theme.id}
-                className="rounded-md border border-green-500 bg-background/95 px-2 py-1.5 text-sm font-medium shadow-md backdrop-blur"
+
+        <div className="rounded-lg border bg-background/95 p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Project preview</p>
+              <p className="text-sm text-muted-foreground">
+                Click a project node to pin its short card here.
+              </p>
+            </div>
+            {selectedProject && (
+              <button
+                type="button"
+                onClick={() => onSelectProject(null)}
+                className="rounded-md border p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Close project preview"
               >
-                {theme.name}
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
+
+          {selectedProject ? (
+            <div className="space-y-4">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-lg border bg-muted">
+                {selectedProject.image_url ? (
+                  <Image
+                    src={selectedProject.image_url}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1280px) 100vw, 280px"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/5 to-primary/20">
+                    <FlaskConical className="h-12 w-12 text-primary/40" aria-hidden />
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        )
-      })()}
-      {/* Side panel when theme focused */}
-      {focusedTheme && (
-        <div className="absolute right-4 top-4 flex max-w-[220px] flex-col gap-2 rounded-lg border bg-background/95 p-4 shadow-md backdrop-blur">
-          <div>
-            <p className="font-semibold text-foreground">{focusedTheme.name}</p>
-            <p className="text-sm text-muted-foreground">{projectCount} projects</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={onViewAsCards}
-              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              View as cards
-            </button>
-            <button
-              type="button"
-              onClick={() => onFocusArea(null)}
-              className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
-            >
-              Clear focus
-            </button>
-          </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-foreground">{selectedProject.title}</h3>
+                <Badge className={cn("mt-2 capitalize", getStatusColor(selectedProject.status))}>
+                  {selectedProject.status}
+                </Badge>
+                {selectedProject.description ? (
+                  <p className="mt-3 line-clamp-5 text-sm leading-6 text-muted-foreground">
+                    {selectedProject.description}
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    No short description is available for this project yet.
+                  </p>
+                )}
+              </div>
+
+              {selectedProject.themes && selectedProject.themes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedProject.themes.map((theme) => (
+                    <span
+                      key={theme.id}
+                      className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                    >
+                      {theme.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <Link
+                href={`/projects/${selectedProject.slug}`}
+                className="inline-flex w-full items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Open project page
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No project selected. Click one of the blue nodes to open its preview.
+            </p>
+          )}
         </div>
-      )}
-      {/* Switch to cards - always visible */}
-      <div className="absolute bottom-4 left-4">
+
         <button
           type="button"
           onClick={onViewAsCards}
-          className="rounded-md border bg-background/95 px-3 py-2 text-sm font-medium shadow backdrop-blur hover:bg-muted"
+          className="rounded-md border bg-background/95 px-3 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-muted"
         >
           Switch to cards
         </button>
+      </aside>
+
+      <div className="rounded-lg border bg-muted/20 p-3">
+        {graphData.nodes.length === 0 ? (
+          <div className="flex min-h-[700px] items-center justify-center text-muted-foreground">
+            No projects or themes to display.
+          </div>
+        ) : (
+          <svg
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            className="h-[700px] w-full"
+            aria-label="Static research network"
+          >
+            <rect
+              x={GRAPH_LEFT}
+              y={GRAPH_TOP - 25}
+              width={DETAILS_PANEL_WIDTH - 20}
+              height={SVG_HEIGHT - GRAPH_TOP + 10}
+              rx="18"
+              fill="rgba(255,255,255,0.42)"
+              stroke="rgba(148, 163, 184, 0.28)"
+              strokeWidth="1"
+            />
+            <text x={THEME_X - 34} y={GRAPH_TOP - 40} fill="#64748b" fontSize="14" fontWeight="600">
+              Topics
+            </text>
+            <text x={PROJECT_START_X - 22} y={GRAPH_TOP - 40} fill="#64748b" fontSize="14" fontWeight="600">
+              Projects
+            </text>
+
+            {graphData.links.map((link, index) => {
+              const sourceId = getLinkEndpointId(link.source)
+              const targetId = getLinkEndpointId(link.target)
+              if (!sourceId || !targetId) return null
+              const source = nodesById.get(sourceId)
+              const target = nodesById.get(targetId)
+              if (!source || !target) return null
+
+              return (
+                <line
+                  key={`${sourceId}-${targetId}-${index}`}
+                  x1={source.x}
+                  y1={source.y}
+                  x2={target.x}
+                  y2={target.y}
+                  stroke={linkColor(link)}
+                  strokeWidth={highlightedIds.size === 0 ? 1.5 : highlightedIds.has(sourceId) && highlightedIds.has(targetId) ? 2.5 : 1}
+                />
+              )
+            })}
+
+            {positionedThemeNodes.map((node) => {
+              const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(node.id)
+              const isHovered = hoveredNodeId === node.id
+              const stroke = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.35)
+
+              return (
+                <g
+                  key={node.id}
+                  onMouseEnter={() => handleNodeHover(node.id)}
+                  onMouseLeave={() => handleNodeHover(null)}
+                  className="cursor-default"
+                >
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={isHovered ? THEME_RADIUS + 3 : THEME_RADIUS}
+                    fill="white"
+                    stroke={stroke}
+                    strokeWidth={isHovered ? 3 : 2.5}
+                  />
+                  {node.icon ? (
+                    node.icon.startsWith("http") || node.icon.startsWith("/") ? (
+                      <image
+                        href={node.icon}
+                        x={node.x - 16}
+                        y={node.y - 16}
+                        width={32}
+                        height={32}
+                        preserveAspectRatio="xMidYMid meet"
+                      />
+                    ) : (
+                      <text
+                        x={node.x}
+                        y={node.y + 8}
+                        textAnchor="middle"
+                        fill={isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.45)}
+                        fontSize="26"
+                      >
+                        {node.icon}
+                      </text>
+                    )
+                  ) : (
+                    <text
+                      x={node.x}
+                      y={node.y + 5}
+                      textAnchor="middle"
+                      fill={isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.45)}
+                      fontSize="14"
+                      fontWeight="700"
+                    >
+                      {node.label.slice(0, 2).toUpperCase()}
+                    </text>
+                  )}
+                  <text
+                    x={node.x + 42}
+                    y={node.y + 5}
+                    fill={isHighlighted ? "#0f172a" : "rgba(15, 23, 42, 0.55)"}
+                    fontSize="14"
+                    fontWeight={isHovered ? "700" : "500"}
+                  >
+                    {node.label.length > 24 ? `${node.label.slice(0, 24)}...` : node.label}
+                  </text>
+                </g>
+              )
+            })}
+
+            {positionedProjectNodes.map((node) => {
+              const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(node.id)
+              const isSelected = selectedProjectId === node.id
+              const isHovered = hoveredNodeId === node.id
+              const stroke = isSelected
+                ? projectBorderColor
+                : isHighlighted
+                  ? projectBorderColor
+                  : toRgba(projectBorderColor, 0.35)
+
+              return (
+                <g
+                  key={node.id}
+                  onMouseEnter={() => handleNodeHover(node.id)}
+                  onMouseLeave={() => handleNodeHover(null)}
+                  onClick={() => handleNodeClick(node)}
+                  className="cursor-pointer"
+                >
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={isHovered || isSelected ? PROJECT_RADIUS + 2 : PROJECT_RADIUS}
+                    fill="white"
+                    stroke={stroke}
+                    strokeWidth={isSelected ? 3 : 2}
+                  />
+                  <text
+                    x={node.x}
+                    y={node.y + 4}
+                    textAnchor="middle"
+                    fill={isHighlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.55)"}
+                    fontSize="11"
+                    fontWeight="700"
+                  >
+                    {node.projectIndex ?? "?"}
+                  </text>
+                </g>
+              )
+            })}
+          </svg>
+        )}
       </div>
     </div>
   )
+}
+
+function getStatusColor(status: string) {
+  switch (status) {
+    case "active":
+      return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800"
+    case "completed":
+      return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800"
+    case "paused":
+      return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800"
+    default:
+      return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-800"
+  }
 }

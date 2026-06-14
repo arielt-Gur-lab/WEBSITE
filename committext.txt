@@ -1,1 +1,2 @@
-v1.12-dev: Fix network graph node jump after project drawer — pin settled positions, skip reheat when cached, ignore scrollbar resize deltas.
+v1.12-dev: Replace moving projects network with a static SVG node view.
+Add fixed hover details for projects/topics and inline project preview card without node motion.
