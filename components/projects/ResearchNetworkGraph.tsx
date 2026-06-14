@@ -18,6 +18,17 @@ const COLLISION_PADDING = 25
 /** For force simulation node size */
 const THEME_RADIUS = THEME_DISPLAY_RADIUS + 2
 const PROJECT_RADIUS = PROJECT_DISPLAY_RADIUS + 2
+/** Ignore resize deltas smaller than a typical scrollbar (drawer open/close) */
+const RESIZE_IGNORE_DELTA = 24
+
+type SimNode = GraphNode & { x?: number; y?: number; fx?: number; fy?: number }
+
+type ForceGraphRef = {
+  graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }
+  d3Force: (name: string, fn: unknown) => unknown
+  d3ReheatSimulation?: () => unknown
+  graphData?: () => { nodes: SimNode[]; links: unknown[] }
+}
 
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
@@ -57,11 +68,8 @@ export default function ResearchNetworkGraph({
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
   const [bubblePosition, setBubblePosition] = useState<{ left: number; top: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const fgRef = useRef<{
-    graph2ScreenCoords: (x: number, y: number) => { x: number; y: number }
-    d3Force: (name: string, fn: unknown) => unknown
-    d3ReheatSimulation?: () => unknown
-  } | null>(null)
+  const fgRef = useRef<ForceGraphRef | null>(null)
+  const positionCacheRef = useRef<Map<string, { x: number; y: number }>>(new Map())
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null)
   const iconImagesRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [, setImagesLoaded] = useState(0)
@@ -89,7 +97,17 @@ export default function ResearchNetworkGraph({
     if (!el) return
     const setSize = () => {
       const { width, height } = el.getBoundingClientRect()
-      setDimensions({ width: Math.max(300, width), height: Math.max(300, height) })
+      const next = { width: Math.max(300, width), height: Math.max(300, height) }
+      setDimensions((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.width - next.width) < RESIZE_IGNORE_DELTA &&
+          Math.abs(prev.height - next.height) < RESIZE_IGNORE_DELTA
+        ) {
+          return prev
+        }
+        return next
+      })
     }
     const ro = new ResizeObserver(setSize)
     ro.observe(el)
@@ -116,6 +134,21 @@ export default function ResearchNetworkGraph({
     }
   }, [projects, themes])
 
+  const graphDataForRender = useMemo(() => {
+    const cache = positionCacheRef.current
+    const nodes = graphData.nodes.map((n) => {
+      const cached = cache.get(n.id)
+      if (!cached) return n
+      return { ...n, x: cached.x, y: cached.y, fx: cached.x, fy: cached.y }
+    })
+    return { nodes, links: graphData.links }
+  }, [graphData])
+
+  const nodeIdSignature = useMemo(
+    () => graphData.nodes.map((n) => n.id).sort().join(","),
+    [graphData.nodes]
+  )
+
   const highlightedIds = useMemo(() => {
     const ids = new Set<string>()
     if (focusedAreaId) {
@@ -139,7 +172,7 @@ export default function ResearchNetworkGraph({
     return ids
   }, [focusedAreaId, hoveredNodeId, adjacency, graphData.nodes])
 
-  // Collision force: apply when ref is ready (retry until fgRef.current is set, max 2s)
+  // Collision force: apply when ref is ready; reheat only for nodes without cached positions
   useEffect(() => {
     const applyCollision = () => {
       const g = fgRef.current
@@ -152,7 +185,8 @@ export default function ResearchNetworkGraph({
         })
         .iterations(5)
       g.d3Force("collision", collide as never)
-      if (typeof g.d3ReheatSimulation === "function") {
+      const needsLayout = graphData.nodes.some((n) => !positionCacheRef.current.has(n.id))
+      if (needsLayout && typeof g.d3ReheatSimulation === "function") {
         g.d3ReheatSimulation()
       }
       return true
@@ -165,7 +199,7 @@ export default function ResearchNetworkGraph({
       clearInterval(id)
       clearTimeout(timeoutId)
     }
-  }, [graphData.nodes.length])
+  }, [nodeIdSignature, graphData.nodes])
 
   // Update bubble position when hovering a project node
   useEffect(() => {
@@ -357,8 +391,18 @@ export default function ResearchNetworkGraph({
     onFocusArea(null)
   }, [onFocusArea])
 
-  // No reheat on engine stop — avoids second jump; collision is applied once in useEffect above
-  const handleEngineStop = useCallback(() => {}, [])
+  // Pin settled positions so re-renders / drawer resize don't restart the layout
+  const handleEngineStop = useCallback(() => {
+    const g = fgRef.current
+    if (!g?.graphData) return
+    const data = g.graphData()
+    for (const node of data.nodes) {
+      if (node.x == null || node.y == null) continue
+      node.fx = node.x
+      node.fy = node.y
+      positionCacheRef.current.set(node.id, { x: node.x, y: node.y })
+    }
+  }, [])
 
   const focusedTheme = focusedAreaId ? themes.find((t) => t.id === focusedAreaId) : null
   const projectCount = focusedAreaId ? countsPerTheme.get(focusedAreaId) ?? 0 : 0
@@ -376,7 +420,7 @@ export default function ResearchNetworkGraph({
       ) : (
         <ForceGraph2DWithRef
           graphRef={fgRef}
-          graphData={graphData}
+          graphData={graphDataForRender}
           width={dimensions.width}
           height={dimensions.height}
           minZoom={0.25}

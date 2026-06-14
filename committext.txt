@@ -1,4 +1,1 @@
-v1.12 — fix: From Public Folder mode stuck on Upload (stale dialog state + mode lock)
-
-- ImageSourceField: userPickedMode ref, no onChange clear on mode switch, distinct upload button label.
-- Remount picker via key when dialogs open (Gallery, News, People, Capability).
+v1.12-dev: Fix network graph node jump after project drawer — pin settled positions, skip reheat when cached, ignore scrollbar resize deltas.
