@@ -1,1 +1,1 @@
-v1.12-dev: Projects network — circular topic ring with scattered center projects; show link lines only on project hover/click.
+v1.12-dev: Projects network details panel — remove helper text, keep title-only default guidance.

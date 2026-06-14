@@ -65,6 +65,24 @@ function themeLabelAnchor(angle: number): "start" | "middle" | "end" {
   return Math.cos(angle) > 0 ? "start" : "end"
 }
 
+function projectTitleLabelPosition(node: PositionedNode) {
+  const dx = node.x - CENTER_X
+  const dy = node.y - CENTER_Y
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1
+  const offset = PROJECT_RADIUS + 12
+  const nx = dx / dist
+  const ny = dy / dist
+  return {
+    x: node.x + nx * offset,
+    y: node.y + ny * offset + (ny >= 0 ? 10 : -4),
+    anchor: Math.abs(nx) < 0.25 ? "middle" : nx > 0 ? "start" : "end",
+  }
+}
+
+function truncateTitle(title: string, max = 22): string {
+  return title.length > max ? `${title.slice(0, max)}…` : title
+}
+
 interface ResearchNetworkGraphProps {
   projects: ProjectWithThemes[]
   themes: { id: string; name: string; slug?: string; icon?: string | null }[]
@@ -233,14 +251,16 @@ export default function ResearchNetworkGraph({
     ? "Research topics"
     : hoveredTheme
       ? `${countsPerTheme.get(hoveredTheme.id) ?? 0} connected projects`
-      : "The details panel stays fixed while the nodes remain completely static."
+      : null
 
   return (
     <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="flex min-h-[700px] flex-col gap-4 rounded-lg border bg-muted/20 p-4">
         <div className="rounded-lg border bg-background/95 p-4 shadow-sm">
           <p className="text-sm font-semibold text-foreground">{detailTitle}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{detailSubtitle}</p>
+          {detailSubtitle && (
+            <p className="mt-1 text-sm text-muted-foreground">{detailSubtitle}</p>
+          )}
 
           {hoveredProject && hoverThemes.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -270,15 +290,6 @@ export default function ResearchNetworkGraph({
                 <p className="text-sm text-muted-foreground">No connected projects in this view.</p>
               )}
             </div>
-          )}
-
-          {!hoveredNode && (
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li>Hover a project node to see its connected research topics.</li>
-              <li>Connection lines appear only when hovering or selecting a project.</li>
-              <li>Hover a topic node to see the projects linked to it.</li>
-              <li>Click a project node to open a short preview card.</li>
-            </ul>
           )}
         </div>
 
