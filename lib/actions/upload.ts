@@ -3,8 +3,8 @@
 import { randomUUID } from "crypto"
 import { createClient } from "@/lib/supabase/server"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { UPLOAD_BUCKET } from "@/lib/storage/uploads"
 
-const UPLOAD_BUCKET = "uploads"
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 const ALLOWED_TYPES = new Set([
