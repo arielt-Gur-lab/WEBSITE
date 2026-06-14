@@ -5,9 +5,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2 } from "lucide-react"
+import { Loader2, Upload } from "lucide-react"
+import { uploadImage } from "@/lib/actions/upload"
 
-type ImageSourceType = "url" | "file"
+type ImageSourceType = "url" | "file" | "upload"
 
 export interface ImageDisplaySize {
   width: number | null
@@ -61,12 +62,17 @@ export function ImageSourceField({
   const [sourceType, setSourceType] = useState<ImageSourceType>(() => inferSourceType(value))
   const [publicFiles, setPublicFiles] = useState<string[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
-    setSourceType(inferSourceType(value))
-  }, [value])
+    if (sourceType !== "upload") {
+      setSourceType(inferSourceType(value))
+    }
+  }, [value, sourceType])
 
   const fetchPublicFiles = useCallback(async () => {
     setLoadingFiles(true)
@@ -98,6 +104,33 @@ export function ImageSourceField({
     if (!value) setNaturalSize(null)
   }, [value])
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadError(null)
+    setUploading(true)
+
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+      const result = await uploadImage(formData)
+
+      if (result.error || !result.url) {
+        setUploadError(result.error ?? "Upload failed")
+        return
+      }
+
+      onChange(result.url)
+      setSourceType("url")
+    } catch {
+      setUploadError("Upload failed")
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }
+  }
+
   const previewClass =
     previewAspect === "square"
       ? `${sizeClasses[previewSize]} object-cover`
@@ -116,13 +149,14 @@ export function ImageSourceField({
         <p className="text-xs text-muted-foreground mb-1.5">{hint}</p>
       )}
 
-      <div className="flex gap-2 mt-2 mb-2">
+      <div className="flex flex-wrap gap-2 mt-2 mb-2">
         <Button
           type="button"
           variant={sourceType === "url" ? "default" : "outline"}
           size="sm"
           onClick={() => {
             setSourceType("url")
+            setUploadError(null)
             if (value && value.startsWith("/") && !value.startsWith("//")) onChange("")
           }}
         >
@@ -134,10 +168,24 @@ export function ImageSourceField({
           size="sm"
           onClick={() => {
             setSourceType("file")
+            setUploadError(null)
             if (value && !value.startsWith("/")) onChange("")
           }}
         >
           From Public Folder
+        </Button>
+        <Button
+          type="button"
+          variant={sourceType === "upload" ? "default" : "outline"}
+          size="sm"
+          onClick={() => {
+            setSourceType("upload")
+            setUploadError(null)
+            if (value && value.startsWith("/") && !value.startsWith("//")) onChange("")
+          }}
+          disabled={uploading}
+        >
+          Upload
         </Button>
       </div>
 
@@ -169,6 +217,42 @@ export function ImageSourceField({
           >
             <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
           </Button>
+        </div>
+      ) : sourceType === "upload" ? (
+        <div className="space-y-2">
+          <input
+            ref={fileInputRef}
+            id={`${id}-upload`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            onChange={handleFileUpload}
+            disabled={uploading}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Uploading…
+              </>
+            ) : (
+              <>
+                <Upload className="mr-2 h-4 w-4" />
+                Choose image file
+              </>
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            JPEG, PNG, WebP, or GIF. Max 5 MB.
+          </p>
+          {uploadError && (
+            <p className="text-xs text-destructive">{uploadError}</p>
+          )}
         </div>
       ) : (
         <Input

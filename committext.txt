@@ -1,1 +1,1 @@
-Fix Vercel build: TypeScript error in admin-users fallback insert return (spread on non-object type).
+Image upload: Supabase uploads bucket migration (033), uploadImage server action, Upload option in ImageSourceField (gallery/admin forms).
