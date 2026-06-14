@@ -66,26 +66,62 @@ function themeLabelAnchor(angle: number): "start" | "middle" | "end" {
   return Math.cos(angle) > 0 ? "start" : "end"
 }
 
-function projectTitleLabelPosition(node: PositionedNode): {
-  x: number
-  y: number
-  anchor: "start" | "middle" | "end"
-} {
-  const dx = node.x - CENTER_X
-  const dy = node.y - CENTER_Y
-  const dist = Math.sqrt(dx * dx + dy * dy) || 1
-  const offset = PROJECT_RADIUS + 12
-  const nx = dx / dist
-  const ny = dy / dist
-  return {
-    x: node.x + nx * offset,
-    y: node.y + ny * offset + (ny >= 0 ? 10 : -4),
-    anchor: Math.abs(nx) < 0.25 ? "middle" : nx > 0 ? "start" : "end",
-  }
+function truncateTitle(title: string, max = 36): string {
+  return title.length > max ? `${title.slice(0, max)}…` : title
 }
 
-function truncateTitle(title: string, max = 22): string {
-  return title.length > max ? `${title.slice(0, max)}…` : title
+function SidebarThemeCircle({
+  icon,
+  label,
+  borderColor,
+  highlighted,
+}: {
+  icon?: string | null
+  label: string
+  borderColor: string
+  highlighted?: boolean
+}) {
+  return (
+    <div
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[2.5px] bg-white"
+      style={{ borderColor: highlighted ? borderColor : toRgba(borderColor, 0.45) }}
+    >
+      {icon ? (
+        icon.startsWith("http") || icon.startsWith("/") ? (
+          <img src={icon} alt="" className="h-9 w-9 object-contain" />
+        ) : (
+          <span className="text-2xl leading-none" style={{ color: borderColor }}>
+            {icon}
+          </span>
+        )
+      ) : (
+        <span className="text-sm font-bold" style={{ color: borderColor }}>
+          {label.slice(0, 2).toUpperCase()}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function SidebarProjectCircle({
+  index,
+  borderColor,
+  highlighted = true,
+}: {
+  index: number
+  borderColor: string
+  highlighted?: boolean
+}) {
+  const stroke = highlighted ? borderColor : toRgba(borderColor, 0.35)
+  const fill = highlighted ? "rgb(59, 130, 246)" : "rgba(59, 130, 246, 0.55)"
+  return (
+    <div
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 bg-white text-[11px] font-bold"
+      style={{ borderColor: stroke, color: fill }}
+    >
+      {index}
+    </div>
+  )
 }
 
 interface ResearchNetworkGraphProps {
@@ -121,7 +157,7 @@ export default function ResearchNetworkGraph({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [hoveredThemeId, setHoveredThemeId] = useState<string | null>(null)
 
-  const { graphData, adjacency, countsPerTheme } = useMemo(() => {
+  const { graphData, adjacency } = useMemo(() => {
     const input = buildResearchGraph(
       projects.map((p) => ({
         id: p.id,
@@ -136,7 +172,6 @@ export default function ResearchNetworkGraph({
     return {
       graphData: { nodes: input.nodes, links: input.links },
       adjacency: input.adjacency,
-      countsPerTheme: input.countsPerTheme,
     }
   }, [projects, themes])
 
@@ -235,12 +270,28 @@ export default function ResearchNetworkGraph({
     [themes, hoverThemeIds]
   )
 
-  const showProjectTitlesOnGraph = hoveredThemeId != null
+  const hoveredThemeGraphNode = useMemo(
+    () => (hoveredThemeId ? positionedThemeNodes.find((node) => node.id === hoveredThemeId) ?? null : null),
+    [hoveredThemeId, positionedThemeNodes]
+  )
 
-  const themeConnectedProjectIds = useMemo(() => {
-    if (!hoveredThemeId) return new Set<string>()
-    return new Set(adjacency.areaIdToProjectIds.get(hoveredThemeId) ?? [])
-  }, [hoveredThemeId, adjacency.areaIdToProjectIds])
+  const themeConnectedProjects = useMemo(() => {
+    if (!hoveredThemeId) return []
+    const ids = adjacency.areaIdToProjectIds.get(hoveredThemeId) ?? []
+    return ids
+      .map((id) => {
+        const graphNode = projectNodes.find((node) => node.id === id)
+        const project = projects.find((p) => p.id === id)
+        if (!graphNode || !project) return null
+        return {
+          id,
+          title: project.title,
+          projectIndex: graphNode.projectIndex ?? 0,
+        }
+      })
+      .filter((item): item is { id: string; title: string; projectIndex: number } => item != null)
+      .sort((a, b) => a.projectIndex - b.projectIndex)
+  }, [hoveredThemeId, adjacency.areaIdToProjectIds, projectNodes, projects])
 
   const handleThemeHover = useCallback((themeId: string | null) => {
     setHoveredThemeId(themeId)
@@ -260,33 +311,62 @@ export default function ResearchNetworkGraph({
     [onSelectProject, selectedProjectId]
   )
 
-  const detailTitle = hoveredProject?.title ?? hoveredTheme?.name ?? "Hover a project or topic"
-  const detailSubtitle = hoveredProject
-    ? "Research topics"
-    : hoveredTheme
-      ? `${countsPerTheme.get(hoveredTheme.id) ?? 0} connected projects`
-      : null
+  const detailTitle = hoveredProject?.title ?? "Hover a project or topic"
+  const detailSubtitle = hoveredProject ? "Research topics" : null
 
   return (
     <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="flex min-h-[700px] flex-col gap-4 rounded-lg border bg-muted/20 p-4">
         <div className="rounded-lg border bg-background/95 p-4 shadow-sm">
-          <p className="text-sm font-semibold text-foreground">{detailTitle}</p>
-          {detailSubtitle && (
-            <p className="mt-1 text-sm text-muted-foreground">{detailSubtitle}</p>
-          )}
-
-          {hoveredProject && hoverThemes.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {hoverThemes.map((theme) => (
-                <span
-                  key={theme.id}
-                  className="rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700"
-                >
-                  {theme.name}
-                </span>
-              ))}
+          {hoveredTheme && hoveredThemeGraphNode ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <SidebarThemeCircle
+                  icon={hoveredThemeGraphNode.icon}
+                  label={hoveredTheme.name}
+                  borderColor={themeBorderColor}
+                  highlighted
+                />
+                <p className="text-sm font-semibold leading-snug text-foreground">{hoveredTheme.name}</p>
+              </div>
+              {themeConnectedProjects.length > 0 ? (
+                <ul className="space-y-2">
+                  {themeConnectedProjects.map((project) => (
+                    <li key={project.id} className="flex items-center gap-3">
+                      <SidebarProjectCircle
+                        index={project.projectIndex}
+                        borderColor={projectBorderColor}
+                      />
+                      <span className="truncate text-sm text-foreground">
+                        {truncateTitle(project.title)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No connected projects in this view.</p>
+              )}
             </div>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-foreground">{detailTitle}</p>
+              {detailSubtitle && (
+                <p className="mt-1 text-sm text-muted-foreground">{detailSubtitle}</p>
+              )}
+
+              {hoveredProject && hoverThemes.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {hoverThemes.map((theme) => (
+                    <span
+                      key={theme.id}
+                      className="rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700"
+                    >
+                      {theme.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -549,29 +629,6 @@ export default function ResearchNetworkGraph({
               )
             })}
 
-            {showProjectTitlesOnGraph &&
-              positionedProjectNodes
-                .filter((node) => themeConnectedProjectIds.has(node.id))
-                .map((node) => {
-                  const label = projectTitleLabelPosition(node)
-                  return (
-                    <text
-                      key={`title-${node.id}`}
-                      x={label.x}
-                      y={label.y}
-                      textAnchor={label.anchor}
-                      fill="#1e3a8a"
-                      fontSize="12"
-                      fontWeight="600"
-                      stroke="white"
-                      strokeWidth={5}
-                      paintOrder="stroke"
-                      pointerEvents="none"
-                    >
-                      {truncateTitle(node.label)}
-                    </text>
-                  )
-                })}
           </svg>
         )}
       </div>

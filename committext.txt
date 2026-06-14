@@ -1,1 +1,1 @@
-v1.12-dev: Fix theme hover (dedicated state, hit targets, title layer on top); double research area node size.
+v1.12-dev: Theme hover — show connected projects in side panel with graph-style node circles and truncated titles (not on graph).
