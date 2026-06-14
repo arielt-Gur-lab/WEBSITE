@@ -1,2 +1,1 @@
-v1.12-dev: Replace moving projects network with a static SVG node view.
-Add fixed hover details for projects/topics and inline project preview card without node motion.
+v1.12-dev: Projects network — circular topic ring with scattered center projects; show link lines only on project hover/click.

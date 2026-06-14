@@ -12,20 +12,57 @@ import { cn } from "@/lib/utils"
 
 const SVG_WIDTH = 960
 const SVG_HEIGHT = 700
-const DETAILS_PANEL_WIDTH = 280
-const GRAPH_LEFT = 70
-const GRAPH_RIGHT = SVG_WIDTH - 50
-const THEME_X = 120
-const PROJECT_START_X = 300
-const GRAPH_TOP = 70
-const GRAPH_BOTTOM = SVG_HEIGHT - 70
+const CENTER_X = SVG_WIDTH / 2
+const CENTER_Y = SVG_HEIGHT / 2
+const THEME_RING_RADIUS = 265
+const PROJECT_MAX_RADIUS = 155
 const THEME_RADIUS = 26
 const PROJECT_RADIUS = 14
-const PROJECT_COLUMNS = 5
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
 type PositionedNode = GraphNode & {
   x: number
   y: number
+  angle?: number
+}
+
+function layoutThemeNodes(themeNodes: GraphNode[]): PositionedNode[] {
+  if (themeNodes.length === 0) return []
+  if (themeNodes.length === 1) {
+    return [{ ...themeNodes[0], x: CENTER_X, y: CENTER_Y - THEME_RING_RADIUS, angle: -Math.PI / 2 }]
+  }
+
+  return themeNodes.map((node, index) => {
+    const angle = (2 * Math.PI * index) / themeNodes.length - Math.PI / 2
+    return {
+      ...node,
+      x: CENTER_X + THEME_RING_RADIUS * Math.cos(angle),
+      y: CENTER_Y + THEME_RING_RADIUS * Math.sin(angle),
+      angle,
+    }
+  })
+}
+
+function layoutProjectNodes(projectNodes: GraphNode[]): PositionedNode[] {
+  if (projectNodes.length === 0) return []
+  if (projectNodes.length === 1) {
+    return [{ ...projectNodes[0], x: CENTER_X, y: CENTER_Y }]
+  }
+
+  return projectNodes.map((node, index) => {
+    const angle = index * GOLDEN_ANGLE
+    const radius = PROJECT_MAX_RADIUS * Math.sqrt((index + 1) / projectNodes.length)
+    return {
+      ...node,
+      x: CENTER_X + radius * Math.cos(angle),
+      y: CENTER_Y + radius * Math.sin(angle),
+    }
+  })
+}
+
+function themeLabelAnchor(angle: number): "start" | "middle" | "end" {
+  if (Math.abs(Math.cos(angle)) < 0.25) return "middle"
+  return Math.cos(angle) > 0 ? "start" : "end"
 }
 
 interface ResearchNetworkGraphProps {
@@ -94,33 +131,15 @@ export default function ResearchNetworkGraph({
     [graphData.nodes]
   )
 
-  const positionedThemeNodes = useMemo<PositionedNode[]>(() => {
-    const step = themeNodes.length > 1 ? (GRAPH_BOTTOM - GRAPH_TOP) / (themeNodes.length - 1) : 0
-    return themeNodes.map((node, index) => ({
-      ...node,
-      x: THEME_X,
-      y: themeNodes.length === 1 ? SVG_HEIGHT / 2 : GRAPH_TOP + index * step,
-    }))
-  }, [themeNodes])
+  const positionedThemeNodes = useMemo<PositionedNode[]>(
+    () => layoutThemeNodes(themeNodes),
+    [themeNodes]
+  )
 
-  const positionedProjectNodes = useMemo<PositionedNode[]>(() => {
-    const rows = Math.max(1, Math.ceil(projectNodes.length / PROJECT_COLUMNS))
-    const usableWidth = GRAPH_RIGHT - PROJECT_START_X
-    const usableHeight = GRAPH_BOTTOM - GRAPH_TOP
-    const columnStep = PROJECT_COLUMNS > 1 ? usableWidth / (PROJECT_COLUMNS - 1) : 0
-    const rowStep = rows > 1 ? usableHeight / (rows - 1) : 0
-
-    return projectNodes.map((node, index) => {
-      const column = index % PROJECT_COLUMNS
-      const row = Math.floor(index / PROJECT_COLUMNS)
-      const offset = row % 2 === 0 ? 0 : Math.min(28, columnStep / 5)
-      return {
-        ...node,
-        x: PROJECT_START_X + column * columnStep + offset,
-        y: rows === 1 ? SVG_HEIGHT / 2 : GRAPH_TOP + row * rowStep,
-      }
-    })
-  }, [projectNodes])
+  const positionedProjectNodes = useMemo<PositionedNode[]>(
+    () => layoutProjectNodes(projectNodes),
+    [projectNodes]
+  )
 
   const nodesById = useMemo(() => {
     const map = new Map<string, PositionedNode>()
@@ -129,13 +148,21 @@ export default function ResearchNetworkGraph({
     return map
   }, [positionedThemeNodes, positionedProjectNodes])
 
+  const linkSourceProjectId = useMemo(() => {
+    if (hoveredNodeId) {
+      const node = graphData.nodes.find((n) => n.id === hoveredNodeId)
+      if (node?.type === "project") return hoveredNodeId
+    }
+    return selectedProjectId
+  }, [hoveredNodeId, selectedProjectId, graphData.nodes])
+
   const highlightedIds = useMemo(() => {
     const ids = new Set<string>()
     if (hoveredNodeId) {
       ids.add(hoveredNodeId)
       const node = graphData.nodes.find((n) => n.id === hoveredNodeId)
       if (node) {
-        if ((node as { type?: string }).type === "area") {
+        if (node.type === "area") {
           const projIds = adjacency.areaIdToProjectIds.get(hoveredNodeId) ?? []
           projIds.forEach((id) => ids.add(id))
         } else {
@@ -158,18 +185,6 @@ export default function ResearchNetworkGraph({
     const obj = ep as { id?: string | number }
     return obj?.id != null ? String(obj.id) : null
   }
-
-  const linkColor = useCallback(
-    (link: { source?: unknown; target?: unknown }) => {
-      const src = getLinkEndpointId(link.source)
-      const tgt = getLinkEndpointId(link.target)
-      const srcHighlight = src && highlightedIds.has(src)
-      const tgtHighlight = tgt && highlightedIds.has(tgt)
-      const visible = highlightedIds.size === 0 || (srcHighlight && tgtHighlight)
-      return visible ? "rgba(148, 163, 184, 0.8)" : "rgba(148, 163, 184, 0.15)"
-    },
-    [highlightedIds]
-  )
 
   const hoveredNode = hoveredNodeId ? nodesById.get(hoveredNodeId) ?? null : null
 
@@ -260,6 +275,7 @@ export default function ResearchNetworkGraph({
           {!hoveredNode && (
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li>Hover a project node to see its connected research topics.</li>
+              <li>Connection lines appear only when hovering or selecting a project.</li>
               <li>Hover a topic node to see the projects linked to it.</li>
               <li>Click a project node to open a short preview card.</li>
             </ul>
@@ -368,48 +384,47 @@ export default function ResearchNetworkGraph({
             className="h-[700px] w-full"
             aria-label="Static research network"
           >
-            <rect
-              x={GRAPH_LEFT}
-              y={GRAPH_TOP - 25}
-              width={DETAILS_PANEL_WIDTH - 20}
-              height={SVG_HEIGHT - GRAPH_TOP + 10}
-              rx="18"
-              fill="rgba(255,255,255,0.42)"
-              stroke="rgba(148, 163, 184, 0.28)"
+            <circle
+              cx={CENTER_X}
+              cy={CENTER_Y}
+              r={THEME_RING_RADIUS}
+              fill="none"
+              stroke="rgba(148, 163, 184, 0.18)"
               strokeWidth="1"
+              strokeDasharray="4 6"
             />
-            <text x={THEME_X - 34} y={GRAPH_TOP - 40} fill="#64748b" fontSize="14" fontWeight="600">
-              Topics
-            </text>
-            <text x={PROJECT_START_X - 22} y={GRAPH_TOP - 40} fill="#64748b" fontSize="14" fontWeight="600">
-              Projects
-            </text>
 
-            {graphData.links.map((link, index) => {
-              const sourceId = getLinkEndpointId(link.source)
-              const targetId = getLinkEndpointId(link.target)
-              if (!sourceId || !targetId) return null
-              const source = nodesById.get(sourceId)
-              const target = nodesById.get(targetId)
-              if (!source || !target) return null
+            {linkSourceProjectId &&
+              graphData.links.map((link, index) => {
+                const sourceId = getLinkEndpointId(link.source)
+                const targetId = getLinkEndpointId(link.target)
+                if (!sourceId || !targetId || sourceId !== linkSourceProjectId) return null
+                const source = nodesById.get(sourceId)
+                const target = nodesById.get(targetId)
+                if (!source || !target) return null
 
-              return (
-                <line
-                  key={`${sourceId}-${targetId}-${index}`}
-                  x1={source.x}
-                  y1={source.y}
-                  x2={target.x}
-                  y2={target.y}
-                  stroke={linkColor(link)}
-                  strokeWidth={highlightedIds.size === 0 ? 1.5 : highlightedIds.has(sourceId) && highlightedIds.has(targetId) ? 2.5 : 1}
-                />
-              )
-            })}
+                return (
+                  <line
+                    key={`${sourceId}-${targetId}-${index}`}
+                    x1={source.x}
+                    y1={source.y}
+                    x2={target.x}
+                    y2={target.y}
+                    stroke="rgba(59, 130, 246, 0.75)"
+                    strokeWidth={2.5}
+                  />
+                )
+              })}
 
             {positionedThemeNodes.map((node) => {
               const isHighlighted = highlightedIds.size === 0 || highlightedIds.has(node.id)
               const isHovered = hoveredNodeId === node.id
               const stroke = isHighlighted ? themeBorderColor : toRgba(themeBorderColor, 0.35)
+              const angle = node.angle ?? -Math.PI / 2
+              const labelDistance = THEME_RADIUS + 14
+              const labelX = node.x + labelDistance * Math.cos(angle)
+              const labelY = node.y + labelDistance * Math.sin(angle) + 4
+              const labelAnchor = themeLabelAnchor(angle)
 
               return (
                 <g
@@ -460,13 +475,14 @@ export default function ResearchNetworkGraph({
                     </text>
                   )}
                   <text
-                    x={node.x + 42}
-                    y={node.y + 5}
+                    x={labelX}
+                    y={labelY}
+                    textAnchor={labelAnchor}
                     fill={isHighlighted ? "#0f172a" : "rgba(15, 23, 42, 0.55)"}
-                    fontSize="14"
+                    fontSize="13"
                     fontWeight={isHovered ? "700" : "500"}
                   >
-                    {node.label.length > 24 ? `${node.label.slice(0, 24)}...` : node.label}
+                    {node.label.length > 28 ? `${node.label.slice(0, 28)}...` : node.label}
                   </text>
                 </g>
               )
