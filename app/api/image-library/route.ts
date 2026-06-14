@@ -44,11 +44,10 @@ export async function GET() {
 
   const supabase = await createClient()
   const serviceClient = createServiceClient()
-  const storageClient = serviceClient ?? supabase
 
   const [publicItems, uploadRows] = await Promise.all([
     listPublicImageItems(),
-    listAllUploadedImageItems(supabase, storageClient),
+    listAllUploadedImageItems(supabase, serviceClient ?? undefined),
   ])
 
   const uploads: ImageLibraryItem[] = uploadRows.map((row) => ({

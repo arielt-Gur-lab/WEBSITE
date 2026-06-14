@@ -111,7 +111,30 @@ export async function listUploadedImageItems(
     .sort((a, b) => b.path.localeCompare(a.path))
 }
 
-/** URLs from DB tables that point at the uploads bucket (fallback when storage.list fails). */
+/** URLs indexed in uploaded_images table (primary source for Choose Image picker). */
+export async function listUploadedImagesFromTable(
+  supabase: ServerSupabaseClient
+): Promise<UploadImageItem[]> {
+  const { data, error } = await supabase
+    .from("uploaded_images")
+    .select("path, url, file_name, created_at")
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    console.error("uploaded_images select error:", error.message)
+    return []
+  }
+
+  return (data ?? []).map((row) => {
+    const r = row as { path: string; url: string; file_name: string | null }
+    const parts = r.path.split("/")
+    const folderHint = parts.length >= 2 ? `${parts[parts.length - 2]}/` : ""
+    const label = r.file_name ?? `${folderHint}${parts[parts.length - 1] ?? r.path}`
+    return { url: r.url, label, path: r.path }
+  })
+}
+
+/** URLs from DB tables that point at the uploads bucket (fallback for legacy uploads). */
 export async function listUploadedImageUrlsFromDb(
   supabase: ServerSupabaseClient
 ): Promise<UploadImageItem[]> {
@@ -146,14 +169,15 @@ export async function listUploadedImageUrlsFromDb(
 
 export async function listAllUploadedImageItems(
   supabase: ServerSupabaseClient,
-  storageClient: StorageListClient
+  storageClient?: StorageListClient
 ): Promise<UploadImageItem[]> {
-  const [fromStorage, fromDb] = await Promise.all([
-    listUploadedImageItems(storageClient),
+  const [fromTable, fromDb, fromStorage] = await Promise.all([
+    listUploadedImagesFromTable(supabase),
     listUploadedImageUrlsFromDb(supabase),
+    storageClient ? listUploadedImageItems(storageClient) : Promise.resolve([]),
   ])
   const byUrl = new Map<string, UploadImageItem>()
-  for (const item of [...fromStorage, ...fromDb]) {
+  for (const item of [...fromTable, ...fromDb, ...fromStorage]) {
     byUrl.set(item.url, item)
   }
   return Array.from(byUrl.values()).sort((a, b) => b.path.localeCompare(a.path))

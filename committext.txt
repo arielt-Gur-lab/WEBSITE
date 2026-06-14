@@ -1,5 +1,6 @@
-v1.12 — fix: show uploaded images in Choose Image picker
+v1.12 — uploaded_images index table for Choose Image picker
 
-- Service-role client for storage.list; DB URL fallback from gallery/news/etc.
-- Fix folder detection in uploads list; optimistic add after upload.
-- Migration 035: authenticated list policy on storage.objects (optional).
+- Migration 036: uploaded_images table + RLS for admins + NOTIFY.
+- upload.ts: insert row after each successful storage upload.
+- uploads.ts: list from table (primary), merge DB/storage fallbacks.
+- Types + MIGRATION_INSTRUCTIONS section for 036.
