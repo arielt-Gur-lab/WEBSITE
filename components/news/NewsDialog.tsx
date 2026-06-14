@@ -264,6 +264,7 @@ export default function NewsDialog({
           </div>
 
           <ImageSourceField
+            key={open ? (newsItem?.id ?? "new") : "closed"}
             id="image_url"
             label="Featured Image"
             value={formData.image_url}

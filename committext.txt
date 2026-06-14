@@ -1,4 +1,4 @@
-v1.12 — fix: From Public Folder button stays on picker mode (useEffect no longer resets to URL)
+v1.12 — fix: From Public Folder mode stuck on Upload (stale dialog state + mode lock)
 
-- ImageSourceField: skip inferSourceType override when user chose file/upload mode.
-- Fallback to /api/public-files if image-library fails; restore button label.
+- ImageSourceField: userPickedMode ref, no onChange clear on mode switch, distinct upload button label.
+- Remount picker via key when dialogs open (Gallery, News, People, Capability).

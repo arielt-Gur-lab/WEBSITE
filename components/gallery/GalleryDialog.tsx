@@ -195,6 +195,7 @@ export default function GalleryDialog({
           </div>
 
           <ImageSourceField
+            key={open ? (galleryImage?.id ?? "new") : "closed"}
             id="image_url"
             label="Image"
             value={formData.image_url}

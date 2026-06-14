@@ -25,7 +25,6 @@ interface ImageSourceFieldProps {
   previewSize?: "sm" | "md" | "lg"
   previewAspect?: "square" | "auto"
   required?: boolean
-  /** Optional: show natural dimensions and allow setting display size */
   showDimensions?: boolean
   displayWidth?: number | null
   displayHeight?: number | null
@@ -76,23 +75,27 @@ export function ImageSourceField({
   displayHeight = null,
   onDisplaySizeChange,
 }: ImageSourceFieldProps) {
+  const userPickedMode = useRef(false)
   const [sourceType, setSourceType] = useState<ImageSourceType>(() => inferSourceType(value))
   const [libraryItems, setLibraryItems] = useState<ImageLibraryItem[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [libraryError, setLibraryError] = useState<string | null>(null)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Sync mode when value changes externally (e.g. edit form load). Do not override
-  // explicit "file" or "upload" mode chosen by the user.
-  useEffect(() => {
-    if (sourceType === "upload" || sourceType === "file") return
-    setSourceType(inferSourceType(value))
-  }, [value, sourceType])
+  const pickMode = (mode: ImageSourceType) => {
+    userPickedMode.current = true
+    setSourceType(mode)
+  }
 
-  const [libraryError, setLibraryError] = useState<string | null>(null)
+  // Sync mode when parent loads edit data; never override an explicit user choice.
+  useEffect(() => {
+    if (userPickedMode.current) return
+    setSourceType(inferSourceType(value))
+  }, [value])
 
   const fetchPublicFilesFallback = useCallback(async (): Promise<ImageLibraryItem[]> => {
     try {
@@ -176,7 +179,7 @@ export function ImageSourceField({
       }
 
       onChange(result.url)
-      setSourceType("file")
+      pickMode("file")
       const fileName = result.url.split("/").pop() ?? "uploaded image"
       setLibraryItems((prev) => {
         if (prev.some((item) => item.url === result.url)) return prev
@@ -218,9 +221,8 @@ export function ImageSourceField({
           variant={sourceType === "url" ? "default" : "outline"}
           size="sm"
           onClick={() => {
-            setSourceType("url")
+            pickMode("url")
             setUploadError(null)
-            if (value && isLibraryImageValue(value)) onChange("")
           }}
         >
           Image URL
@@ -230,9 +232,8 @@ export function ImageSourceField({
           variant={sourceType === "file" ? "default" : "outline"}
           size="sm"
           onClick={() => {
-            setSourceType("file")
+            pickMode("file")
             setUploadError(null)
-            if (value && !isLibraryImageValue(value)) onChange("")
           }}
         >
           From Public Folder
@@ -242,9 +243,8 @@ export function ImageSourceField({
           variant={sourceType === "upload" ? "default" : "outline"}
           size="sm"
           onClick={() => {
-            setSourceType("upload")
+            pickMode("upload")
             setUploadError(null)
-            if (value && isLibraryImageValue(value)) onChange("")
           }}
           disabled={uploading}
         >
@@ -256,10 +256,10 @@ export function ImageSourceField({
         <div className="space-y-2">
           <div className="flex gap-2 items-center">
             <Select
-              value={value && value !== "__empty__" ? value : undefined}
-              onValueChange={(v) => {
-                if (v !== "__empty__") onChange(v)
-              }}
+              value={
+                value && isLibraryImageValue(value) ? value : undefined
+              }
+              onValueChange={(v) => onChange(v)}
               disabled={loadingFiles}
             >
               <SelectTrigger>
@@ -287,9 +287,9 @@ export function ImageSourceField({
                   </SelectGroup>
                 )}
                 {publicItems.length === 0 && uploadItems.length === 0 && !loadingFiles && (
-                  <SelectItem value="__empty__" disabled>
-                    No images in library
-                  </SelectItem>
+                  <div className="px-2 py-3 text-sm text-muted-foreground text-center">
+                    No images found
+                  </div>
                 )}
               </SelectContent>
             </Select>
@@ -333,7 +333,7 @@ export function ImageSourceField({
             ) : (
               <>
                 <Upload className="mr-2 h-4 w-4" />
-                Choose image file
+                Choose file to upload
               </>
             )}
           </Button>
