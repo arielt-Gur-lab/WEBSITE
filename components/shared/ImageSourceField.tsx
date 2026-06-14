@@ -76,6 +76,7 @@ export function ImageSourceField({
   onDisplaySizeChange,
 }: ImageSourceFieldProps) {
   const userPickedMode = useRef(false)
+  const lastModeRef = useRef<ImageSourceType>(inferSourceType(value))
   const [sourceType, setSourceType] = useState<ImageSourceType>(() => inferSourceType(value))
   const [libraryItems, setLibraryItems] = useState<ImageLibraryItem[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
@@ -87,15 +88,40 @@ export function ImageSourceField({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const pickMode = (mode: ImageSourceType) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H1',location:'components/shared/ImageSourceField.tsx:90',message:'pickMode called',data:{id,label,mode,currentSourceType:sourceType,value,isLibraryValue:isLibraryImageValue(value),userPickedMode:userPickedMode.current},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     userPickedMode.current = true
     setSourceType(mode)
   }
 
   // Sync mode when parent loads edit data; never override an explicit user choice.
   useEffect(() => {
+    const inferred = inferSourceType(value)
+    // #region agent log
+    fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H2',location:'components/shared/ImageSourceField.tsx:98',message:'sync effect evaluated',data:{id,label,value,inferred,sourceType,userPickedMode:userPickedMode.current},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     if (userPickedMode.current) return
-    setSourceType(inferSourceType(value))
+    setSourceType(inferred)
   }, [value])
+
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H3',location:'components/shared/ImageSourceField.tsx:105',message:'sourceType changed',data:{id,label,previous:lastModeRef.current,next:sourceType,value,userPickedMode:userPickedMode.current},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+    lastModeRef.current = sourceType
+  }, [id, label, sourceType, value])
+
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H4',location:'components/shared/ImageSourceField.tsx:112',message:'component mounted',data:{id,label,initialValue:value,initialSourceType:sourceType},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+    return () => {
+      // #region agent log
+      fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H4',location:'components/shared/ImageSourceField.tsx:115',message:'component unmounted',data:{id,label,lastValue:value,lastSourceType:lastModeRef.current},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+    }
+  }, [])
 
   const fetchPublicFilesFallback = useCallback(async (): Promise<ImageLibraryItem[]> => {
     try {
@@ -142,6 +168,9 @@ export function ImageSourceField({
   }, [fetchPublicFilesFallback])
 
   useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7807/ingest/310f888c-d8b1-40fc-b565-6f20bb585927',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'c09288'},body:JSON.stringify({sessionId:'c09288',runId:'pre-fix',hypothesisId:'H5',location:'components/shared/ImageSourceField.tsx:149',message:'file mode effect evaluated',data:{id,label,sourceType,willFetch:sourceType==='file',value},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     if (sourceType === "file") fetchLibrary()
   }, [sourceType, fetchLibrary])
 
