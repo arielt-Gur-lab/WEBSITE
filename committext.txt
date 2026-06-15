@@ -1,1 +1,1 @@
-Project editor images: add optional width (px) control for all image modes, and split the caption box into a title and a description. Width persists via sized HTML (img width / figure style); caption renders title + description; sanitize schema and MarkdownContent updated accordingly.
+Fix merge.bat: reliable end-of-run pause (wait_key) so window stays open after merge finishes.
