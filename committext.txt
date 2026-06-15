@@ -1,1 +1,1 @@
-Remove /research page: 301 redirect to /projects, flat nav (Projects + Capabilities top-level), hero default /projects, migration 039, docs (v1.2-dev).
+Add merge.bat: interactive branch merge into main with optional cleanup (matches commit.bat style).
