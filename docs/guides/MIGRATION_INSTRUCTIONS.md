@@ -209,7 +209,7 @@ ALTER TABLE capabilities DROP COLUMN IF EXISTS image_url;
 
 ---
 
-## Enabling admin roles (עוזר מנהל / שותף מעבדה)
+## Enabling admin roles (עוזר מנהל / שותף מעבדה) — v1.12
 
 To use assistant admin and lab partner roles (and avoid "Could not find the 'role' column" / schema cache errors):
 
@@ -218,7 +218,27 @@ To use assistant admin and lab partner roles (and avoid "Could not find the 'rol
    ```sql
    NOTIFY pgrst, 'reload schema';
    ```
-3. Optionally run **migration 032** so future DDL changes trigger a schema reload automatically.
+3. **Migration 032 is optional** — it creates an event trigger that requires superuser privileges and usually **cannot** run on Supabase hosted. If it fails or is skipped, that is expected. After **every** migration that adds columns, run manually in SQL Editor:
+   ```sql
+   NOTIFY pgrst, 'reload schema';
+   ```
+
+## Gallery project link (project_id on gallery_images) — v1.12
+
+If you see **"Could not find the 'project_id' column of 'gallery_images' in the schema cache"**:
+
+1. Run migration **034** (`034_ensure_gallery_project_id.sql`) or **026** in SQL Editor.
+2. Run `NOTIFY pgrst, 'reload schema';` (included at the end of 034/026 if you paste the full file).
+
+## Uploaded images picker (Choose Image) — v1.12
+
+For uploaded images to appear in the admin **Choose Image** list:
+
+1. Run migration **033** (uploads storage bucket) if not already applied.
+2. Run migration **036** (`036_uploaded_images.sql`) — creates the `uploaded_images` index table.
+3. `NOTIFY pgrst, 'reload schema';` is included at the end of 036.
+
+New uploads are indexed automatically. Older uploads that were never saved to any content row will not appear until re-uploaded.
 
 ---
 

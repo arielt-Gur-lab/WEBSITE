@@ -343,6 +343,7 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
           </div>
 
           <ImageSourceField
+            key={open ? (person?.id ?? "new") : "closed"}
             id="image_url"
             label="Portrait Image"
             value={formData.image_url}

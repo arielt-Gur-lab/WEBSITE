@@ -1,1 +1,1 @@
-Image upload: Supabase uploads bucket migration (033), uploadImage server action, Upload option in ImageSourceField (gallery/admin forms).
+Project editor images: add optional width (px) control for all image modes, and split the caption box into a title and a description. Width persists via sized HTML (img width / figure style); caption renders title + description; sanitize schema and MarkdownContent updated accordingly.

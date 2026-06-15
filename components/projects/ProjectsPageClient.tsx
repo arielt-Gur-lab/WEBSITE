@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import dynamic from "next/dynamic"
 import ProjectsGrid from "@/components/projects/ProjectsGrid"
-import ProjectDrawer from "@/components/projects/ProjectDrawer"
 import type { ProjectWithThemes } from "@/lib/db/queries"
 import { cn } from "@/lib/utils"
 
@@ -42,9 +41,6 @@ export default function ProjectsPageClient({
     searchParams.get("theme")
   )
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "")
-  const [focusedAreaId, setFocusedAreaId] = useState<string | null>(() =>
-    searchParams.get("theme")
-  )
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() =>
     searchParams.get("project")
   )
@@ -95,15 +91,6 @@ export default function ProjectsPageClient({
     [syncToUrl]
   )
 
-  const setTheme = useCallback(
-    (t: string | null) => {
-      setThemeId(t)
-      setFocusedAreaId(t)
-      syncToUrl({ theme: t })
-    },
-    [syncToUrl]
-  )
-
   const setQueryFilter = useCallback(
     (q: string) => {
       setQuery(q)
@@ -120,15 +107,6 @@ export default function ProjectsPageClient({
     [syncToUrl]
   )
 
-  const setFocused = useCallback(
-    (a: string | null) => {
-      setFocusedAreaId(a)
-      setThemeId(a)
-      syncToUrl({ theme: a ?? undefined })
-    },
-    [syncToUrl]
-  )
-
   useEffect(() => {
     const v = searchParams.get("view") as ViewMode | null
     const s = searchParams.get("status") as StatusFilter | null
@@ -136,10 +114,7 @@ export default function ProjectsPageClient({
     const qq = searchParams.get("q")
     if (v) setViewState(v)
     if (s) setStatusFilter(s)
-    if (t !== undefined) {
-      setThemeId(t)
-      setFocusedAreaId(t)
-    }
+    if (t !== undefined) setThemeId(t)
     if (qq !== undefined) setQuery(qq ?? "")
   }, [searchParams])
 
@@ -158,14 +133,6 @@ export default function ProjectsPageClient({
     return list
   }, [projects, statusFilter, themeId, query])
 
-  const selectedProject = useMemo(
-    () =>
-      selectedProjectId
-        ? projects.find((p) => p.id === selectedProjectId) ?? null
-        : null,
-    [projects, selectedProjectId]
-  )
-
   const handleViewAsCards = useCallback(() => {
     setView("cards")
   }, [setView])
@@ -174,7 +141,6 @@ export default function ProjectsPageClient({
 
   const clearFocus = useCallback(() => {
     setSelectedProjectId(null)
-    setFocusedAreaId(null)
     setThemeId(null)
     syncToUrl({ project: null, theme: null })
   }, [syncToUrl])
@@ -297,8 +263,6 @@ export default function ProjectsPageClient({
           <ResearchNetworkGraph
             projects={filteredProjects}
             themes={themes}
-            focusedAreaId={focusedAreaId}
-            onFocusArea={setFocused}
             selectedProjectId={selectedProjectId}
             onSelectProject={setSelected}
             onViewAsCards={handleViewAsCards}
@@ -307,24 +271,6 @@ export default function ProjectsPageClient({
           />
         </div>
       )}
-
-      <ProjectDrawer
-        project={
-          selectedProject
-            ? {
-                id: selectedProject.id,
-                slug: selectedProject.slug,
-                title: selectedProject.title,
-                description: selectedProject.description,
-                status: selectedProject.status as "active" | "completed" | "paused",
-                image_url: selectedProject.image_url,
-                themes: selectedProject.themes,
-              }
-            : null
-        }
-        open={!!selectedProjectId}
-        onOpenChange={(open) => !open && setSelected(null)}
-      />
     </section>
   )
 }

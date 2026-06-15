@@ -3,8 +3,8 @@
 import { randomUUID } from "crypto"
 import { createClient } from "@/lib/supabase/server"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { UPLOAD_BUCKET } from "@/lib/storage/uploads"
 
-const UPLOAD_BUCKET = "uploads"
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 const ALLOWED_TYPES = new Set([
@@ -71,6 +71,23 @@ export async function uploadImage(formData: FormData): Promise<{
   const {
     data: { publicUrl },
   } = supabase.storage.from(UPLOAD_BUCKET).getPublicUrl(path)
+
+  try {
+    const fileName = path.split("/").pop() ?? file.name
+    const { error: indexError } = await supabase.from("uploaded_images").insert({
+      path,
+      url: publicUrl,
+      file_name: fileName,
+      content_type: file.type,
+      size_bytes: file.size,
+      uploaded_by: user.id,
+    } as never)
+    if (indexError) {
+      console.error("[upload] Failed to index uploaded image:", indexError.message)
+    }
+  } catch (err) {
+    console.error("[upload] Failed to index uploaded image:", err)
+  }
 
   return { url: publicUrl, error: null }
 }

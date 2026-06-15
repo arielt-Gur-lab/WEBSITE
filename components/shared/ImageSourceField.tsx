@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Loader2, Upload } from "lucide-react"
 import { uploadImage } from "@/lib/actions/upload"
 
@@ -25,7 +25,6 @@ interface ImageSourceFieldProps {
   previewSize?: "sm" | "md" | "lg"
   previewAspect?: "square" | "auto"
   required?: boolean
-  /** Optional: show natural dimensions and allow setting display size */
   showDimensions?: boolean
   displayWidth?: number | null
   displayHeight?: number | null
@@ -38,9 +37,26 @@ const sizeClasses = {
   lg: "h-40 w-auto",
 }
 
+type ImageLibraryItem = {
+  url: string
+  label: string
+  source: "public" | "upload"
+}
+
+function isUploadStorageUrl(value: string): boolean {
+  return value.includes("/storage/v1/object/public/uploads/")
+}
+
+function isLibraryImageValue(value: string): boolean {
+  return (
+    (value.startsWith("/") && !value.startsWith("//")) ||
+    isUploadStorageUrl(value)
+  )
+}
+
 function inferSourceType(value: string): ImageSourceType {
   if (!value) return "url"
-  if (value.startsWith("/") && !value.startsWith("//")) return "file"
+  if (isLibraryImageValue(value)) return "file"
   return "url"
 }
 
@@ -60,36 +76,65 @@ export function ImageSourceField({
   onDisplaySizeChange,
 }: ImageSourceFieldProps) {
   const [sourceType, setSourceType] = useState<ImageSourceType>(() => inferSourceType(value))
-  const [publicFiles, setPublicFiles] = useState<string[]>([])
+  const [libraryItems, setLibraryItems] = useState<ImageLibraryItem[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [libraryError, setLibraryError] = useState<string | null>(null)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  useEffect(() => {
-    if (sourceType !== "upload") {
-      setSourceType(inferSourceType(value))
-    }
-  }, [value, sourceType])
-
-  const fetchPublicFiles = useCallback(async () => {
-    setLoadingFiles(true)
+  const fetchPublicFilesFallback = useCallback(async (): Promise<ImageLibraryItem[]> => {
     try {
       const res = await fetch("/api/public-files")
       const data = await res.json()
-      setPublicFiles(Array.isArray(data) ? data : [])
+      if (!Array.isArray(data)) return []
+      return data.map((url: string) => ({
+        url,
+        label: url.split("/").pop() ?? url,
+        source: "public" as const,
+      }))
     } catch {
-      setPublicFiles([])
-    } finally {
-      setLoadingFiles(false)
+      return []
     }
   }, [])
 
+  const fetchLibrary = useCallback(async () => {
+    setLoadingFiles(true)
+    setLibraryError(null)
+    try {
+      const res = await fetch("/api/image-library")
+      if (!res.ok) {
+        const publicOnly = await fetchPublicFilesFallback()
+        setLibraryItems(publicOnly)
+        if (publicOnly.length === 0) {
+          setLibraryError(res.status === 401 ? "Not authorized" : "Could not load image library")
+        }
+        return
+      }
+      const data = await res.json()
+      let items: ImageLibraryItem[] = Array.isArray(data.items) ? data.items : []
+      if (!items.some((i) => i.source === "public")) {
+        const publicOnly = await fetchPublicFilesFallback()
+        items = [...publicOnly, ...items.filter((i) => i.source === "upload")]
+      }
+      setLibraryItems(items)
+    } catch {
+      const publicOnly = await fetchPublicFilesFallback()
+      setLibraryItems(publicOnly)
+      if (publicOnly.length === 0) setLibraryError("Could not load images")
+    } finally {
+      setLoadingFiles(false)
+    }
+  }, [fetchPublicFilesFallback])
+
   useEffect(() => {
-    if (sourceType === "file") fetchPublicFiles()
-  }, [sourceType, fetchPublicFiles])
+    if (sourceType === "file") fetchLibrary()
+  }, [sourceType, fetchLibrary])
+
+  const publicItems = libraryItems.filter((item) => item.source === "public")
+  const uploadItems = libraryItems.filter((item) => item.source === "upload")
 
   const onImageLoad = useCallback(() => {
     const img = imgRef.current
@@ -122,7 +167,16 @@ export function ImageSourceField({
       }
 
       onChange(result.url)
-      setSourceType("url")
+      setSourceType("file")
+      const fileName = result.url.split("/").pop() ?? "uploaded image"
+      setLibraryItems((prev) => {
+        if (prev.some((item) => item.url === result.url)) return prev
+        return [
+          ...prev,
+          { url: result.url!, label: fileName, source: "upload" as const },
+        ]
+      })
+      await fetchLibrary()
     } catch {
       setUploadError("Upload failed")
     } finally {
@@ -157,7 +211,6 @@ export function ImageSourceField({
           onClick={() => {
             setSourceType("url")
             setUploadError(null)
-            if (value && value.startsWith("/") && !value.startsWith("//")) onChange("")
           }}
         >
           Image URL
@@ -169,7 +222,6 @@ export function ImageSourceField({
           onClick={() => {
             setSourceType("file")
             setUploadError(null)
-            if (value && !value.startsWith("/")) onChange("")
           }}
         >
           From Public Folder
@@ -181,7 +233,6 @@ export function ImageSourceField({
           onClick={() => {
             setSourceType("upload")
             setUploadError(null)
-            if (value && value.startsWith("/") && !value.startsWith("//")) onChange("")
           }}
           disabled={uploading}
         >
@@ -190,33 +241,60 @@ export function ImageSourceField({
       </div>
 
       {sourceType === "file" ? (
-        <div className="flex gap-2 items-center">
-          <Select
-            value={value || undefined}
-            onValueChange={(v) => onChange(v)}
-            disabled={loadingFiles}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={loadingFiles ? "Loading…" : "Select an image file"} />
-            </SelectTrigger>
-            <SelectContent>
-              {publicFiles.map((filePath) => (
-                <SelectItem key={filePath} value={filePath}>
-                  {filePath.split("/").pop()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={fetchPublicFiles}
-            disabled={loadingFiles}
-            title="Refresh list"
-          >
-            <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
-          </Button>
+        <div className="space-y-2">
+          <div className="flex gap-2 items-center">
+            <Select
+              value={
+                value && isLibraryImageValue(value) ? value : undefined
+              }
+              onValueChange={(v) => onChange(v)}
+              disabled={loadingFiles}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={loadingFiles ? "Loading…" : "Select an image file"} />
+              </SelectTrigger>
+              <SelectContent>
+                {publicItems.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Public folder</SelectLabel>
+                    {publicItems.map((item) => (
+                      <SelectItem key={item.url} value={item.url}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {uploadItems.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Uploaded images</SelectLabel>
+                    {uploadItems.map((item) => (
+                      <SelectItem key={item.url} value={item.url}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {publicItems.length === 0 && uploadItems.length === 0 && !loadingFiles && (
+                  <div className="px-2 py-3 text-sm text-muted-foreground text-center">
+                    No images found
+                  </div>
+                )}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={fetchLibrary}
+              disabled={loadingFiles}
+              title="Refresh list"
+            >
+              <Loader2 className={`h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
+          {libraryError && (
+            <p className="text-xs text-destructive">{libraryError}</p>
+          )}
         </div>
       ) : sourceType === "upload" ? (
         <div className="space-y-2">
@@ -243,7 +321,7 @@ export function ImageSourceField({
             ) : (
               <>
                 <Upload className="mr-2 h-4 w-4" />
-                Choose image file
+                Choose file to upload
               </>
             )}
           </Button>

@@ -1,4 +1,4 @@
--- Add project_id to gallery_images for linking images to projects
+-- v1.12 — Add project_id to gallery_images for linking images to projects
 -- Safe when run in order: only alters if gallery_images and projects exist
 DO $$
 BEGIN
@@ -9,3 +9,6 @@ BEGIN
     CREATE INDEX IF NOT EXISTS idx_gallery_project_id ON gallery_images(project_id);
   END IF;
 END $$;
+
+-- Tell PostgREST to reload schema cache so it sees project_id
+NOTIFY pgrst, 'reload schema';

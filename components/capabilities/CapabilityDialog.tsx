@@ -220,6 +220,7 @@ export default function CapabilityDialog({
                 />
               </div>
               <ImageSourceField
+                key={open ? (capability?.id ?? "new") : "closed"}
                 id="image_url"
                 label="Card Image"
                 value={formData.image_url}

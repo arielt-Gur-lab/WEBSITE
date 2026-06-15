@@ -5,17 +5,21 @@ import rehypeRaw from "rehype-raw"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import type { Schema } from "hast-util-sanitize"
 import { convertTiptapFormatsToHtml } from "@/lib/tiptap-formats"
+import { FIGURE_CAPTION_CLASS } from "@/lib/tiptap-figure"
 import { cn } from "@/lib/utils"
 
 const safeStyleRegex = /^(\s*(color:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|rgba\([^)]*\)|[a-zA-Z]+)|text-align:\s*(left|right|center|justify))\s*;?\s*)+$/
 
+/** Allows only width/max-width/height declarations (px, %, or auto). */
+const safeSizeStyleRegex = /^(\s*((max-)?width|height)\s*:\s*(\d+(\.\d+)?(px|%)|auto)\s*;?\s*)+$/
+
 /** Tailwind text-align classes allowed on block elements. */
 const textAlignClassRegex = /^text-(left|right|center|justify)$/
 
-/** Extended schema: allow <u>, style (color, text-align), text-align classes on span/p/div/headings. */
+/** Extended schema: allow <u>, style (color, text-align), text-align classes on span/p/div/headings, and caption figures. */
 const sanitizeSchema: Schema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames || []), "u"],
+  tagNames: [...(defaultSchema.tagNames || []), "u", "figure", "figcaption"],
   attributes: {
     ...defaultSchema.attributes,
     span: [["style", safeStyleRegex]],
@@ -27,6 +31,8 @@ const sanitizeSchema: Schema = {
     h4: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
     h5: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
     h6: [["style", safeStyleRegex], ["className", textAlignClassRegex], ["class", textAlignClassRegex]],
+    figure: [["class", new RegExp(`^${FIGURE_CAPTION_CLASS}$`)], ["style", safeSizeStyleRegex]],
+    img: [["src"], ["alt"], ["title"], ["width", /^\d+$/], ["height", /^\d+$/]],
   },
 }
 
@@ -78,6 +84,9 @@ const proseClasses = {
   tr: "border-b border-border last:border-b-0",
   th: "border border-border px-3 py-2 text-left font-semibold text-foreground",
   td: "border border-border px-3 py-2 text-foreground",
+  figure: "my-4 max-w-full rounded-lg border border-border overflow-hidden [&_img]:block [&_img]:w-full [&_img]:h-auto [&_img]:rounded-none",
+  figcaption: "px-3 py-2 bg-muted/40 border-t border-border [&>strong]:block [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:text-foreground [&>span]:block [&>span]:text-xs [&>span]:text-muted-foreground",
+  contentImage: "max-w-full h-auto rounded block",
 }
 
 interface MarkdownContentProps {
@@ -207,7 +216,7 @@ export function MarkdownContent({ children, className = "", inline = false }: Ma
             const safeHref = sanitizeHref(href)
             return <a href={safeHref} className={proseClasses.a} target="_blank" rel="noopener noreferrer">{children}</a>
           },
-          img: ({ src, alt }) => {
+          img: ({ src, alt, width }) => {
             if (alt === "embed" && isGoogleEmbedUrl(src)) {
               const embedUrl = toEmbedUrl(src!)
               return (
@@ -222,8 +231,27 @@ export function MarkdownContent({ children, className = "", inline = false }: Ma
                 </div>
               )
             }
-            return <img src={src} alt={alt ?? ""} className="max-w-full h-auto rounded" />
+            const widthAttr = typeof width === "string" ? parseInt(width, 10) : typeof width === "number" ? width : null
+            return (
+              <img
+                src={src}
+                alt={alt ?? ""}
+                className={proseClasses.contentImage}
+                width={widthAttr && !Number.isNaN(widthAttr) ? widthAttr : undefined}
+              />
+            )
           },
+          figure: ({ children, style, className }) => (
+            <figure
+              className={cn(proseClasses.figure, className)}
+              style={typeof style === "string" ? parseStyleString(style) : style}
+            >
+              {children}
+            </figure>
+          ),
+          figcaption: ({ children }) => (
+            <figcaption className={proseClasses.figcaption}>{children}</figcaption>
+          ),
           hr: () => <hr className={proseClasses.hr} />,
           table: ({ children }) => (
             <div className="overflow-x-auto my-4">

@@ -512,6 +512,38 @@ export type Database = {
           created_at?: string
         }
       }
+      uploaded_images: {
+        Row: {
+          id: string
+          path: string
+          url: string
+          file_name: string | null
+          content_type: string | null
+          size_bytes: number | null
+          uploaded_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          path: string
+          url: string
+          file_name?: string | null
+          content_type?: string | null
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          path?: string
+          url?: string
+          file_name?: string | null
+          content_type?: string | null
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          created_at?: string
+        }
+      }
       admin_allowlist: {
         Row: {
           id: string

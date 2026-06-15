@@ -424,6 +424,7 @@ export default function ProjectEditPageClient({
                     onChange={(v) => setEditDraft((d) => ({ ...d, description: v }))}
                     placeholder="Project overview..."
                     minHeight="80px"
+                    enableImageInsert
                   />
                 </div>
               </div>
@@ -565,6 +566,7 @@ export default function ProjectEditPageClient({
                 onChange={(v) => setEditDraft((d) => ({ ...d, intro_text: v }))}
                 placeholder="Intro text..."
                 minHeight="120px"
+                enableImageInsert
               />
             }
           >
@@ -651,6 +653,7 @@ export default function ProjectEditPageClient({
                 onChange={(v) => setEditDraft((d) => ({ ...d, content: v }))}
                 placeholder="Main content..."
                 minHeight="200px"
+                enableImageInsert
               />
             }
           >
@@ -684,6 +687,7 @@ export default function ProjectEditPageClient({
                 onChange={(v) => setEditDraft((d) => ({ ...d, findings: v }))}
                 placeholder="Key findings..."
                 minHeight="150px"
+                enableImageInsert
               />
             }
           >
@@ -877,6 +881,7 @@ export default function ProjectEditPageClient({
                       onChange={(v) => setEditDraft((d) => ({ ...d, cta_text: v }))}
                       placeholder="Interested? Get in touch..."
                       minHeight="80px"
+                      enableImageInsert
                     />
                   </div>
                   <div>
