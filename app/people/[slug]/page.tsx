@@ -12,9 +12,10 @@ import { getSafeSocialUrl } from "@/lib/utils/url"
 import {
   getProfileDisplayName,
   getProfileSubtitle,
-  RELATIONSHIP_ROLE_LABELS,
+  RELATIONSHIP_ROLE_SINGULAR,
   RELATIONSHIP_ROLES,
   LAB_ROLE_LABELS,
+  isLabStaffMember,
 } from "@/lib/constants/people"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
@@ -60,8 +61,9 @@ export default async function PersonProfilePage({ params }: PageProps) {
     first_name: person.first_name,
     last_name: person.last_name,
   })
-  const subtitle = getProfileSubtitle(person as Parameters<typeof getProfileSubtitle>[0])
+  const subtitle = person.professional_title?.trim() || null
   const relatedProjects = await getProjectsForPerson(person.id)
+  const showProjectRoleHeadings = !isLabStaffMember(person)
 
   const linkedin = getSafeSocialUrl(person.linkedin_url)
   const researchgate = getSafeSocialUrl(person.researchgate_url)
@@ -109,19 +111,20 @@ export default async function PersonProfilePage({ params }: PageProps) {
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
                 <div>
-                  <p className="text-sm uppercase tracking-wide text-muted-foreground mb-1">
-                    {isOrganization ? "Organization" : "Person"}
-                  </p>
                   <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground">
                     {name}
                   </h1>
                   {subtitle && (
                     <p className="text-lg text-muted-foreground mt-2">{subtitle}</p>
                   )}
-                  {!isOrganization && person.lab_role && (
+                  {!isOrganization && (person.lab_role || person.joined_year || person.left_year) && (
                     <p className="text-sm text-muted-foreground mt-1">
-                      {LAB_ROLE_LABELS[person.lab_role] ?? person.lab_role}
-                      {person.joined_year ? ` · Joined ${person.joined_year}` : ""}
+                      {!subtitle && person.lab_role
+                        ? `${LAB_ROLE_LABELS[person.lab_role] ?? person.lab_role}`
+                        : null}
+                      {person.joined_year
+                        ? `${!subtitle && person.lab_role ? " · " : ""}Joined ${person.joined_year}`
+                        : ""}
                       {person.left_year ? `–${person.left_year}` : ""}
                     </p>
                   )}
@@ -196,30 +199,48 @@ export default async function PersonProfilePage({ params }: PageProps) {
         <ContentSection>
           <div className="max-w-4xl mx-auto space-y-8">
             <h2 className="font-serif text-2xl font-bold">Related Projects</h2>
-            {RELATIONSHIP_ROLES.map((role) => {
-              const items = projectsByRole[role]
-              if (!items.length) return null
-              return (
-                <div key={role}>
-                  <h3 className="text-lg font-semibold mb-3">{RELATIONSHIP_ROLE_LABELS[role]}</h3>
-                  <ul className="space-y-2">
-                    {items.map((item) => (
-                      <li key={`${item.project.id}-${role}`} className="text-sm">
-                        <Link href={`/projects/${item.project.slug}`} className="text-primary hover:underline font-medium">
-                          {item.project.title}
-                        </Link>
-                        {item.relationship_title && (
-                          <span className="text-muted-foreground"> — {item.relationship_title}</span>
-                        )}
-                        {item.relationship_note && (
-                          <p className="text-muted-foreground mt-0.5">{item.relationship_note}</p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            })}
+            {showProjectRoleHeadings ? (
+              RELATIONSHIP_ROLES.map((role) => {
+                const items = projectsByRole[role]
+                if (!items.length) return null
+                return (
+                  <div key={role}>
+                    <h3 className="text-lg font-semibold mb-3">{RELATIONSHIP_ROLE_SINGULAR[role]}</h3>
+                    <ul className="space-y-2">
+                      {items.map((item) => (
+                        <li key={`${item.project.id}-${role}`} className="text-sm">
+                          <Link href={`/projects/${item.project.slug}`} className="text-primary hover:underline font-medium">
+                            {item.project.title}
+                          </Link>
+                          {item.relationship_title && (
+                            <span className="text-muted-foreground"> — {item.relationship_title}</span>
+                          )}
+                          {item.relationship_note && (
+                            <p className="text-muted-foreground mt-0.5">{item.relationship_note}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })
+            ) : (
+              <ul className="space-y-2">
+                {relatedProjects.map((item) => (
+                  <li key={item.project.id} className="text-sm">
+                    <Link href={`/projects/${item.project.slug}`} className="text-primary hover:underline font-medium">
+                      {item.project.title}
+                    </Link>
+                    {item.relationship_title && (
+                      <span className="text-muted-foreground"> — {item.relationship_title}</span>
+                    )}
+                    {item.relationship_note && (
+                      <p className="text-muted-foreground mt-0.5">{item.relationship_note}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </ContentSection>
       )}

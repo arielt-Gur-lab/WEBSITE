@@ -1,1 +1,1 @@
-v1.12-dev: Projects network — shrink outer theme ring so top/bottom area labels are not clipped.
+Person profile page: remove Person/Organization label, show job title once, flat Related Projects for lab staff; singular role headings for external profiles.

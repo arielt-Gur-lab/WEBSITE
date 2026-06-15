@@ -108,3 +108,10 @@ export function getProfileSubtitle(profile: PersonProfileRow): string | null {
   }
   return profile.professional_title?.trim() || (profile.lab_role ? LAB_ROLE_LABELS[profile.lab_role] ?? profile.lab_role : null)
 }
+
+/** Lab team members listed on /people; external profiles and organizations are not. */
+export function isLabStaffMember(
+  profile: Pick<PersonProfileRow, 'entity_type' | 'lab_role'>
+): boolean {
+  return (profile.entity_type ?? 'person') === 'person' && !!profile.lab_role
+}
