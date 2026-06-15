@@ -32,25 +32,15 @@ if not defined CURRENT_BRANCH set "CURRENT_BRANCH=^(detached HEAD^)"
 echo %CYN%Current branch:%RST% !CURRENT_BRANCH!
 echo.
 
-REM --- Warn about uncommitted changes ---
-git diff --quiet 2>nul
-set "DIRTY=0"
-if errorlevel 1 set "DIRTY=1"
-git diff --cached --quiet 2>nul
-if errorlevel 1 set "DIRTY=1"
-if "!DIRTY!"=="1" (
-    echo %YEL%Warning:%RST% you have uncommitted changes. Stash or commit them before merging.
+REM --- Prepare worktree (committext.txt drafts, other local changes) ---
+set "STASHED=0"
+call :prepare_worktree
+if errorlevel 1 (
     echo.
-    set /p CONTINUE_ANYWAY=Continue anyway? [y/N]: 
-    if /i not "!CONTINUE_ANYWAY!"=="y" (
-        echo.
-        echo %YEL%Cancelled.%RST%
-        echo.
-        pause
-        exit /b 0
-    )
-    echo.
+    pause
+    exit /b 0
 )
+echo.
 
 REM --- List branches (exclude main / master) ---
 echo %YEL%Choose a branch to merge into main:%RST%
@@ -122,7 +112,13 @@ echo.
 
 call :step 1 4 "git checkout main"
 git checkout main
-if errorlevel 1 goto :fail
+if errorlevel 1 (
+    if "!STASHED!"=="1" (
+        echo %YEL%Restoring stashed changes...%RST%
+        git stash pop >nul 2>&1
+    )
+    goto :fail_checkout
+)
 
 call :step 2 4 "git pull origin main"
 git pull origin main
@@ -185,9 +181,27 @@ if /i "!DELETE_LOCAL!"=="y" (
     echo %CYN%Local branch kept:%RST% !MERGE_BRANCH!
 )
 
+if "!STASHED!"=="1" (
+    echo.
+    echo %YEL%Note:%RST% your pre-merge work was stashed.
+    echo   Run %CYN%git stash pop%RST% when you want those changes back.
+)
+
 echo.
 pause
 exit /b 0
+
+:fail_checkout
+echo.
+echo %RED%----------------------------------------%RST%
+echo %RED%ERROR:%RST% could not switch to main.
+echo.
+echo   Local file changes blocked checkout. Run %CYN%git status%RST% to inspect.
+echo   If you stashed earlier, run %CYN%git stash pop%RST% to restore.
+echo %RED%----------------------------------------%RST%
+echo.
+pause
+exit /b 1
 
 :fail
 echo.
@@ -221,4 +235,50 @@ goto :eof
 REM %1 = step idx, %2 = total, %3 = text
 echo %CYN%[%1/%2]%RST% %~3
 call :spin
+goto :eof
+
+:prepare_worktree
+set "HAS_DIRTY=0"
+set "ONLY_COMMITTEXT=1"
+
+for /f "delims=" %%F in ('git diff --name-only 2^>nul') do (
+    set "HAS_DIRTY=1"
+    if /i not "%%F"=="committext.txt" set "ONLY_COMMITTEXT=0"
+)
+for /f "delims=" %%F in ('git diff --cached --name-only 2^>nul') do (
+    set "HAS_DIRTY=1"
+    if /i not "%%F"=="committext.txt" set "ONLY_COMMITTEXT=0"
+)
+
+if "!HAS_DIRTY!"=="0" goto :eof
+
+if "!ONLY_COMMITTEXT!"=="1" (
+    echo %CYN%Note:%RST% committext.txt has a draft commit message ^(not unpushed code^).
+    echo       Clearing it so checkout can proceed...
+    git restore --staged committext.txt >nul 2>&1
+    git restore committext.txt >nul 2>&1
+    goto :eof
+)
+
+echo %YEL%Local changes detected:%RST%
+git status --short
+echo.
+echo %YEL%These are not unpushed commits — they are uncommitted file edits.%RST%
+echo %YEL%Git must stash or commit them before switching to main.%RST%
+echo.
+set /p STASH_CHOICE=Stash changes and continue? [Y/n]: 
+if /i "!STASH_CHOICE!"=="n" (
+    echo.
+    echo %YEL%Cancelled.%RST% Commit or stash manually, then run merge.bat again.
+    exit /b 1
+)
+
+echo %CYN%Stashing local changes...%RST%
+git stash push -m "merge.bat auto-stash" -- . ":(exclude)merge.bat"
+if errorlevel 1 (
+    echo %RED%Could not stash changes.%RST%
+    exit /b 1
+)
+set "STASHED=1"
+echo %GRN%Changes stashed.%RST%
 goto :eof

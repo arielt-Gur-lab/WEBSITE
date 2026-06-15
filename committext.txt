@@ -1,1 +1,1 @@
-Add merge.bat: interactive branch merge into main with optional cleanup (matches commit.bat style).
+Fix merge.bat: auto-clear committext.txt draft blocking checkout; stash other changes (exclude merge.bat from stash).
