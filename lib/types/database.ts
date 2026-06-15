@@ -127,20 +127,48 @@ export type Database = {
           updated_by?: string | null
         }
       }
+      project_people: {
+        Row: {
+          project_id: string
+          person_id: string
+          relationship_role: 'collaborator' | 'acknowledged' | 'company_university' | 'other_researcher'
+          relationship_title: string | null
+          relationship_note: string | null
+          display_order: number
+        }
+        Insert: {
+          project_id: string
+          person_id: string
+          relationship_role?: 'collaborator' | 'acknowledged' | 'company_university' | 'other_researcher'
+          relationship_title?: string | null
+          relationship_note?: string | null
+          display_order?: number
+        }
+        Update: {
+          project_id?: string
+          person_id?: string
+          relationship_role?: 'collaborator' | 'acknowledged' | 'company_university' | 'other_researcher'
+          relationship_title?: string | null
+          relationship_note?: string | null
+          display_order?: number
+        }
+      }
       people: {
         Row: {
           id: string
           slug: string
-          first_name: string
-          last_name: string
+          entity_type: 'person' | 'organization'
+          display_name: string | null
+          first_name: string | null
+          last_name: string | null
           email: string | null
-          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
+          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid: string | null
           bio: string | null
           image_url: string | null
           image_display_width: number | null
           image_display_height: number | null
-          joined_year: number
+          joined_year: number | null
           left_year: number | null
           is_alumni: boolean
           display_order: number
@@ -156,16 +184,18 @@ export type Database = {
         Insert: {
           id?: string
           slug: string
-          first_name: string
-          last_name: string
+          entity_type?: 'person' | 'organization'
+          display_name?: string | null
+          first_name?: string | null
+          last_name?: string | null
           email?: string | null
-          lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
+          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid?: string | null
           bio?: string | null
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
-          joined_year: number
+          joined_year?: number | null
           left_year?: number | null
           is_alumni?: boolean
           display_order?: number
@@ -181,16 +211,18 @@ export type Database = {
         Update: {
           id?: string
           slug?: string
-          first_name?: string
-          last_name?: string
+          entity_type?: 'person' | 'organization'
+          display_name?: string | null
+          first_name?: string | null
+          last_name?: string | null
           email?: string | null
-          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
+          lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid?: string | null
           bio?: string | null
           image_url?: string | null
           image_display_width?: number | null
           image_display_height?: number | null
-          joined_year?: number
+          joined_year?: number | null
           left_year?: number | null
           is_alumni?: boolean
           display_order?: number
@@ -624,6 +656,8 @@ export type Database = {
     }
     Enums: {
       lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
+      profile_entity_type: 'person' | 'organization'
+      relationship_role: 'collaborator' | 'acknowledged' | 'company_university' | 'other_researcher'
       project_status: 'active' | 'completed' | 'paused'
       admin_role: 'admin' | 'assistant_admin' | 'lab_partner'
     }

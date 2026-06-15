@@ -15,6 +15,11 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Calendar, ExternalLink, FlaskConical, BookOpen, Users, Newspaper, Images } from "lucide-react"
 import GalleryGrid from "@/components/gallery/GalleryGrid"
+import {
+  RELATIONSHIP_ROLE_LABELS,
+  RELATIONSHIP_ROLES,
+  getProfileDisplayName,
+} from "@/lib/constants/people"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
 
@@ -56,12 +61,18 @@ export default async function ProjectPage({ params }: PageProps) {
   const project = await getProjectBySlug(slug)
   if (!project) notFound()
 
-  const [team, publications, news, projectImages] = await Promise.all([
+  const [linkedProfiles, publications, news, projectImages] = await Promise.all([
     getProjectPeople(project.id),
     getProjectPublications(project.id),
     getNewsItemsByProjectId(project.id),
     getGalleryImagesByProjectId(project.id),
   ])
+
+  const groupedProfiles = RELATIONSHIP_ROLES.map((role) => ({
+    role,
+    label: RELATIONSHIP_ROLE_LABELS[role],
+    items: linkedProfiles.filter((p) => p.relationship_role === role),
+  })).filter((group) => group.items.length > 0)
 
   const startYear = project.start_date ? new Date(project.start_date).getFullYear() : null
   const endYear = project.end_date ? new Date(project.end_date).getFullYear() : null
@@ -209,30 +220,51 @@ export default async function ProjectPage({ params }: PageProps) {
         </ContentSection>
       )}
 
-      {team.length > 0 && (
+      {groupedProfiles.length > 0 && (
         <ContentSection>
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
-              <Users className="h-5 w-5" aria-hidden />
-              Team
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              {team.map((person) => (
-                <Link
-                  key={person.id}
-                  href={`/people/${person.slug}`}
-                  className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm transition-colors hover:bg-muted"
-                >
-                  {person.image_url && (
-                    <span
-                      className="h-8 w-8 shrink-0 rounded-full bg-muted bg-cover bg-center"
-                      style={{ backgroundImage: `url(${person.image_url})` }}
-                    />
-                  )}
-                  {person.first_name} {person.last_name}
-                </Link>
-              ))}
-            </div>
+          <div className="max-w-6xl mx-auto space-y-8">
+            {groupedProfiles.map((group) => (
+              <div key={group.role}>
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
+                  <Users className="h-5 w-5" aria-hidden />
+                  {group.label}
+                </h2>
+                <div className="flex flex-wrap gap-3">
+                  {group.items.map((person) => {
+                    const displayName =
+                      person.relationship_title ||
+                      getProfileDisplayName({
+                        entity_type: (person.entity_type ?? "person") as "person" | "organization",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })
+                    return (
+                      <Link
+                        key={`${person.id}-${person.link_display_order}`}
+                        href={`/people/${person.slug}`}
+                        className="inline-flex flex-col gap-1 rounded-lg border bg-card px-4 py-2 text-sm transition-colors hover:bg-muted max-w-xs"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          {person.image_url && (
+                            <span
+                              className="h-8 w-8 shrink-0 rounded-full bg-muted bg-cover bg-center"
+                              style={{ backgroundImage: `url(${person.image_url})` }}
+                            />
+                          )}
+                          <span className="font-medium">{displayName}</span>
+                        </span>
+                        {person.relationship_note && (
+                          <span className="text-xs text-muted-foreground pl-10">
+                            {person.relationship_note}
+                          </span>
+                        )}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </ContentSection>
       )}

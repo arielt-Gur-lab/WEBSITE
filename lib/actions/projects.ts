@@ -1,11 +1,15 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { getProjectPersonIds, getProjectThemeIds } from "@/lib/db/queries"
+import { getProjectPersonIds, getProjectPersonLinks, getProjectThemeIds } from "@/lib/db/queries"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
-import { updateProjectSchema } from "@/lib/schemas/server-actions"
+import { updateProjectSchema, setProjectPeopleSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth, canAccessProject } from "@/lib/auth/admin-roles"
+import type { ProjectPersonLink } from "@/lib/constants/people"
+import type { Database } from "@/lib/types/database"
+
+type ProjectPeopleInsert = Database["public"]["Tables"]["project_people"]["Insert"]
 
 const projectInsertKeys = [
   "title", "slug", "description", "theme_id", "status",
@@ -275,7 +279,12 @@ export async function deleteProject(id: string) {
   return { error: null }
 }
 
-export async function setProjectPeople(projectId: string, personIds: string[]) {
+export async function setProjectPeople(projectId: string, links: ProjectPersonLink[]) {
+  const parsed = setProjectPeopleSchema.safeParse(links)
+  if (!parsed.success) {
+    return { error: parsed.error.errors.map((e) => e.message).join("; ") || "Invalid project people data" }
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -292,11 +301,18 @@ export async function setProjectPeople(projectId: string, personIds: string[]) {
 
   await supabase.from('project_people').delete().eq('project_id', projectId)
 
-  if (personIds.length > 0) {
-    const rows = personIds.map((person_id) => ({ project_id: projectId, person_id }))
+  if (parsed.data.length > 0) {
+    const rows: ProjectPeopleInsert[] = parsed.data.map((link, index) => ({
+      project_id: projectId,
+      person_id: link.person_id,
+      relationship_role: link.relationship_role,
+      relationship_title: link.relationship_title || null,
+      relationship_note: link.relationship_note || null,
+      display_order: link.display_order ?? index,
+    }))
     const { error } = await supabase
       .from('project_people')
-      // @ts-expect-error Supabase generated types may lag schema
+      // @ts-expect-error Supabase client may not infer project_people schema
       .insert(rows)
     if (error) return { error: error.message }
   }
@@ -306,6 +322,10 @@ export async function setProjectPeople(projectId: string, personIds: string[]) {
   revalidatePath('/projects')
   if (slug) revalidatePath(`/projects/${slug}`)
   return { error: null }
+}
+
+export async function fetchProjectPersonLinks(projectId: string): Promise<ProjectPersonLink[]> {
+  return getProjectPersonLinks(projectId)
 }
 
 export async function fetchProjectPersonIds(projectId: string): Promise<string[]> {

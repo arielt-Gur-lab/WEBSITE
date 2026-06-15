@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
@@ -6,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ExternalLink } from "lucide-react"
 import { getPeople } from "@/lib/db/queries"
 import { getSafeSocialUrl } from "@/lib/utils/url"
+import { getProfileDisplayName, LAB_ROLE_LABELS } from "@/lib/constants/people"
 import Image from "next/image"
 
 export const revalidate = 3600
@@ -16,28 +18,18 @@ export const metadata: Metadata = {
     "Meet our dedicated team of researchers working to advance plant pathology.",
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  'pi': 'Principal Investigator',
-  'postdoc': 'Postdoctoral Researcher',
-  'phd_student': 'PhD Student',
-  'msc_student': 'MSc Student',
-  'research_assistant': 'Research Assistant',
-  'lab_manager': 'Lab Manager',
-  'tech': 'Lab Technician',
-  'undergraduate': 'Undergraduate Student',
-  'visiting_scientist': 'Visiting Scientist',
-  'alumni': 'Alumni',
-}
+const ROLE_LABELS = LAB_ROLE_LABELS
 
 export default async function PeoplePage() {
-  const allPeople = await getPeople()
+  const allProfiles = await getPeople()
+  const allPeople = allProfiles.filter((p) => (p.entity_type ?? "person") === "person")
 
   // Group by role
   const pi = allPeople.filter(p => p.lab_role === 'pi')
   const postdocs = allPeople.filter(p => p.lab_role === 'postdoc')
   const phd = allPeople.filter(p => p.lab_role === 'phd_student')
   const msc = allPeople.filter(p => p.lab_role === 'msc_student')
-  const staff = allPeople.filter(p => ['tech', 'research_assistant', 'lab_manager', 'undergraduate', 'visiting_scientist'].includes(p.lab_role))
+  const staff = allPeople.filter(p => p.lab_role && ['tech', 'research_assistant', 'lab_manager', 'undergraduate', 'visiting_scientist'].includes(p.lab_role))
   const alumni = allPeople.filter(p => p.is_alumni || p.lab_role === 'alumni')
 
   return (
@@ -70,7 +62,12 @@ export default async function PeoplePage() {
                   {person.image_url ? (
                     <Image
                       src={person.image_url}
-                      alt={`${person.first_name} ${person.last_name}`}
+                      alt={getProfileDisplayName({
+                        entity_type: "person",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })}
                       fill
                       className="object-cover"
                       sizes="192px"
@@ -78,17 +75,26 @@ export default async function PeoplePage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-6xl text-muted-foreground">
-                      {person.first_name[0]}{person.last_name[0]}
+                      {person.first_name?.[0] ?? ""}{person.last_name?.[0] ?? ""}
                     </div>
                   )}
                 </div>
                 <div className="flex-1">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-xl">{person.first_name} {person.last_name}</CardTitle>
+                    <CardTitle className="text-xl">
+                      <Link href={`/people/${person.slug}`} className="hover:text-primary transition-colors">
+                        {getProfileDisplayName({
+                          entity_type: "person",
+                          display_name: person.display_name,
+                          first_name: person.first_name,
+                          last_name: person.last_name,
+                        })}
+                      </Link>
+                    </CardTitle>
                     <CardDescription>
-                      {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
+                      {person.professional_title || (person.lab_role ? ROLE_LABELS[person.lab_role] : null) || person.lab_role}
                     </CardDescription>
-                    {((person as { professional_title?: string | null }).professional_title) && (
+                    {person.professional_title && person.lab_role && (
                       <p className="text-sm text-muted-foreground mt-0.5">{ROLE_LABELS[person.lab_role] || person.lab_role}</p>
                     )}
                   </CardHeader>
@@ -161,7 +167,12 @@ export default async function PeoplePage() {
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
-                        alt={`${person.first_name} ${person.last_name}`}
+                        alt={getProfileDisplayName({
+                        entity_type: "person",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })}
                         fill
                         className="object-cover"
                         sizes="80px"
@@ -169,14 +180,23 @@ export default async function PeoplePage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-2xl text-muted-foreground">
-                        {person.first_name[0]}{person.last_name[0]}
+                        {person.first_name?.[0] ?? ""}{person.last_name?.[0] ?? ""}
                       </div>
                     )}
                   </div>
                   <div className="flex-1 py-3 pr-4">
-                    <h3 className="font-medium text-base mb-1">{person.first_name} {person.last_name}</h3>
+                    <h3 className="font-medium text-base mb-1">
+                      <Link href={`/people/${person.slug}`} className="hover:text-primary transition-colors">
+                        {getProfileDisplayName({
+                          entity_type: "person",
+                          display_name: person.display_name,
+                          first_name: person.first_name,
+                          last_name: person.last_name,
+                        })}
+                      </Link>
+                    </h3>
                     <p className="text-sm text-muted-foreground mb-2">
-                      {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
+                      {person.professional_title || (person.lab_role ? ROLE_LABELS[person.lab_role] : null) || person.lab_role}
                     </p>
                     {person.bio && (
                       <div className="text-xs text-muted-foreground line-clamp-2">
@@ -203,7 +223,12 @@ export default async function PeoplePage() {
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
-                        alt={`${person.first_name} ${person.last_name}`}
+                        alt={getProfileDisplayName({
+                        entity_type: "person",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })}
                         fill
                         className="object-cover"
                         sizes="192px"
@@ -211,14 +236,23 @@ export default async function PeoplePage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl text-muted-foreground">
-                        {person.first_name[0]}{person.last_name[0]}
+                        {person.first_name?.[0] ?? ""}{person.last_name?.[0] ?? ""}
                       </div>
                     )}
                   </div>
                   <div className="flex-1 py-2 pr-3 min-h-[12rem] flex flex-col justify-center">
-                    <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
+                    <h3 className="font-medium text-sm mb-0.5">
+                      <Link href={`/people/${person.slug}`} className="hover:text-primary transition-colors">
+                        {getProfileDisplayName({
+                          entity_type: "person",
+                          display_name: person.display_name,
+                          first_name: person.first_name,
+                          last_name: person.last_name,
+                        })}
+                      </Link>
+                    </h3>
                     <p className="text-sm text-muted-foreground mb-1">
-                      {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
+                      {person.professional_title || (person.lab_role ? ROLE_LABELS[person.lab_role] : null) || person.lab_role}
                     </p>
                     {person.bio && (
                       <div className="text-xs text-muted-foreground line-clamp-2">
@@ -245,7 +279,12 @@ export default async function PeoplePage() {
                     {person.image_url ? (
                       <Image
                         src={person.image_url}
-                        alt={`${person.first_name} ${person.last_name}`}
+                        alt={getProfileDisplayName({
+                        entity_type: "person",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })}
                         fill
                         className="object-cover"
                         sizes="192px"
@@ -253,14 +292,23 @@ export default async function PeoplePage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl text-muted-foreground">
-                        {person.first_name[0]}{person.last_name[0]}
+                        {person.first_name?.[0] ?? ""}{person.last_name?.[0] ?? ""}
                       </div>
                     )}
                   </div>
                   <div className="flex-1 py-2 pr-3 min-h-[12rem] flex flex-col justify-center">
-                    <h3 className="font-medium text-sm mb-0.5">{person.first_name} {person.last_name}</h3>
+                    <h3 className="font-medium text-sm mb-0.5">
+                      <Link href={`/people/${person.slug}`} className="hover:text-primary transition-colors">
+                        {getProfileDisplayName({
+                          entity_type: "person",
+                          display_name: person.display_name,
+                          first_name: person.first_name,
+                          last_name: person.last_name,
+                        })}
+                      </Link>
+                    </h3>
                     <p className="text-sm text-muted-foreground mb-1">
-                      {(person as { professional_title?: string | null }).professional_title || ROLE_LABELS[person.lab_role] || person.lab_role}
+                      {person.professional_title || (person.lab_role ? ROLE_LABELS[person.lab_role] : null) || person.lab_role}
                     </p>
                     {person.bio && (
                       <div className="text-xs text-muted-foreground line-clamp-2">
@@ -288,7 +336,12 @@ export default async function PeoplePage() {
                       <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
                         <Image
                           src={person.image_url}
-                          alt={`${person.first_name} ${person.last_name}`}
+                          alt={getProfileDisplayName({
+                        entity_type: "person",
+                        display_name: person.display_name,
+                        first_name: person.first_name,
+                        last_name: person.last_name,
+                      })}
                           fill
                           className="object-cover"
                           sizes="32px"
@@ -297,11 +350,20 @@ export default async function PeoplePage() {
                       </div>
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs text-muted-foreground flex-shrink-0">
-                        {person.first_name[0]}{person.last_name[0]}
+                        {person.first_name?.[0] ?? ""}{person.last_name?.[0] ?? ""}
                       </div>
                     )}
                     <div>
-                      <p className="text-sm font-medium">{person.first_name} {person.last_name}</p>
+                      <p className="text-sm font-medium">
+                        <Link href={`/people/${person.slug}`} className="hover:text-primary transition-colors">
+                          {getProfileDisplayName({
+                            entity_type: "person",
+                            display_name: person.display_name,
+                            first_name: person.first_name,
+                            last_name: person.last_name,
+                          })}
+                        </Link>
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {person.joined_year}{person.left_year && `-${person.left_year}`}
                       </p>

@@ -1,1 +1,1 @@
-Versioning: merge v1.12-dev to main; open v1.2-dev. Update commit.bat, package.json (1.2.0), cursor versioning rule, and migration docs for v1.2 dev branch.
+Fix migration 037: ensure current_admin_role/can_edit_project helpers exist before project_people RLS policies (DBs without 028).
