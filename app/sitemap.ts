@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
-import { getProjects, getNewsItems, getCapabilities } from "@/lib/db/queries"
+import { getProjects, getNewsItems, getCapabilities, getPeople } from "@/lib/db/queries"
+import { getProfilePath } from "@/lib/constants/people"
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri.org.il"
 
@@ -17,10 +18,11 @@ const staticRoutes: MetadataRoute.Sitemap = [
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [projects, newsItems, capabilities] = await Promise.all([
+  const [projects, newsItems, capabilities, people] = await Promise.all([
     getProjects().catch(() => []),
     getNewsItems().catch(() => []),
     getCapabilities().catch(() => []),
+    getPeople().catch(() => []),
   ])
 
   const projectUrls: MetadataRoute.Sitemap = (projects as { slug?: string }[])
@@ -47,5 +49,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }))
 
-  return [...staticRoutes, ...projectUrls, ...newsUrls, ...capabilityUrls]
+  const profileUrls: MetadataRoute.Sitemap = (people as {
+    slug?: string
+    entity_type?: string
+    organization_kind?: string | null
+  }[])
+    .filter((p) => p?.slug)
+    .map((p) => ({
+      url: `${BASE_URL}${getProfilePath({
+        slug: p.slug!,
+        entity_type: (p.entity_type ?? "person") as "person" | "organization",
+        organization_kind: (p.organization_kind ?? null) as "university" | "institution" | null,
+      })}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    }))
+
+  return [...staticRoutes, ...projectUrls, ...newsUrls, ...capabilityUrls, ...profileUrls]
 }

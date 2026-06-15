@@ -17,6 +17,7 @@ import { LAB_ROLE_LABELS } from "@/lib/constants/people"
 interface Person {
   id: string
   entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
   display_name?: string | null
   first_name: string | null
   last_name: string | null
@@ -49,6 +50,7 @@ const ROLES = Object.entries(LAB_ROLE_LABELS).map(([value, label]) => ({ value, 
 
 const emptyForm = (entityType: "person" | "organization" = "person") => ({
   entity_type: entityType,
+  organization_kind: "institution" as "university" | "institution",
   display_name: "",
   first_name: "",
   last_name: "",
@@ -83,6 +85,7 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
     if (person) {
       setFormData({
         entity_type: person.entity_type ?? "person",
+        organization_kind: person.organization_kind ?? "institution",
         display_name: person.display_name || "",
         first_name: person.first_name || "",
         last_name: person.last_name || "",
@@ -145,6 +148,7 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
       return {
         ...base,
         display_name: formData.display_name,
+        organization_kind: formData.organization_kind,
         first_name: null,
         last_name: null,
         lab_role: null,
@@ -160,6 +164,7 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
     return {
       ...base,
       display_name: null,
+      organization_kind: null,
       first_name: formData.first_name,
       last_name: formData.last_name,
       lab_role: formData.lab_role,
@@ -248,15 +253,37 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
           )}
 
           {isOrganization ? (
-            <div>
-              <Label htmlFor="display_name">Organization name *</Label>
-              <Input
-                id="display_name"
-                value={formData.display_name}
-                onChange={(e) => handleDisplayNameChange(e.target.value)}
-                required
-              />
-            </div>
+            <>
+              <div>
+                <Label htmlFor="display_name">Organization name *</Label>
+                <Input
+                  id="display_name"
+                  value={formData.display_name}
+                  onChange={(e) => handleDisplayNameChange(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="organization_kind">Organization type *</Label>
+                <Select
+                  value={formData.organization_kind}
+                  onValueChange={(value: "university" | "institution") =>
+                    setFormData({ ...formData, organization_kind: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="university">University</SelectItem>
+                    <SelectItem value="institution">Institution / company</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Universities use /uni/… URLs; other organizations use /org/….
+                </p>
+              </div>
+            </>
           ) : (
             <div className="grid grid-cols-2 gap-4">
               <div>

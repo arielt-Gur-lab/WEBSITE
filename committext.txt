@@ -1,1 +1,1 @@
-Person profile page: remove Person/Organization label, show job title once, flat Related Projects for lab staff; singular role headings for external profiles.
+Profile pages: Contact & links section; /uni and /org routes for organizations; migration 038 organization_kind; admin org type picker.

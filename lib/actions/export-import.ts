@@ -24,6 +24,7 @@ function buildPersonImportRow(p: PeopleExport) {
     return {
       slug: p.slug,
       entity_type: "organization",
+      organization_kind: p.organization_kind === "university" ? "university" : "institution",
       display_name: p.display_name ?? p.first_name ?? p.slug,
       first_name: null,
       last_name: null,
@@ -49,6 +50,7 @@ function buildPersonImportRow(p: PeopleExport) {
   return {
     slug: p.slug,
     entity_type: "person",
+    organization_kind: null,
     display_name: null,
     first_name: p.first_name,
     last_name: p.last_name,

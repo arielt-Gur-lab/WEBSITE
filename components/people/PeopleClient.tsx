@@ -10,11 +10,12 @@ import { ExportButton, ImportButton } from "@/components/admin/ExportImportButto
 import { exportPeople, importPeople } from "@/lib/actions/export-import"
 import PersonDialog from "@/components/people/PersonDialog"
 import DeletePersonDialog from "@/components/people/DeletePersonDialog"
-import { getProfileDisplayName, LAB_ROLE_LABELS, LAB_ROLE_ORDER } from "@/lib/constants/people"
+import { getProfileDisplayName, LAB_ROLE_LABELS, LAB_ROLE_ORDER, getProfilePath } from "@/lib/constants/people"
 
 interface Person {
   id: string
   entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
   display_name?: string | null
   first_name: string | null
   last_name: string | null
@@ -204,7 +205,11 @@ function ProfileRow({
             <h3 className="font-medium">{name}</h3>
             {isOrganization && <Badge variant="secondary">Organization</Badge>}
             <Link
-              href={`/people/${person.slug}`}
+              href={getProfilePath({
+                entity_type: (person.entity_type ?? "person") as "person" | "organization",
+                organization_kind: person.organization_kind ?? null,
+                slug: person.slug,
+              })}
               target="_blank"
               className="text-xs text-primary hover:underline inline-flex items-center gap-1"
             >
@@ -221,7 +226,11 @@ function ProfileRow({
             {person.email && <span>{person.email}</span>}
             {person.orcid && <span>ORCID: {person.orcid}</span>}
             {!isOrganization && person.joined_year && <span>Joined: {person.joined_year}</span>}
-            <span>/people/{person.slug}</span>
+            <span>{getProfilePath({
+              entity_type: (person.entity_type ?? "person") as "person" | "organization",
+              organization_kind: person.organization_kind ?? null,
+              slug: person.slug,
+            })}</span>
           </div>
         </div>
         <div className="flex gap-2 shrink-0">

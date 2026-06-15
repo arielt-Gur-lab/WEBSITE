@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updatePersonSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
-import { getProfileDisplayName } from "@/lib/constants/people"
+import { getProfileDisplayName, getProfilePath } from "@/lib/constants/people"
 import type { Database } from "@/lib/types/database"
 
 type PeopleInsert = Database["public"]["Tables"]["people"]["Insert"]
@@ -30,9 +30,11 @@ function normalizePersonPayload(data: Record<string, unknown>) {
     out.is_alumni = false
     out.left_year = null
     if (out.joined_year === undefined) out.joined_year = null
+    out.organization_kind = out.organization_kind ?? "institution"
   } else {
     out.entity_type = "person"
     out.display_name = null
+    out.organization_kind = null
     if (!out.joined_year) out.joined_year = new Date().getFullYear()
     if (!out.lab_role) out.lab_role = "phd_student"
   }
@@ -40,14 +42,27 @@ function normalizePersonPayload(data: Record<string, unknown>) {
   return out
 }
 
-async function revalidatePersonPaths(slug?: string | null) {
+async function revalidateProfilePaths(profile: {
+  slug?: string | null
+  entity_type?: string | null
+  organization_kind?: string | null
+}) {
   revalidatePath("/admin/people")
   revalidatePath("/people")
-  if (slug) revalidatePath(`/people/${slug}`)
+  if (!profile.slug) return
+  revalidatePath(getProfilePath({
+    slug: profile.slug,
+    entity_type: (profile.entity_type ?? "person") as "person" | "organization",
+    organization_kind: (profile.organization_kind ?? null) as "university" | "institution" | null,
+  }))
+  revalidatePath(`/people/${profile.slug}`)
+  revalidatePath(`/uni/${profile.slug}`)
+  revalidatePath(`/org/${profile.slug}`)
 }
 
 export async function createPerson(data: {
   entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
   display_name?: string | null
   first_name?: string | null
   last_name?: string | null
@@ -96,6 +111,7 @@ export async function createPerson(data: {
     id?: string
     slug?: string
     entity_type?: string
+    organization_kind?: string | null
     display_name?: string | null
     first_name?: string | null
     last_name?: string | null
@@ -114,7 +130,7 @@ export async function createPerson(data: {
     user,
   })
 
-  await revalidatePersonPaths(row.slug)
+  await revalidateProfilePaths(row)
   return { data: person, error: null }
 }
 
@@ -132,8 +148,16 @@ export async function updatePerson(id: string, data: unknown) {
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
-  const { data: existing } = await supabase.from("people").select("slug").eq("id", id).single()
-  const oldSlug = (existing as { slug?: string } | null)?.slug
+  const { data: existing } = await supabase
+    .from("people")
+    .select("slug, entity_type, organization_kind")
+    .eq("id", id)
+    .single()
+  const old = existing as {
+    slug?: string
+    entity_type?: string
+    organization_kind?: string | null
+  } | null
 
   const payload = normalizePersonPayload(parsed.data as Record<string, unknown>) as PeopleUpdate
 
@@ -155,6 +179,7 @@ export async function updatePerson(id: string, data: unknown) {
   const row = person as {
     slug?: string
     entity_type?: string
+    organization_kind?: string | null
     display_name?: string | null
     first_name?: string | null
     last_name?: string | null
@@ -173,9 +198,10 @@ export async function updatePerson(id: string, data: unknown) {
     user,
   })
 
-  const newSlug = row.slug
-  await revalidatePersonPaths(newSlug)
-  if (oldSlug && oldSlug !== newSlug) await revalidatePersonPaths(oldSlug)
+  await revalidateProfilePaths(row)
+  if (old?.slug && old.slug !== row.slug) {
+    await revalidateProfilePaths({ ...old, slug: old.slug })
+  }
 
   return { data: person, error: null }
 }
@@ -190,7 +216,7 @@ export async function deletePerson(id: string) {
 
   const { data: existing } = await supabase
     .from("people")
-    .select("first_name, last_name, display_name, entity_type, slug")
+    .select("first_name, last_name, display_name, entity_type, organization_kind, slug")
     .eq("id", id)
     .single()
   const ex = existing as {
@@ -198,6 +224,7 @@ export async function deletePerson(id: string) {
     last_name?: string | null
     display_name?: string | null
     entity_type?: string
+    organization_kind?: string | null
     slug?: string
   } | null
   const entityLabel = ex
@@ -223,6 +250,6 @@ export async function deletePerson(id: string) {
     user,
   })
 
-  await revalidatePersonPaths(ex?.slug)
+  if (ex) await revalidateProfilePaths(ex)
   return { error: null }
 }

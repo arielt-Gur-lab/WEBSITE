@@ -59,6 +59,7 @@ export type PeopleExport = Omit<
   {
     slug: string
     entity_type: string
+    organization_kind: string | null
     display_name: string | null
     first_name: string | null
     last_name: string | null

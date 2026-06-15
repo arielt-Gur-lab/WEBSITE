@@ -36,7 +36,7 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
 
   const { data: people } = await supabase
     .from("people")
-    .select("id, entity_type, display_name, first_name, last_name, slug, image_url")
+    .select("id, entity_type, organization_kind, display_name, first_name, last_name, slug, image_url")
     .order("entity_type", { ascending: true })
     .order("first_name", { ascending: true })
 

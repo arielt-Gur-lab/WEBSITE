@@ -7,6 +7,8 @@ const labRole = z.enum([
 
 const profileEntityType = z.enum(['person', 'organization'])
 
+const organizationKind = z.enum(['university', 'institution'])
+
 const relationshipRole = z.enum([
   'collaborator',
   'acknowledged',
@@ -46,6 +48,7 @@ export const updatePublicationSchema = z.object({
 export const updatePersonSchema = z.object({
   slug: z.string().min(1).max(256).optional(),
   entity_type: profileEntityType.optional(),
+  organization_kind: organizationKind.optional().nullable(),
   display_name: z.string().max(256).optional().nullable().or(z.literal('')),
   first_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),
   last_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),

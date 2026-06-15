@@ -33,6 +33,7 @@ import {
   getProfileDisplayName,
   type ProjectPersonLink,
   type RelationshipRole,
+  getProfilePath,
 } from "@/lib/constants/people"
 import { useToast } from "@/components/ui/use-toast"
 import {
@@ -56,6 +57,7 @@ interface Theme {
 interface Person {
   id: string
   entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
   display_name?: string | null
   first_name: string | null
   last_name: string | null
@@ -803,7 +805,11 @@ export default function ProjectEditPageClient({
                         {items.map(({ profile, link }) => (
                           <Link
                             key={`${profile.id}-${link.display_order}`}
-                            href={`/people/${profile.slug}`}
+                            href={getProfilePath({
+                              entity_type: (profile.entity_type ?? "person") as "person" | "organization",
+                              organization_kind: profile.organization_kind ?? null,
+                              slug: profile.slug,
+                            })}
                             className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm transition-colors hover:bg-muted"
                           >
                             {profile.image_url && (

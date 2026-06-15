@@ -1,5 +1,7 @@
 export type ProfileEntityType = 'person' | 'organization'
 
+export type OrganizationKind = 'university' | 'institution'
+
 export type RelationshipRole =
   | 'collaborator'
   | 'acknowledged'
@@ -57,6 +59,7 @@ export type PersonProfileRow = {
   id: string
   slug: string
   entity_type: ProfileEntityType
+  organization_kind: OrganizationKind | null
   display_name: string | null
   first_name: string | null
   last_name: string | null
@@ -114,4 +117,22 @@ export function isLabStaffMember(
   profile: Pick<PersonProfileRow, 'entity_type' | 'lab_role'>
 ): boolean {
   return (profile.entity_type ?? 'person') === 'person' && !!profile.lab_role
+}
+
+export function getProfilePath(
+  profile: Pick<PersonProfileRow, 'entity_type' | 'organization_kind' | 'slug'>
+): string {
+  if ((profile.entity_type ?? 'person') === 'organization') {
+    const kind = profile.organization_kind ?? 'institution'
+    return kind === 'university' ? `/uni/${profile.slug}` : `/org/${profile.slug}`
+  }
+  return `/people/${profile.slug}`
+}
+
+export function getProfilePublicUrl(
+  profile: Pick<PersonProfileRow, 'entity_type' | 'organization_kind' | 'slug'>,
+  baseUrl: string
+): string {
+  const base = baseUrl.replace(/\/$/, '')
+  return `${base}${getProfilePath(profile)}`
 }

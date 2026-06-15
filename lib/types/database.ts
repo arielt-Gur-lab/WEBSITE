@@ -158,6 +158,7 @@ export type Database = {
           id: string
           slug: string
           entity_type: 'person' | 'organization'
+          organization_kind: 'university' | 'institution' | null
           display_name: string | null
           first_name: string | null
           last_name: string | null
@@ -185,6 +186,7 @@ export type Database = {
           id?: string
           slug: string
           entity_type?: 'person' | 'organization'
+          organization_kind?: 'university' | 'institution' | null
           display_name?: string | null
           first_name?: string | null
           last_name?: string | null
@@ -212,6 +214,7 @@ export type Database = {
           id?: string
           slug?: string
           entity_type?: 'person' | 'organization'
+          organization_kind?: 'university' | 'institution' | null
           display_name?: string | null
           first_name?: string | null
           last_name?: string | null
@@ -657,6 +660,7 @@ export type Database = {
     Enums: {
       lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist'
       profile_entity_type: 'person' | 'organization'
+      organization_kind: 'university' | 'institution'
       relationship_role: 'collaborator' | 'acknowledged' | 'company_university' | 'other_researcher'
       project_status: 'active' | 'completed' | 'paused'
       admin_role: 'admin' | 'assistant_admin' | 'lab_partner'
