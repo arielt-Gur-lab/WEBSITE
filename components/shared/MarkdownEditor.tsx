@@ -76,6 +76,22 @@ const HeadingWithAlign = Heading.extend({
   },
 })
 
+/** Image that preserves a pixel width by serializing to HTML when sized, else plain markdown. */
+const ImageWithWidth = Image.extend({
+  renderMarkdown: (node) => {
+    const src = String(node.attrs?.src ?? "")
+    const alt = String(node.attrs?.alt ?? "")
+    const rawWidth = node.attrs?.width
+    const width = rawWidth ? parseInt(String(rawWidth), 10) : null
+    if (width && !Number.isNaN(width)) {
+      const escAttr = (s: string) => s.replace(/"/g, "&quot;")
+      return `<img src="${escAttr(src)}" alt="${escAttr(alt)}" width="${width}" />`
+    }
+    const escAlt = alt.replace(/\\/g, "\\\\").replace(/\]/g, "\\]")
+    return `![${escAlt}](${src})`
+  },
+})
+
 function createExtensions(placeholder: string) {
   return [
     StarterKit.configure({ paragraph: false, heading: false }),
@@ -97,7 +113,7 @@ function createExtensions(placeholder: string) {
       openOnClick: false,
       HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
     }),
-    Image.configure({
+    ImageWithWidth.configure({
       inline: true,
       allowBase64: false,
     }),
@@ -174,6 +190,9 @@ export function MarkdownEditor({
   const [imageUrl, setImageUrl] = useState("")
   const [imageAlt, setImageAlt] = useState("")
   const [imageDisplayMode, setImageDisplayMode] = useState<ImageDisplayMode>("plain")
+  const [imageWidth, setImageWidth] = useState("")
+  const [captionTitle, setCaptionTitle] = useState("")
+  const [captionDescription, setCaptionDescription] = useState("")
   const [imageError, setImageError] = useState("")
 
   const extensions = useMemo(() => createExtensions(placeholder), [placeholder])
@@ -290,6 +309,9 @@ export function MarkdownEditor({
     setImageUrl("")
     setImageAlt("")
     setImageDisplayMode("plain")
+    setImageWidth("")
+    setCaptionTitle("")
+    setCaptionDescription("")
     setImageError("")
     setImageDialogOpen(true)
   }, [])
@@ -302,14 +324,21 @@ export function MarkdownEditor({
       return
     }
     const alt = imageAlt.trim()
+    const parsedWidth = parseInt(imageWidth, 10)
+    const width =
+      imageWidth.trim() !== "" && !Number.isNaN(parsedWidth) && parsedWidth > 0
+        ? parsedWidth
+        : null
 
     if (imageDisplayMode === "caption") {
+      const title = captionTitle.trim()
+      const description = captionDescription.trim()
       editor
         .chain()
         .focus()
         .insertContent({
           type: "figureCaption",
-          attrs: { src, alt, caption: alt },
+          attrs: { src, alt: alt || title, title, description, width },
         })
         .run()
     } else if (imageDisplayMode === "separated") {
@@ -318,19 +347,19 @@ export function MarkdownEditor({
         .focus()
         .insertContent({
           type: "paragraph",
-          content: [{ type: "image", attrs: { src, alt } }],
+          content: [{ type: "image", attrs: { src, alt, width } }],
         })
         .run()
     } else {
       editor
         .chain()
         .focus()
-        .insertContent({ type: "image", attrs: { src, alt } })
+        .insertContent({ type: "image", attrs: { src, alt, width } })
         .run()
     }
 
     setImageDialogOpen(false)
-  }, [editor, imageUrl, imageAlt, imageDisplayMode])
+  }, [editor, imageUrl, imageAlt, imageDisplayMode, imageWidth, captionTitle, captionDescription])
 
   if (!editor) {
     return (
@@ -451,7 +480,7 @@ export function MarkdownEditor({
         </div>
       </div>
       <div
-        className="[&_.ProseMirror]:min-h-[80px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_figure.content-image-caption]:my-4 [&_.ProseMirror_figure.content-image-caption]:rounded-lg [&_.ProseMirror_figure.content-image-caption]:border [&_.ProseMirror_figure.content-image-caption]:border-border [&_.ProseMirror_figure.content-image-caption]:overflow-hidden [&_.ProseMirror_figure.content-image-caption_img]:block [&_.ProseMirror_figure.content-image-caption_img]:w-full [&_.ProseMirror_figure.content-image-caption_img]:h-auto [&_.ProseMirror_figure.content-image-caption_figcaption]:px-3 [&_.ProseMirror_figure.content-image-caption_figcaption]:py-2 [&_.ProseMirror_figure.content-image-caption_figcaption]:text-sm [&_.ProseMirror_figure.content-image-caption_figcaption]:text-muted-foreground [&_.ProseMirror_figure.content-image-caption_figcaption]:bg-muted/40 [&_.ProseMirror_figure.content-image-caption_figcaption]:border-t [&_.ProseMirror_figure.content-image-caption_figcaption]:border-border"
+        className="[&_.ProseMirror]:min-h-[80px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_figure.content-image-caption]:my-4 [&_.ProseMirror_figure.content-image-caption]:rounded-lg [&_.ProseMirror_figure.content-image-caption]:border [&_.ProseMirror_figure.content-image-caption]:border-border [&_.ProseMirror_figure.content-image-caption]:overflow-hidden [&_.ProseMirror_figure.content-image-caption_img]:block [&_.ProseMirror_figure.content-image-caption_img]:w-full [&_.ProseMirror_figure.content-image-caption_img]:h-auto [&_.ProseMirror_figure.content-image-caption_figcaption]:px-3 [&_.ProseMirror_figure.content-image-caption_figcaption]:py-2 [&_.ProseMirror_figure.content-image-caption_figcaption]:bg-muted/40 [&_.ProseMirror_figure.content-image-caption_figcaption]:border-t [&_.ProseMirror_figure.content-image-caption_figcaption]:border-border [&_.ProseMirror_figure.content-image-caption_.caption-title]:block [&_.ProseMirror_figure.content-image-caption_.caption-title]:text-sm [&_.ProseMirror_figure.content-image-caption_.caption-title]:font-semibold [&_.ProseMirror_figure.content-image-caption_.caption-title]:text-foreground [&_.ProseMirror_figure.content-image-caption_.caption-description]:block [&_.ProseMirror_figure.content-image-caption_.caption-description]:text-xs [&_.ProseMirror_figure.content-image-caption_.caption-description]:text-muted-foreground"
         style={{ minHeight }}
       >
         <BubbleMenu
@@ -595,17 +624,6 @@ export function MarkdownEditor({
                 previewSize="md"
               />
               <div className="grid gap-2">
-                <Label htmlFor={`${id ?? "editor"}-image-alt`}>
-                  Alt / caption text
-                </Label>
-                <Input
-                  id={`${id ?? "editor"}-image-alt`}
-                  value={imageAlt}
-                  onChange={(e) => setImageAlt(e.target.value)}
-                  placeholder="Short description of the image"
-                />
-              </div>
-              <div className="grid gap-2">
                 <Label>Display mode</Label>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -639,7 +657,53 @@ export function MarkdownEditor({
                   {imageDisplayMode === "separated" &&
                     "Adds a blank line above and below the image."}
                   {imageDisplayMode === "caption" &&
-                    "Shows the image in a bordered box with caption text underneath."}
+                    "Shows the image in a bordered box with a title and description underneath."}
+                </p>
+              </div>
+              {imageDisplayMode === "caption" ? (
+                <>
+                  <div className="grid gap-2">
+                    <Label htmlFor={`${id ?? "editor"}-image-title`}>Caption title</Label>
+                    <Input
+                      id={`${id ?? "editor"}-image-title`}
+                      value={captionTitle}
+                      onChange={(e) => setCaptionTitle(e.target.value)}
+                      placeholder="Title shown under the image"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor={`${id ?? "editor"}-image-desc`}>Caption description</Label>
+                    <Input
+                      id={`${id ?? "editor"}-image-desc`}
+                      value={captionDescription}
+                      onChange={(e) => setCaptionDescription(e.target.value)}
+                      placeholder="A few words about the image (optional)"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="grid gap-2">
+                  <Label htmlFor={`${id ?? "editor"}-image-alt`}>Alt text</Label>
+                  <Input
+                    id={`${id ?? "editor"}-image-alt`}
+                    value={imageAlt}
+                    onChange={(e) => setImageAlt(e.target.value)}
+                    placeholder="Short description of the image"
+                  />
+                </div>
+              )}
+              <div className="grid gap-2">
+                <Label htmlFor={`${id ?? "editor"}-image-width`}>Width (px)</Label>
+                <Input
+                  id={`${id ?? "editor"}-image-width`}
+                  type="number"
+                  min={1}
+                  value={imageWidth}
+                  onChange={(e) => setImageWidth(e.target.value)}
+                  placeholder="Leave empty for full size"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Optional. The image never exceeds the content width.
                 </p>
               </div>
               {imageError && <p className="text-sm text-destructive">{imageError}</p>}
