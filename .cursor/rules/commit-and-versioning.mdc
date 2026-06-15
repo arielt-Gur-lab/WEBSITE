@@ -13,8 +13,8 @@ alwaysApply: true
 
 ## Versioning
 
-- The project works with **versions** (e.g. v1.12, main). Take this into account in every session.
+- The project works with **versions** (e.g. v1.2, main). Take this into account in every session.
 - **Before or at the start of work**, ask the user:
-  1. **Which version we are working on** (e.g. main, v1.12-dev, or a new version name).
+  1. **Which version we are working on** (e.g. main, v1.2-dev, or a new version name).
   2. **Whether the result of this work should be considered a new version** (e.g. a release or a new dev branch).
 - Use the answers to tailor messages and, if requested, to suggest branch/tag or to mention the version in the commit summary in `committext.txt`.

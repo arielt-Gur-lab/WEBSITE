@@ -20,14 +20,14 @@ call :banner
 REM --- Choose branch ---
 echo %YEL%Choose branch:%RST%
 echo   1^) main
-echo   2^) v1.12
+echo   2^) v1.2
 echo.
 set /p BRANCH_CHOICE=Enter choice [1-2]: 
 
 if "%BRANCH_CHOICE%"=="1" (
     set "BRANCH_NAME=main"
 ) else if "%BRANCH_CHOICE%"=="2" (
-    set "BRANCH_NAME=v1.12-dev"
+    set "BRANCH_NAME=v1.2-dev"
 ) else (
     echo.
     echo %RED%Invalid choice.%RST%

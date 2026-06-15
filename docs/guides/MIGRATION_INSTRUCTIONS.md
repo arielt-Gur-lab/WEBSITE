@@ -1,5 +1,7 @@
 # Database Migration Instructions
 
+**Versioning:** Production = `main`. Current development = `v1.2-dev` (opened after v1.12 merged to main).
+
 **IMPORTANT:** You must run these migrations before the new visual features will work properly.
 
 ## Quick Start
