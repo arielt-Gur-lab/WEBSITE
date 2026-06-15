@@ -231,7 +231,7 @@ export function EditMainPageTextDialog({
                     id="hero_btn1_href"
                     value={btn1Href}
                     onChange={(e) => setBtn1Href(e.target.value)}
-                    placeholder="/research"
+                    placeholder="/projects"
                     className="text-sm"
                   />
                 </div>

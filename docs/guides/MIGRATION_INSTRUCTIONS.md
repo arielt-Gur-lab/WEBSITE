@@ -244,6 +244,78 @@ New uploads are indexed automatically. Older uploads that were never saved to an
 
 ---
 
+## People profiles expansion — v1.2-dev
+
+Run **after** migrations 027–031 if you use admin roles and project-scoped edit access.
+
+### Migration 037: Person/organization profiles and project relationships
+
+**File:** `supabase/migrations/037_expand_people_profiles.sql`
+
+Adds:
+
+- `people.entity_type` (`person` | `organization`) and `display_name`
+- `project_people` relationship fields: `relationship_role`, `relationship_title`, `relationship_note`, `display_order`
+- RLS policies on `project_people` (includes admin-role helpers if missing from 027/028)
+
+**Expected result:** `Success` (or no error on idempotent re-run)
+
+### Migration 038: Organization kind (`/uni` vs `/org`)
+
+**File:** `supabase/migrations/038_organization_kind.sql`
+
+```sql
+-- Distinguish universities from other organizations for public URL paths (/uni vs /org)
+
+DO $migration$
+BEGIN
+  CREATE TYPE organization_kind AS ENUM ('university', 'institution');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END;
+$migration$;
+
+ALTER TABLE people
+  ADD COLUMN IF NOT EXISTS organization_kind organization_kind;
+
+UPDATE people
+SET organization_kind = 'institution'
+WHERE entity_type = 'organization' AND organization_kind IS NULL;
+```
+
+**After both migrations**, reload PostgREST schema:
+
+```sql
+NOTIFY pgrst, 'reload schema';
+```
+
+### Verification
+
+```sql
+SELECT column_name, data_type, udt_name
+FROM information_schema.columns
+WHERE table_name = 'people'
+  AND column_name IN ('entity_type', 'display_name', 'organization_kind');
+
+SELECT column_name
+FROM information_schema.columns
+WHERE table_name = 'project_people'
+  AND column_name = 'relationship_role';
+```
+
+Set universities in admin (`/admin/people`) to **University** so they appear at `/uni/[slug]`; other organizations use `/org/[slug]`.
+
+---
+
+## Hero button after `/research` removal — v1.2-dev
+
+If the home hero "Our Research" button still links to `/research`:
+
+1. Run migration **039** (`039_hero_button_research_redirect.sql`) — updates `site_settings.hero_button_1_href` to `/projects`
+2. The app also serves a permanent redirect: `/research` → `/projects` (`next.config.js`)
+
+---
+
 ## Next Steps
 
 Once migrations are applied:

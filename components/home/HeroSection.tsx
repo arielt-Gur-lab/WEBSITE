@@ -21,7 +21,7 @@ export default function HeroSection({
   heroTitle = DEFAULT_TITLE,
   heroDescription = DEFAULT_DESCRIPTION,
   heroButton1Label = "Our Research",
-  heroButton1Href = "/research",
+  heroButton1Href = "/projects",
   heroButton2Label = "Publications",
   heroButton2Href = "/publications",
 }: HeroSectionProps) {

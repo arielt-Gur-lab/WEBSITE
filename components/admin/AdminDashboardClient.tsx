@@ -61,7 +61,7 @@ const DEFAULTS: Record<string, string> = {
   hero_description:
     "Our lab focuses on understanding plant-pathogen interactions, developing rapid diagnostic tools, and creating sustainable disease management strategies.",
   hero_button_1_label: "Our Research",
-  hero_button_1_href: "/research",
+  hero_button_1_href: "/projects",
   hero_button_2_label: "Publications",
   hero_button_2_href: "/publications",
   join_page_content: "",

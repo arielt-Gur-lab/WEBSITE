@@ -24,5 +24,6 @@ This document lists what belongs in the repository root and what was moved elsew
 
 - **MIGRATION_020_README.md** → `docs/guides/MIGRATION_020_README.md` (migration 020 instructions)
 - **SITE_FEATURES.md** → `docs/SITE_FEATURES.md` (site features list for launch etc.)
+- **CHANGELOG.md**, **ROADMAP.md** → `docs/CHANGELOG.md`, `docs/ROADMAP.md` (version history and plans)
 
 See [docs/README.md](README.md) for the full documentation index.

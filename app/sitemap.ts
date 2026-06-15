@@ -6,7 +6,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri
 
 const staticRoutes: MetadataRoute.Sitemap = [
   { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
-  { url: `${BASE_URL}/research`, changeFrequency: "monthly", priority: 0.9 },
   { url: `${BASE_URL}/projects`, changeFrequency: "weekly", priority: 0.9 },
   { url: `${BASE_URL}/people`, changeFrequency: "monthly", priority: 0.9 },
   { url: `${BASE_URL}/publications`, changeFrequency: "weekly", priority: 0.9 },

@@ -25,20 +25,18 @@ You can copy and paste this into a site launch announcement post.
 
 ---
 
-## Research
-- **Research themes** — Cards with name, description, and icon for each research area
-
----
-
 ## News
 - **News list** — Headlines, dates, and summaries
 - **Single news item** — Full content, image, share options
 
 ---
 
-## People
-- **People gallery** — Photo, name, and role
-- **Person page** — Full details and LinkedIn link if available
+## People & profiles
+- **Lab roster** (`/people`) — Current team members grouped by role (PI, postdocs, students, alumni)
+- **Person profile** (`/people/[slug]`) — Bio, contact links (email, phone, LinkedIn, ResearchGate, Google Scholar), related projects by relationship role
+- **University profile** (`/uni/[slug]`) — Public page for university organizations linked to projects
+- **Organization profile** (`/org/[slug]`) — Public page for companies, institutes, and other non-university organizations
+- **Project relationships** — Collaborators, acknowledged contributors, companies/universities, and other researchers shown on project pages with links to their profiles
 
 ---
 

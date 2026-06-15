@@ -8,11 +8,6 @@ import { NavDropdown } from "./NavDropdown"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 
-const researchItems = [
-  { href: "/research", label: "Research Areas" },
-  { href: "/capabilities", label: "Capabilities" },
-  { href: "/projects", label: "Projects" },
-]
 const aboutItems = [
   { href: "/people", label: "People" },
   { href: "/join", label: "Join Us" },
@@ -22,10 +17,19 @@ function isActiveInGroup(pathname: string, items: { href: string }[]) {
   return items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)))
 }
 
+function navLinkClass(pathname: string, href: string, matchPrefix = false) {
+  const active = matchPrefix
+    ? pathname === href || pathname.startsWith(`${href}/`)
+    : pathname === href
+  return cn(
+    "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
+    active ? "text-primary bg-primary/10" : "text-muted-foreground"
+  )
+}
+
 export default function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [researchOpen, setResearchOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
 
   return (
@@ -54,23 +58,25 @@ export default function Header() {
           <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
             <Link
               href="/"
-              className={cn(
-                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={navLinkClass(pathname, "/")}
               aria-current={pathname === "/" ? "page" : undefined}
             >
               Home
             </Link>
-            {/* Research dropdown - portaled so it appears above separator */}
-            <NavDropdown
-              label="Research"
-              items={researchItems}
-              pathname={pathname}
-              isActive={isActiveInGroup(pathname, researchItems)}
-              ariaLabel="Research submenu"
-            />
-            {/* About dropdown - portaled so it appears above separator */}
+            <Link
+              href="/projects"
+              className={navLinkClass(pathname, "/projects", true)}
+              aria-current={pathname.startsWith("/projects") ? "page" : undefined}
+            >
+              Projects
+            </Link>
+            <Link
+              href="/capabilities"
+              className={navLinkClass(pathname, "/capabilities", true)}
+              aria-current={pathname.startsWith("/capabilities") ? "page" : undefined}
+            >
+              Capabilities
+            </Link>
             <NavDropdown
               label="About"
               items={aboutItems}
@@ -80,20 +86,14 @@ export default function Header() {
             />
             <Link
               href="/publications"
-              className={cn(
-                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/publications" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={navLinkClass(pathname, "/publications")}
               aria-current={pathname === "/publications" ? "page" : undefined}
             >
               Publications
             </Link>
             <Link
               href="/gallery"
-              className={cn(
-                "px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/gallery" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={navLinkClass(pathname, "/gallery")}
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
               Gallery
@@ -114,7 +114,7 @@ export default function Header() {
           </Button>
         </div>
 
-        {/* Mobile Navigation - slide-down animation instead of jump */}
+        {/* Mobile Navigation */}
         <nav
           id="mobile-menu"
           className={cn(
@@ -128,55 +128,27 @@ export default function Header() {
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={cn("block", navLinkClass(pathname, "/"))}
               aria-current={pathname === "/" ? "page" : undefined}
             >
               Home
             </Link>
-            {/* Research expandable - smooth height transition to prevent jump */}
-            <div className="overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setResearchOpen(!researchOpen)}
-                className={cn(
-                  "flex w-full items-center justify-between px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                  isActiveInGroup(pathname, researchItems) ? "text-primary bg-primary/10" : "text-muted-foreground"
-                )}
-                aria-expanded={researchOpen}
-              >
-                Research
-                <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", researchOpen && "rotate-180")} />
-              </button>
-              <div
-                className={cn(
-                  "grid transition-[grid-template-rows] duration-300 ease-out",
-                  researchOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                )}
-              >
-                <div className="overflow-hidden">
-                <div className="pl-4 pt-1 space-y-1">
-                  {researchItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={cn(
-                        "block px-3 py-2 text-sm transition-colors hover:text-primary rounded-md",
-                        pathname === item.href ? "text-primary font-medium" : "text-muted-foreground"
-                      )}
-                      aria-current={pathname === item.href ? "page" : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-                </div>
-              </div>
-            </div>
-            {/* About expandable - smooth height transition */}
+            <Link
+              href="/projects"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn("block", navLinkClass(pathname, "/projects", true))}
+              aria-current={pathname.startsWith("/projects") ? "page" : undefined}
+            >
+              Projects
+            </Link>
+            <Link
+              href="/capabilities"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn("block", navLinkClass(pathname, "/capabilities", true))}
+              aria-current={pathname.startsWith("/capabilities") ? "page" : undefined}
+            >
+              Capabilities
+            </Link>
             <div className="overflow-hidden">
               <button
                 type="button"
@@ -219,10 +191,7 @@ export default function Header() {
             <Link
               href="/publications"
               onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/publications" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={cn("block", navLinkClass(pathname, "/publications"))}
               aria-current={pathname === "/publications" ? "page" : undefined}
             >
               Publications
@@ -230,10 +199,7 @@ export default function Header() {
             <Link
               href="/gallery"
               onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                "block px-3 py-2 text-sm font-medium transition-colors hover:text-primary rounded-md",
-                pathname === "/gallery" ? "text-primary bg-primary/10" : "text-muted-foreground"
-              )}
+              className={cn("block", navLinkClass(pathname, "/gallery"))}
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
               Gallery
