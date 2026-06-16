@@ -3,13 +3,14 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { Menu, ChevronDown } from "lucide-react"
+import { Menu, ChevronDown, Search } from "lucide-react"
 import { NavDropdown } from "./NavDropdown"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 
 const aboutItems = [
   { href: "/people", label: "People" },
+  { href: "/profiles", label: "Profiles" },
   { href: "/join", label: "Join Us" },
 ]
 
@@ -97,6 +98,14 @@ export default function Header() {
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
               Gallery
+            </Link>
+            <Link
+              href="/search"
+              className={cn(navLinkClass(pathname, "/search"), "inline-flex items-center gap-1.5")}
+              aria-current={pathname === "/search" ? "page" : undefined}
+            >
+              <Search className="h-4 w-4" aria-hidden />
+              Search
             </Link>
           </nav>
 
@@ -203,6 +212,15 @@ export default function Header() {
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
               Gallery
+            </Link>
+            <Link
+              href="/search"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn("flex items-center gap-2", navLinkClass(pathname, "/search"))}
+              aria-current={pathname === "/search" ? "page" : undefined}
+            >
+              <Search className="h-4 w-4" aria-hidden />
+              Search
             </Link>
           </div>
         </nav>

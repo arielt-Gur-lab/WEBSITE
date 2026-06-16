@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/types/database'
 import type { ProjectPersonLink, ProjectPersonWithProfile, RelationshipRole } from '@/lib/constants/people'
+import { isLabStaffMember } from '@/lib/constants/people'
 
 type ThemesRow = Database['public']['Tables']['themes']['Row']
 type ProjectsRow = Database['public']['Tables']['projects']['Row']
@@ -12,6 +13,11 @@ type ProjectPeopleRow = Database['public']['Tables']['project_people']['Row']
 
 export type NewsItemWithPublishedAt = Omit<NewsItemRow, 'published_date'> & {
   published_at: string
+}
+
+export type PublicationWithRelations = PublicationsRow & {
+  projectIds: string[]
+  themeIds: string[]
 }
 
 export async function getThemes(): Promise<ThemesRow[]> {
@@ -216,6 +222,14 @@ export async function getPeople(): Promise<PeopleRow[]> {
   return (data || []) as PeopleRow[]
 }
 
+export async function getProfilesForDiscovery(): Promise<PeopleRow[]> {
+  const profiles = await getPeople()
+  return profiles.filter((profile) => {
+    const entityType = profile.entity_type ?? 'person'
+    return entityType === 'organization' || !isLabStaffMember(profile)
+  })
+}
+
 export async function getPersonBySlug(slug: string): Promise<PeopleRow | null> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -274,6 +288,50 @@ export async function getPublications(): Promise<PublicationsRow[]> {
     .order('year', { ascending: false })
     .order('created_at', { ascending: false })
   return (data || []) as PublicationsRow[]
+}
+
+export async function getPublicationsWithRelations(): Promise<PublicationWithRelations[]> {
+  const supabase = await createClient()
+  const { data: publications } = await supabase
+    .from('publications')
+    .select('*')
+    .order('year', { ascending: false })
+    .order('created_at', { ascending: false })
+
+  const rows = (publications || []) as PublicationsRow[]
+  if (rows.length === 0) return []
+
+  const publicationIds = rows.map((publication) => publication.id)
+  const [{ data: projectLinks }, { data: themeLinks }] = await Promise.all([
+    supabase
+      .from('publication_projects')
+      .select('publication_id, project_id')
+      .in('publication_id', publicationIds),
+    supabase
+      .from('publication_themes')
+      .select('publication_id, theme_id')
+      .in('publication_id', publicationIds),
+  ])
+
+  const projectIdsByPublication = new Map<string, string[]>()
+  for (const link of (projectLinks || []) as { publication_id: string; project_id: string }[]) {
+    const ids = projectIdsByPublication.get(link.publication_id) ?? []
+    ids.push(link.project_id)
+    projectIdsByPublication.set(link.publication_id, ids)
+  }
+
+  const themeIdsByPublication = new Map<string, string[]>()
+  for (const link of (themeLinks || []) as { publication_id: string; theme_id: string }[]) {
+    const ids = themeIdsByPublication.get(link.publication_id) ?? []
+    ids.push(link.theme_id)
+    themeIdsByPublication.set(link.publication_id, ids)
+  }
+
+  return rows.map((publication) => ({
+    ...publication,
+    projectIds: projectIdsByPublication.get(publication.id) ?? [],
+    themeIds: themeIdsByPublication.get(publication.id) ?? [],
+  }))
 }
 
 export async function getCapabilities(): Promise<CapabilitiesRow[]> {

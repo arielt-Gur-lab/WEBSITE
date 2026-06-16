@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ExternalLink } from "lucide-react"
 import { getPeople } from "@/lib/db/queries"
 import { getSafeSocialUrl } from "@/lib/utils/url"
-import { getProfileDisplayName, LAB_ROLE_LABELS } from "@/lib/constants/people"
+import { getProfileDisplayName, isLabStaffMember, LAB_ROLE_LABELS } from "@/lib/constants/people"
 import Image from "next/image"
 
 export const revalidate = 3600
@@ -22,7 +22,7 @@ const ROLE_LABELS = LAB_ROLE_LABELS
 
 export default async function PeoplePage() {
   const allProfiles = await getPeople()
-  const allPeople = allProfiles.filter((p) => (p.entity_type ?? "person") === "person")
+  const allPeople = allProfiles.filter(isLabStaffMember)
 
   // Group by role
   const pi = allPeople.filter(p => p.lab_role === 'pi')

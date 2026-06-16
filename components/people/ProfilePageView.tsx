@@ -3,6 +3,7 @@ import Link from "next/link"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import ShareButtons from "@/components/shared/ShareButtons"
+import AdminEditShortcut from "@/components/admin/AdminEditShortcut"
 import ProfileContactLinks from "@/components/people/ProfileContactLinks"
 import type { PersonProjectLink } from "@/lib/db/queries"
 import type { Database } from "@/lib/types/database"
@@ -102,10 +103,13 @@ export default function ProfilePageView({
                     </p>
                   )}
                 </div>
-                <ShareButtons
-                  title={name}
-                  url={getProfilePublicUrl(profile as PersonProfileRow, BASE_URL)}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AdminEditShortcut href="/admin/people" label="Edit profile" />
+                  <ShareButtons
+                    title={name}
+                    url={getProfilePublicUrl(profile as PersonProfileRow, BASE_URL)}
+                  />
+                </div>
               </div>
 
               <ProfileContactLinks profile={profile as PersonProfileRow} />

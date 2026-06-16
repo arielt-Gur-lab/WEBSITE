@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import ShareButtons from "@/components/shared/ShareButtons"
+import AdminEditShortcut from "@/components/admin/AdminEditShortcut"
 import {
   getProjectBySlug,
   getProjectPeople,
@@ -114,10 +115,17 @@ export default async function ProjectPage({ params }: PageProps) {
             <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground">
               {project.title}
             </h1>
-            <ShareButtons
-              title={project.title}
-              url={`${BASE_URL}/projects/${slug}`}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminEditShortcut
+                href={`/admin/projects/${project.id}/edit`}
+                label="Edit project"
+                projectId={project.id}
+              />
+              <ShareButtons
+                title={project.title}
+                url={`${BASE_URL}/projects/${slug}`}
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-sm mb-6">
