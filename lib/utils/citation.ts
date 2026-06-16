@@ -16,8 +16,7 @@ export function generateAPACitation(publication: {
   const authorsString = authors.join(', ')
   
   // Build citation
-  let citation = `${authorsString} (${year}). ${title}. `
-  citation += `<em>${journal}</em>`
+  let citation = `${authorsString} (${year}). ${title}. ${journal}`
   
   if (volume) {
     citation += `, ${volume}`
@@ -51,4 +50,9 @@ export function generateSimpleCitation(publication: {
   return `${firstAuthor}${etAl} (${publication.year}). ${publication.journal}${
     publication.volume ? `, ${publication.volume}` : ''
   }`
+}
+
+/** Strip legacy HTML markup from stored citation strings for plain-text display. */
+export function formatCitationForDisplay(citation: string): string {
+  return citation.replace(/<[^>]+>/g, '')
 }

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChevronDown, ExternalLink } from "lucide-react"
 import ShareButtons from "@/components/shared/ShareButtons"
+import { formatCitationForDisplay } from "@/lib/utils/citation"
 import { cn } from "@/lib/utils"
 
 interface Publication {
@@ -104,7 +105,9 @@ export default function PublicationCard({ publication }: PublicationCardProps) {
           {citation_string && (
             <div>
               <h3 className="text-sm font-medium text-foreground mb-2">Citation</h3>
-              <p className="text-sm text-muted-foreground">{citation_string}</p>
+              <p className="text-sm text-muted-foreground">
+                {formatCitationForDisplay(citation_string)}
+              </p>
             </div>
           )}
 
