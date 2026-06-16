@@ -32,6 +32,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cursor
+.cursor/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -39,7 +42,8 @@ next-env.d.ts
 # optional local media (ignore so it does not block pull/push)
 public/cool_lab.gif
 
+# BATs
 committext.txt
-.cursor/
 git-master.bat
 
+.cursor/
