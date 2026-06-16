@@ -14,8 +14,10 @@ type PeopleUpdate = Database["public"]["Tables"]["people"]["Update"]
 function normalizePersonPayload(data: Record<string, unknown>) {
   const entityType = (data.entity_type as string) ?? "person"
   const out: Record<string, unknown> = { ...data }
+  const profileKind = out.profile_kind as "lab_member" | "external" | undefined
+  delete out.profile_kind
 
-  for (const key of ["email", "orcid", "bio", "phone", "professional_title", "linkedin_url", "researchgate_url", "googlescholar_url", "display_name"]) {
+  for (const key of ["email", "orcid", "bio", "phone", "professional_title", "linkedin_url", "researchgate_url", "googlescholar_url", "display_name", "affiliation_id"]) {
     if (out[key] === "") out[key] = null
   }
 
@@ -24,6 +26,7 @@ function normalizePersonPayload(data: Record<string, unknown>) {
     out.first_name = null
     out.last_name = null
     out.lab_role = null
+    out.affiliation_id = null
     out.orcid = null
     out.researchgate_url = null
     out.googlescholar_url = null
@@ -35,11 +38,41 @@ function normalizePersonPayload(data: Record<string, unknown>) {
     out.entity_type = "person"
     out.display_name = null
     out.organization_kind = null
-    if (!out.joined_year) out.joined_year = new Date().getFullYear()
-    if (!out.lab_role) out.lab_role = "phd_student"
+    const isExternal = profileKind === "external" || out.lab_role === null
+    if (isExternal) {
+      out.lab_role = null
+      out.joined_year = null
+      out.left_year = null
+      out.is_alumni = false
+    } else {
+      out.affiliation_id = null
+      if (!out.joined_year) out.joined_year = new Date().getFullYear()
+      if (!out.lab_role) out.lab_role = "phd_student"
+    }
   }
 
   return out
+}
+
+async function validateUniversityAffiliation(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  affiliationId: unknown
+): Promise<string | null> {
+  if (!affiliationId) return null
+
+  const { data, error } = await supabase
+    .from("people")
+    .select("entity_type, organization_kind")
+    .eq("id", affiliationId as string)
+    .maybeSingle()
+
+  if (error) return error.message
+  const row = data as { entity_type?: string; organization_kind?: string | null } | null
+  if (!row || row.entity_type !== "organization" || row.organization_kind !== "university") {
+    return "Affiliation must be an existing university organization"
+  }
+
+  return null
 }
 
 async function revalidateProfilePaths(profile: {
@@ -49,6 +82,7 @@ async function revalidateProfilePaths(profile: {
 }) {
   revalidatePath("/admin/people")
   revalidatePath("/people")
+  revalidatePath("/collaborators")
   if (!profile.slug) return
   revalidatePath(getProfilePath({
     slug: profile.slug,
@@ -68,6 +102,8 @@ export async function createPerson(data: {
   last_name?: string | null
   slug: string
   email: string | null
+  profile_kind?: "lab_member" | "external"
+  affiliation_id?: string | null
   lab_role?: string | null
   orcid: string | null
   bio: string | null
@@ -92,6 +128,8 @@ export async function createPerson(data: {
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const payload = normalizePersonPayload(data as Record<string, unknown>) as PeopleInsert
+  const affiliationError = await validateUniversityAffiliation(supabase, payload.affiliation_id)
+  if (affiliationError) return { error: affiliationError }
 
   const { data: person, error } = await supabase
     .from("people")
@@ -160,6 +198,8 @@ export async function updatePerson(id: string, data: unknown) {
   } | null
 
   const payload = normalizePersonPayload(parsed.data as Record<string, unknown>) as PeopleUpdate
+  const affiliationError = await validateUniversityAffiliation(supabase, payload.affiliation_id)
+  if (affiliationError) return { error: affiliationError }
 
   const { data: person, error } = await supabase
     .from("people")

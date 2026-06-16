@@ -64,6 +64,8 @@ export type PeopleExport = Omit<
     first_name: string | null
     last_name: string | null
     email: string | null
+    affiliation_id?: string | null
+    affiliation_slug?: string | null
     lab_role: string | null
     orcid: string | null
     bio: string | null

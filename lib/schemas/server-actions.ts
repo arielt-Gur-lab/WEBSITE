@@ -6,6 +6,7 @@ const labRole = z.enum([
 ])
 
 const profileEntityType = z.enum(['person', 'organization'])
+const profileKind = z.enum(['lab_member', 'external'])
 
 const organizationKind = z.enum(['university', 'institution'])
 
@@ -53,6 +54,8 @@ export const updatePersonSchema = z.object({
   first_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),
   last_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),
   email: z.string().email().optional().nullable().or(z.literal('')),
+  profile_kind: profileKind.optional(),
+  affiliation_id: z.string().uuid().optional().nullable().or(z.literal('')),
   lab_role: labRole.optional().nullable(),
   orcid: z.string().max(64).optional().nullable().or(z.literal('')),
   bio: z.string().max(10000).optional().nullable().or(z.literal('')),
@@ -79,6 +82,23 @@ export const updatePersonSchema = z.object({
       })
     }
   } else {
+    if (data.profile_kind === 'external') {
+      if (data.lab_role !== undefined && data.lab_role !== null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'External collaborators cannot have a lab role',
+          path: ['lab_role'],
+        })
+      }
+      return
+    }
+    if (data.profile_kind === 'lab_member' && data.lab_role === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Lab members require a lab role',
+        path: ['lab_role'],
+      })
+    }
     if (data.first_name !== undefined && data.first_name !== null && data.first_name !== '' && !data.first_name.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'First name is required', path: ['first_name'] })
     }

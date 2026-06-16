@@ -316,6 +316,42 @@ If the home hero "Our Research" button still links to `/research`:
 
 ---
 
+## External collaborator profiles — v1.2.1
+
+Run migration **040** (`040_external_collaborators.sql`) after migrations **037–039**.
+
+This migration:
+
+- Adds `people.affiliation_id`, an optional link from an external person to a university organization.
+- Allows person profiles with `lab_role = NULL` and `joined_year = NULL`.
+- Keeps `/people` as the lab roster by treating only people with `lab_role` as lab members.
+
+After running the migration, reload the PostgREST schema cache:
+
+```sql
+NOTIFY pgrst, 'reload schema';
+```
+
+Admin workflow:
+
+1. Create the university first in `/admin/people` using **Add Organization** and **Organization type: University**.
+2. Use **Add External Collaborator** to create the person profile.
+3. Select the university in **University affiliation**.
+4. Link the collaborator to projects from the project edit page with relationship role **Collaborator**.
+
+Verification:
+
+```sql
+SELECT column_name
+FROM information_schema.columns
+WHERE table_name = 'people'
+  AND column_name = 'affiliation_id';
+```
+
+External collaborators should appear on `/collaborators`, not `/people`.
+
+---
+
 ## Next Steps
 
 Once migrations are applied:

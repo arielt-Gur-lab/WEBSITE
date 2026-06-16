@@ -17,6 +17,7 @@ interface Person {
   entity_type?: "person" | "organization"
   organization_kind?: "university" | "institution" | null
   display_name?: string | null
+  affiliation_id?: string | null
   first_name: string | null
   last_name: string | null
   slug: string
@@ -33,26 +34,34 @@ interface Person {
 
 interface PeopleClientProps {
   initialPeople: Person[]
+  universities: { id: string; display_name: string | null; slug: string }[]
 }
 
-export default function PeopleClient({ initialPeople }: PeopleClientProps) {
+export default function PeopleClient({ initialPeople, universities }: PeopleClientProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const [createEntityType, setCreateEntityType] = useState<"person" | "organization">("person")
+  const [createPersonKind, setCreatePersonKind] = useState<"lab_member" | "external">("lab_member")
   const [editPerson, setEditPerson] = useState<Person | null>(null)
   const [deletePerson, setDeletePerson] = useState<Person | null>(null)
 
   const people = initialPeople.filter((p) => (p.entity_type ?? "person") === "person")
+  const labPeople = people.filter((person) => !!person.lab_role)
+  const externalPeople = people.filter((person) => !person.lab_role)
   const organizations = initialPeople.filter((p) => p.entity_type === "organization")
 
-  const grouped = people.reduce((acc, person) => {
+  const grouped = labPeople.reduce((acc, person) => {
     const role = person.lab_role ?? "phd_student"
     if (!acc[role]) acc[role] = []
     acc[role].push(person)
     return acc
   }, {} as Record<string, Person[]>)
 
-  const openCreate = (entityType: "person" | "organization") => {
+  const openCreate = (
+    entityType: "person" | "organization",
+    personKind: "lab_member" | "external" = "lab_member"
+  ) => {
     setCreateEntityType(entityType)
+    setCreatePersonKind(personKind)
     setCreateOpen(true)
   }
 
@@ -80,6 +89,10 @@ export default function PeopleClient({ initialPeople }: PeopleClientProps) {
             <Button variant="outline" onClick={() => openCreate("organization")}>
               <Plus className="h-4 w-4 mr-2" />
               Add Organization
+            </Button>
+            <Button variant="outline" onClick={() => openCreate("person", "external")}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add External Collaborator
             </Button>
             <Button onClick={() => openCreate("person")}>
               <Plus className="h-4 w-4 mr-2" />
@@ -128,6 +141,26 @@ export default function PeopleClient({ initialPeople }: PeopleClientProps) {
               ) : null
             )}
 
+            {externalPeople.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>External collaborators ({externalPeople.length})</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {externalPeople.map((person) => (
+                      <ProfileRow
+                        key={person.id}
+                        person={person}
+                        onEdit={() => setEditPerson(person)}
+                        onDelete={() => setDeletePerson(person)}
+                      />
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {organizations.length > 0 && (
               <Card>
                 <CardHeader>
@@ -156,11 +189,14 @@ export default function PeopleClient({ initialPeople }: PeopleClientProps) {
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultEntityType={createEntityType}
+        defaultPersonKind={createPersonKind}
+        universities={universities}
       />
       <PersonDialog
         person={editPerson}
         open={!!editPerson}
         onOpenChange={(open) => !open && setEditPerson(null)}
+        universities={universities}
       />
       {deletePerson && (
         <DeletePersonDialog
@@ -204,6 +240,7 @@ function ProfileRow({
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <h3 className="font-medium">{name}</h3>
             {isOrganization && <Badge variant="secondary">Organization</Badge>}
+            {!isOrganization && !person.lab_role && <Badge variant="outline">External collaborator</Badge>}
             <Link
               href={getProfilePath({
                 entity_type: (person.entity_type ?? "person") as "person" | "organization",

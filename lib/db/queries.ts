@@ -20,6 +20,15 @@ export type PublicationWithRelations = PublicationsRow & {
   themeIds: string[]
 }
 
+export type ProfileAffiliation = Pick<
+  PeopleRow,
+  'id' | 'slug' | 'entity_type' | 'organization_kind' | 'display_name' | 'professional_title'
+>
+
+export type ProfileWithAffiliation = PeopleRow & {
+  affiliation: ProfileAffiliation | null
+}
+
 export async function getThemes(): Promise<ThemesRow[]> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -222,12 +231,41 @@ export async function getPeople(): Promise<PeopleRow[]> {
   return (data || []) as PeopleRow[]
 }
 
-export async function getProfilesForDiscovery(): Promise<PeopleRow[]> {
+async function attachAffiliations(profiles: PeopleRow[]): Promise<ProfileWithAffiliation[]> {
+  const affiliationIds = Array.from(
+    new Set(profiles.map((profile) => profile.affiliation_id).filter(Boolean))
+  ) as string[]
+
+  if (affiliationIds.length === 0) {
+    return profiles.map((profile) => ({ ...profile, affiliation: null }))
+  }
+
+  const supabase = await createClient()
+  const { data: affiliations } = await supabase
+    .from('people')
+    .select('id, slug, entity_type, organization_kind, display_name, professional_title')
+    .in('id', affiliationIds)
+
+  const affiliationById = new Map(
+    ((affiliations || []) as ProfileAffiliation[]).map((affiliation) => [
+      affiliation.id,
+      affiliation,
+    ])
+  )
+
+  return profiles.map((profile) => ({
+    ...profile,
+    affiliation: profile.affiliation_id ? affiliationById.get(profile.affiliation_id) ?? null : null,
+  }))
+}
+
+export async function getProfilesForDiscovery(): Promise<ProfileWithAffiliation[]> {
   const profiles = await getPeople()
-  return profiles.filter((profile) => {
+  const discoveryProfiles = profiles.filter((profile) => {
     const entityType = profile.entity_type ?? 'person'
     return entityType === 'organization' || !isLabStaffMember(profile)
   })
+  return attachAffiliations(discoveryProfiles)
 }
 
 export async function getPersonBySlug(slug: string): Promise<PeopleRow | null> {
@@ -238,6 +276,30 @@ export async function getPersonBySlug(slug: string): Promise<PeopleRow | null> {
     .eq('slug', slug)
     .maybeSingle()
   return (data || null) as PeopleRow | null
+}
+
+export async function getProfileAffiliation(
+  affiliationId: string | null
+): Promise<ProfileAffiliation | null> {
+  if (!affiliationId) return null
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('people')
+    .select('id, slug, entity_type, organization_kind, display_name, professional_title')
+    .eq('id', affiliationId)
+    .maybeSingle()
+  return (data || null) as ProfileAffiliation | null
+}
+
+export async function getUniversityOrganizations(): Promise<ProfileAffiliation[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('people')
+    .select('id, slug, entity_type, organization_kind, display_name, professional_title')
+    .eq('entity_type', 'organization')
+    .eq('organization_kind', 'university')
+    .order('display_name', { ascending: true })
+  return (data || []) as ProfileAffiliation[]
 }
 
 export type PersonProjectLink = {

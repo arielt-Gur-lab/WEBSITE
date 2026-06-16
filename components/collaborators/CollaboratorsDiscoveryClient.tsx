@@ -7,7 +7,7 @@ import { Building2, GraduationCap, UserRound } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Database } from "@/lib/types/database"
+import type { ProfileWithAffiliation } from "@/lib/db/queries"
 import {
   getProfileDisplayName,
   getProfilePath,
@@ -15,7 +15,7 @@ import {
   type PersonProfileRow,
 } from "@/lib/constants/people"
 
-type Profile = Database["public"]["Tables"]["people"]["Row"]
+type Profile = ProfileWithAffiliation
 type ProfileFilter = "all" | "people" | "universities" | "institutions"
 
 interface CollaboratorsDiscoveryClientProps {
@@ -128,6 +128,11 @@ export default function CollaboratorsDiscoveryClient({
                         <CardTitle className="text-xl">{name}</CardTitle>
                         {subtitle && (
                           <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+                        )}
+                        {profile.affiliation && (
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {profile.affiliation.display_name}
+                          </p>
                         )}
                       </div>
                     </div>

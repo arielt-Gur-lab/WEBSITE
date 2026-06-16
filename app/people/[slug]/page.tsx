@@ -1,11 +1,12 @@
 import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
-import { getPersonBySlug, getProjectsForPerson } from "@/lib/db/queries"
+import { getPersonBySlug, getProfileAffiliation, getProjectsForPerson } from "@/lib/db/queries"
 import ProfilePageView from "@/components/people/ProfilePageView"
 import {
   getProfileDisplayName,
   getProfilePath,
   getProfileSubtitle,
+  isLabStaffMember,
 } from "@/lib/constants/people"
 
 export const revalidate = 3600
@@ -46,7 +47,20 @@ export default async function PersonProfilePage({ params }: PageProps) {
     redirect(getProfilePath(profile))
   }
 
-  const relatedProjects = await getProjectsForPerson(profile.id)
+  const [relatedProjects, affiliation] = await Promise.all([
+    getProjectsForPerson(profile.id),
+    getProfileAffiliation(profile.affiliation_id),
+  ])
 
-  return <ProfilePageView profile={profile} relatedProjects={relatedProjects} />
+  const isLabMember = isLabStaffMember(profile)
+
+  return (
+    <ProfilePageView
+      profile={profile}
+      relatedProjects={relatedProjects}
+      affiliation={affiliation}
+      backHref={isLabMember ? "/people" : "/collaborators"}
+      backLabel={isLabMember ? "Back to People" : "Back to Collaborators"}
+    />
+  )
 }
