@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import {
   getProjectByIdForAdmin,
-  getProjectPersonIds,
+  getProjectPersonLinks,
   getProjectThemeIds,
   getGalleryImagesByProjectId,
 } from "@/lib/db/queries"
@@ -20,9 +20,9 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
   const auth = await getAdminAuth()
   if (!canAccessProject(auth, id)) notFound()
 
-  const [project, teamIds, themeIds, projectImages] = await Promise.all([
+  const [project, personLinks, themeIds, projectImages] = await Promise.all([
     getProjectByIdForAdmin(id),
-    getProjectPersonIds(id),
+    getProjectPersonLinks(id),
     getProjectThemeIds(id),
     getGalleryImagesByProjectId(id),
   ])
@@ -36,7 +36,8 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
 
   const { data: people } = await supabase
     .from("people")
-    .select("id, first_name, last_name, slug, image_url")
+    .select("id, entity_type, organization_kind, display_name, first_name, last_name, slug, image_url")
+    .order("entity_type", { ascending: true })
     .order("first_name", { ascending: true })
 
   return (
@@ -44,7 +45,7 @@ export default async function AdminProjectEditPage({ params }: PageProps) {
       project={project}
       themes={themes || []}
       people={people || []}
-      initialPersonIds={teamIds || []}
+      initialPersonLinks={personLinks || []}
       initialThemeIds={themeIds || []}
       projectImages={projectImages}
     />

@@ -187,6 +187,21 @@ doi_cache (for API response caching)
 4. **Slugs:** URL-friendly identifiers for all content types
 5. **JSON fields:** Taxonomy stored as JSONB for flexibility
 
+### People profiles (v1.2-dev)
+
+The `people` table serves as a unified **profile** store:
+
+| `entity_type` | `organization_kind` | Public URL | Listed on `/people` |
+|---------------|---------------------|------------|---------------------|
+| `person` (with `lab_role`) | — | `/people/[slug]` | Yes (lab roster) |
+| `person` (external) | — | `/people/[slug]` | No |
+| `organization` | `university` | `/uni/[slug]` | No |
+| `organization` | `institution` | `/org/[slug]` | No |
+
+Project links use `project_people` with `relationship_role` (`collaborator`, `acknowledged`, `company_university`, `other_researcher`). URL resolution is centralized in `getProfilePath()` (`lib/constants/people.ts`).
+
+Migrations: `037_expand_people_profiles.sql`, `038_organization_kind.sql`.
+
 ---
 
 ## Authentication Flow

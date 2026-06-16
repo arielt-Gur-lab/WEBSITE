@@ -18,6 +18,72 @@ import type {
 } from "@/lib/export-import/schema"
 import { stripMetadata } from "@/lib/export-import/schema"
 
+function buildPersonImportRow(p: PeopleExport) {
+  const entityType = p.entity_type === "organization" ? "organization" : "person"
+  if (entityType === "organization") {
+    return {
+      slug: p.slug,
+      entity_type: "organization",
+      organization_kind: p.organization_kind === "university" ? "university" : "institution",
+      display_name: p.display_name ?? p.first_name ?? p.slug,
+      first_name: null,
+      last_name: null,
+      email: p.email ?? null,
+      lab_role: null,
+      orcid: null,
+      bio: p.bio ?? null,
+      image_url: p.image_url ?? null,
+      image_display_width: p.image_display_width ?? null,
+      image_display_height: p.image_display_height ?? null,
+      joined_year: null,
+      left_year: null,
+      is_alumni: false,
+      display_order: p.display_order ?? 0,
+      phone: p.phone ?? null,
+      professional_title: p.professional_title ?? null,
+      linkedin_url: p.linkedin_url ?? null,
+      researchgate_url: null,
+      googlescholar_url: null,
+    }
+  }
+
+  return {
+    slug: p.slug,
+    entity_type: "person",
+    organization_kind: null,
+    display_name: null,
+    first_name: p.first_name,
+    last_name: p.last_name,
+    email: p.email ?? null,
+    lab_role: p.lab_role ?? "phd_student",
+    orcid: p.orcid ?? null,
+    bio: p.bio ?? null,
+    image_url: p.image_url ?? null,
+    image_display_width: p.image_display_width ?? null,
+    image_display_height: p.image_display_height ?? null,
+    joined_year: p.joined_year ?? new Date().getFullYear(),
+    left_year: p.left_year ?? null,
+    is_alumni: p.is_alumni ?? false,
+    display_order: p.display_order ?? 0,
+    phone: p.phone ?? null,
+    professional_title: p.professional_title ?? null,
+    linkedin_url: p.linkedin_url ?? null,
+    researchgate_url: p.researchgate_url ?? null,
+    googlescholar_url: p.googlescholar_url ?? null,
+  }
+}
+
+function buildProjectPeopleInsertRow(projectId: string, personId: string, link: ProjectPeopleLink) {
+  return {
+    project_id: projectId,
+    person_id: personId,
+    relationship_role: link.relationship_role ?? "collaborator",
+    relationship_title: link.relationship_title ?? null,
+    relationship_note: link.relationship_note ?? null,
+    display_order: link.display_order ?? 0,
+  }
+}
+
 async function requireAuth() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -52,7 +118,7 @@ export async function exportProjects(): Promise<{ data?: string; error?: string 
 
   const { data: ppRows } = await supabase
     .from("project_people")
-    .select("project_id, person_id")
+    .select("project_id, person_id, relationship_role, relationship_title, relationship_note, display_order")
 
   const projectSlugs = new Map<string, string>()
   const personSlugs = new Map<string, string>()
@@ -68,6 +134,10 @@ export async function exportProjects(): Promise<{ data?: string; error?: string 
   const project_people: ProjectPeopleLink[] = (ppRows || []).map((r) => ({
     project_slug: projectSlugs.get((r as { project_id: string }).project_id) ?? "",
     person_slug: personSlugs.get((r as { person_id: string }).person_id) ?? "",
+    relationship_role: (r as { relationship_role?: string }).relationship_role ?? "collaborator",
+    relationship_title: (r as { relationship_title?: string | null }).relationship_title ?? null,
+    relationship_note: (r as { relationship_note?: string | null }).relationship_note ?? null,
+    display_order: (r as { display_order?: number }).display_order ?? 0,
   }))
 
   const themeById = new Map<string, { slug: string }>()
@@ -175,7 +245,7 @@ export async function exportFullSite(): Promise<{ data?: string; error?: string 
     supabase.from("people").select("*").order("first_name", { ascending: true }),
     supabase.from("capabilities").select("*").order("name", { ascending: true }),
     supabase.from("news_items").select("*").order("published_date", { ascending: false }),
-    supabase.from("project_people").select("project_id, person_id"),
+    supabase.from("project_people").select("project_id, person_id, relationship_role, relationship_title, relationship_note, display_order"),
     getSiteSettings().catch(() => ({})),
   ])
 
@@ -193,6 +263,10 @@ export async function exportFullSite(): Promise<{ data?: string; error?: string 
   const project_people: ProjectPeopleLink[] = (ppRes.data || []).map((r) => ({
     project_slug: projectSlugs.get((r as { project_id: string }).project_id) ?? "",
     person_slug: personSlugs.get((r as { person_id: string }).person_id) ?? "",
+    relationship_role: (r as { relationship_role?: string }).relationship_role ?? "collaborator",
+    relationship_title: (r as { relationship_title?: string | null }).relationship_title ?? null,
+    relationship_note: (r as { relationship_note?: string | null }).relationship_note ?? null,
+    display_order: (r as { display_order?: number }).display_order ?? 0,
   }))
 
   const themeByIdForExport = new Map<string, string>()
@@ -332,7 +406,7 @@ export async function importProjects(json: string): Promise<{ error?: string }> 
     const personId = personIdBySlug.get(link.person_slug)
     if (!projectId || !personId) continue
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from("project_people").insert({ project_id: projectId, person_id: personId })
+    await (supabase as any).from("project_people").insert(buildProjectPeopleInsertRow(projectId, personId, link))
   }
 
   revalidatePath("/admin/projects")
@@ -357,30 +431,13 @@ export async function importPeople(json: string): Promise<{ error?: string }> {
   await supabase.from("people").delete().neq("id", "00000000-0000-0000-0000-000000000000")
 
   for (const p of parsed.people) {
-    const row = {
-      slug: p.slug,
-      first_name: p.first_name,
-      last_name: p.last_name,
-      email: p.email ?? null,
-      lab_role: p.lab_role ?? "phd_student",
-      orcid: p.orcid ?? null,
-      bio: p.bio ?? null,
-      image_url: p.image_url ?? null,
-      image_display_width: p.image_display_width ?? null,
-      image_display_height: p.image_display_height ?? null,
-      joined_year: p.joined_year,
-      left_year: p.left_year ?? null,
-      is_alumni: p.is_alumni ?? false,
-      display_order: p.display_order ?? 0,
-      phone: p.phone ?? null,
-      professional_title: p.professional_title ?? null,
-      linkedin_url: p.linkedin_url ?? null,
-      researchgate_url: p.researchgate_url ?? null,
-      googlescholar_url: p.googlescholar_url ?? null,
-    }
+    const row = buildPersonImportRow(p)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any).from("people").insert(row)
-    if (error) return { error: `Failed to insert person ${p.first_name} ${p.last_name}: ${String(error)}` }
+    if (error) {
+      const label = p.display_name || `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || p.slug
+      return { error: `Failed to insert profile ${label}: ${String(error)}` }
+    }
   }
 
   revalidatePath("/admin/people")
@@ -521,29 +578,9 @@ export async function importFullSite(json: string): Promise<{ error?: string }> 
   const personIdBySlug = new Map<string, string>()
   for (const p of parsed.people || []) {
     const id = randomUUID()
+    const row = { id, ...buildPersonImportRow(p) }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).from("people").insert({
-      id,
-      slug: p.slug,
-      first_name: p.first_name,
-      last_name: p.last_name,
-      email: p.email ?? null,
-      lab_role: p.lab_role ?? "phd_student",
-      orcid: p.orcid ?? null,
-      bio: p.bio ?? null,
-      image_url: p.image_url ?? null,
-      image_display_width: p.image_display_width ?? null,
-      image_display_height: p.image_display_height ?? null,
-      joined_year: p.joined_year,
-      left_year: p.left_year ?? null,
-      is_alumni: p.is_alumni ?? false,
-      display_order: p.display_order ?? 0,
-      phone: p.phone ?? null,
-      professional_title: p.professional_title ?? null,
-      linkedin_url: p.linkedin_url ?? null,
-      researchgate_url: p.researchgate_url ?? null,
-      googlescholar_url: p.googlescholar_url ?? null,
-    })
+    const { error } = await (supabase as any).from("people").insert(row)
     if (!error) personIdBySlug.set(p.slug, id)
   }
 
@@ -611,7 +648,7 @@ export async function importFullSite(json: string): Promise<{ error?: string }> 
     const personId = personIdBySlug.get(link.person_slug)
     if (!projectId || !personId) continue
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from("project_people").insert({ project_id: projectId, person_id: personId })
+    await (supabase as any).from("project_people").insert(buildProjectPeopleInsertRow(projectId, personId, link))
   }
 
   for (const n of parsed.news_items || []) {

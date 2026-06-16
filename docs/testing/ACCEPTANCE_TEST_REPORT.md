@@ -130,7 +130,9 @@ All six modules fully implemented with complete CRUD operations:
 **Location:** `/admin/people`
 
 **Features:**
-- ✅ List all people (grouped by role)
+- ✅ List lab members (grouped by role) and manage all profiles
+- ✅ Create/edit person or organization profiles
+- ✅ Organization type: university (`/uni`) vs institution (`/org`)
 - ✅ Create new person
 - ✅ Edit existing person
 - ✅ Delete person (with confirmation)

@@ -12,20 +12,24 @@ import { useToast } from "@/components/ui/use-toast"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { ImageSourceField } from "@/components/shared/ImageSourceField"
+import { LAB_ROLE_LABELS } from "@/lib/constants/people"
 
 interface Person {
   id: string
-  first_name: string
-  last_name: string
+  entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
+  display_name?: string | null
+  first_name: string | null
+  last_name: string | null
   slug: string
-  lab_role: string
+  lab_role: string | null
   email: string | null
   orcid: string | null
   bio: string | null
   image_url: string | null
   image_display_width?: number | null
   image_display_height?: number | null
-  joined_year: number
+  joined_year: number | null
   left_year: number | null
   is_alumni: boolean
   phone?: string | null
@@ -39,47 +43,50 @@ interface PersonDialogProps {
   person?: Person | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  defaultEntityType?: "person" | "organization"
 }
 
-const ROLES = [
-  { value: 'pi', label: 'PI' },
-  { value: 'postdoc', label: 'Postdoctoral Researcher' },
-  { value: 'phd_student', label: 'PhD Student' },
-  { value: 'msc_student', label: 'MSc Student' },
-  { value: 'research_assistant', label: 'Research Assistant' },
-  { value: 'tech', label: 'Lab Technician' },
-  { value: 'alumni', label: 'Alumni' },
-]
+const ROLES = Object.entries(LAB_ROLE_LABELS).map(([value, label]) => ({ value, label }))
 
-export default function PersonDialog({ person, open, onOpenChange }: PersonDialogProps) {
+const emptyForm = (entityType: "person" | "organization" = "person") => ({
+  entity_type: entityType,
+  organization_kind: "institution" as "university" | "institution",
+  display_name: "",
+  first_name: "",
+  last_name: "",
+  slug: "",
+  lab_role: "phd_student",
+  email: "",
+  orcid: "",
+  bio: "",
+  image_url: "",
+  image_display_width: null as number | null,
+  image_display_height: null as number | null,
+  joined_year: new Date().getFullYear(),
+  left_year: null as number | null,
+  is_alumni: false,
+  phone: "",
+  professional_title: "",
+  linkedin_url: "",
+  researchgate_url: "",
+  googlescholar_url: "",
+})
+
+export default function PersonDialog({ person, open, onOpenChange, defaultEntityType = "person" }: PersonDialogProps) {
   const [loading, setLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    first_name: person?.first_name || "",
-    last_name: person?.last_name || "",
-    slug: person?.slug || "",
-    lab_role: person?.lab_role || "phd_student",
-    email: person?.email || "",
-    orcid: person?.orcid || "",
-    bio: person?.bio || "",
-    image_url: person?.image_url || "",
-    image_display_width: person?.image_display_width ?? null,
-    image_display_height: person?.image_display_height ?? null,
-    joined_year: person?.joined_year || new Date().getFullYear(),
-    is_alumni: person?.is_alumni || false,
-    phone: person?.phone || "",
-    professional_title: person?.professional_title || "",
-    linkedin_url: person?.linkedin_url || "",
-    researchgate_url: person?.researchgate_url || "",
-    googlescholar_url: person?.googlescholar_url || "",
-  })
+  const [formData, setFormData] = useState(emptyForm(defaultEntityType))
   const { toast } = useToast()
   const router = useRouter()
 
   const isEdit = !!person
+  const isOrganization = formData.entity_type === "organization"
 
   useEffect(() => {
     if (person) {
       setFormData({
+        entity_type: person.entity_type ?? "person",
+        organization_kind: person.organization_kind ?? "institution",
+        display_name: person.display_name || "",
         first_name: person.first_name || "",
         last_name: person.last_name || "",
         slug: person.slug || "",
@@ -91,6 +98,7 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
         image_display_width: person.image_display_width ?? null,
         image_display_height: person.image_display_height ?? null,
         joined_year: person.joined_year ?? new Date().getFullYear(),
+        left_year: person.left_year ?? null,
         is_alumni: person.is_alumni ?? false,
         phone: person.phone || "",
         professional_title: person.professional_title || "",
@@ -99,31 +107,12 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
         googlescholar_url: person.googlescholar_url || "",
       })
     } else {
-      setFormData({
-        first_name: "",
-        last_name: "",
-        slug: "",
-        lab_role: "phd_student",
-        email: "",
-        orcid: "",
-        bio: "",
-        image_url: "",
-        image_display_width: null,
-        image_display_height: null,
-        joined_year: new Date().getFullYear(),
-        is_alumni: false,
-        phone: "",
-        professional_title: "",
-        linkedin_url: "",
-        researchgate_url: "",
-        googlescholar_url: "",
-      })
+      setFormData(emptyForm(defaultEntityType))
     }
-  }, [person, open])
+  }, [person, open, defaultEntityType])
 
-  // Auto-generate slug from name
   const handleNameChange = (firstName: string, lastName: string) => {
-    const slug = `${firstName}-${lastName}`.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+    const slug = `${firstName}-${lastName}`.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
     setFormData({
       ...formData,
       first_name: firstName,
@@ -132,66 +121,92 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
     })
   }
 
+  const handleDisplayNameChange = (displayName: string) => {
+    const slug = displayName.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
+    setFormData({
+      ...formData,
+      display_name: displayName,
+      slug: formData.slug || slug,
+    })
+  }
+
+  const buildPayload = () => {
+    const base = {
+      slug: formData.slug,
+      entity_type: formData.entity_type,
+      email: formData.email || null,
+      bio: formData.bio || null,
+      image_url: formData.image_url || null,
+      image_display_width: formData.image_display_width ?? null,
+      image_display_height: formData.image_display_height ?? null,
+      phone: formData.phone || null,
+      professional_title: formData.professional_title || null,
+      linkedin_url: formData.linkedin_url || null,
+    }
+
+    if (isOrganization) {
+      return {
+        ...base,
+        display_name: formData.display_name,
+        organization_kind: formData.organization_kind,
+        first_name: null,
+        last_name: null,
+        lab_role: null,
+        orcid: null,
+        researchgate_url: null,
+        googlescholar_url: null,
+        joined_year: null,
+        left_year: null,
+        is_alumni: false,
+      }
+    }
+
+    return {
+      ...base,
+      display_name: null,
+      organization_kind: null,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      lab_role: formData.lab_role,
+      orcid: formData.orcid || null,
+      joined_year: formData.joined_year,
+      left_year: formData.left_year,
+      is_alumni: formData.is_alumni,
+      researchgate_url: formData.researchgate_url || null,
+      googlescholar_url: formData.googlescholar_url || null,
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     try {
+      const payload = buildPayload()
       const result = isEdit
-        ? await updatePerson(person.id, {
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            slug: formData.slug,
-            lab_role: formData.lab_role,
-            email: formData.email || null,
-            orcid: formData.orcid || null,
-            bio: formData.bio || null,
-            image_url: formData.image_url || null,
-            image_display_width: formData.image_display_width ?? null,
-            image_display_height: formData.image_display_height ?? null,
-            joined_year: formData.joined_year,
-            is_alumni: formData.is_alumni,
-            phone: formData.phone || null,
-            professional_title: formData.professional_title || null,
-            linkedin_url: formData.linkedin_url || null,
-            researchgate_url: formData.researchgate_url || null,
-            googlescholar_url: formData.googlescholar_url || null,
-          })
-        : await createPerson({
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            slug: formData.slug,
-            lab_role: formData.lab_role,
-            email: formData.email || null,
-            orcid: formData.orcid || null,
-            bio: formData.bio || null,
-            image_url: formData.image_url || null,
-            image_display_width: formData.image_display_width ?? null,
-            image_display_height: formData.image_display_height ?? null,
-            joined_year: formData.joined_year,
-            phone: formData.phone || null,
-            professional_title: formData.professional_title || null,
-            linkedin_url: formData.linkedin_url || null,
-            researchgate_url: formData.researchgate_url || null,
-            googlescholar_url: formData.googlescholar_url || null,
-          })
+        ? await updatePerson(person.id, payload)
+        : await createPerson(payload)
 
       if (result.error) {
         throw new Error(result.error)
       }
 
+      const label = isOrganization
+        ? formData.display_name
+        : `${formData.first_name} ${formData.last_name}`.trim()
+
       toast({
-        title: isEdit ? "Person updated!" : "Person added!",
-        description: `"${formData.first_name} ${formData.last_name}" has been ${isEdit ? "updated" : "added"}.`,
+        title: isEdit ? "Profile updated!" : "Profile added!",
+        description: `"${label}" has been ${isEdit ? "updated" : "added"}.`,
       })
 
       onOpenChange(false)
       router.refresh()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
-        title: isEdit ? "Error updating person" : "Error adding person",
-        description: error.message,
+        title: isEdit ? "Error updating profile" : "Error adding profile",
+        description: error instanceof Error ? error.message : "Unknown error",
       })
     } finally {
       setLoading(false)
@@ -202,33 +217,95 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Person" : "Add Person"}</DialogTitle>
+          <DialogTitle>
+            {isEdit
+              ? isOrganization
+                ? "Edit Organization"
+                : "Edit Person"
+              : isOrganization
+                ? "Add Organization"
+                : "Add Person"}
+          </DialogTitle>
           <DialogDescription>
-            {isEdit ? "Update person details" : "Add a new lab member"}
+            {isEdit ? "Update profile details" : "Add a new profile for people or organizations"}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          {!isEdit && (
             <div>
-              <Label htmlFor="first_name">First Name *</Label>
-              <Input
-                id="first_name"
-                value={formData.first_name}
-                onChange={(e) => handleNameChange(e.target.value, formData.last_name)}
-                required
-              />
+              <Label htmlFor="entity_type">Profile type *</Label>
+              <Select
+                value={formData.entity_type}
+                onValueChange={(value: "person" | "organization") =>
+                  setFormData({ ...emptyForm(value), slug: formData.slug })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="person">Person</SelectItem>
+                  <SelectItem value="organization">Organization</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div>
-              <Label htmlFor="last_name">Last Name *</Label>
-              <Input
-                id="last_name"
-                value={formData.last_name}
-                onChange={(e) => handleNameChange(formData.first_name, e.target.value)}
-                required
-              />
+          )}
+
+          {isOrganization ? (
+            <>
+              <div>
+                <Label htmlFor="display_name">Organization name *</Label>
+                <Input
+                  id="display_name"
+                  value={formData.display_name}
+                  onChange={(e) => handleDisplayNameChange(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="organization_kind">Organization type *</Label>
+                <Select
+                  value={formData.organization_kind}
+                  onValueChange={(value: "university" | "institution") =>
+                    setFormData({ ...formData, organization_kind: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="university">University</SelectItem>
+                    <SelectItem value="institution">Institution / company</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Universities use /uni/… URLs; other organizations use /org/….
+                </p>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="first_name">First Name *</Label>
+                <Input
+                  id="first_name"
+                  value={formData.first_name}
+                  onChange={(e) => handleNameChange(e.target.value, formData.last_name)}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="last_name">Last Name *</Label>
+                <Input
+                  id="last_name"
+                  value={formData.last_name}
+                  onChange={(e) => handleNameChange(formData.first_name, e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
             <Label htmlFor="slug">Slug (URL-friendly) *</Label>
@@ -241,40 +318,46 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
             />
           </div>
 
-          <div>
-            <Label htmlFor="lab_role">Role *</Label>
-            <Select value={formData.lab_role} onValueChange={(value) => setFormData({ ...formData, lab_role: value })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLES.map((role) => (
-                  <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {!isOrganization && (
+            <>
+              <div>
+                <Label htmlFor="lab_role">Lab role *</Label>
+                <Select value={formData.lab_role} onValueChange={(value) => setFormData({ ...formData, lab_role: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROLES.map((role) => (
+                      <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="joined_year">Joined Year *</Label>
+                <Input
+                  id="joined_year"
+                  type="number"
+                  value={formData.joined_year}
+                  onChange={(e) => setFormData({ ...formData, joined_year: parseInt(e.target.value, 10) })}
+                  min="1900"
+                  max={new Date().getFullYear() + 10}
+                  required
+                />
+              </div>
+            </>
+          )}
 
           <div>
-            <Label htmlFor="joined_year">Joined Year *</Label>
-            <Input
-              id="joined_year"
-              type="number"
-              value={formData.joined_year}
-              onChange={(e) => setFormData({ ...formData, joined_year: parseInt(e.target.value) })}
-              min="1900"
-              max={new Date().getFullYear() + 10}
-              required
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="professional_title">Professional title</Label>
+            <Label htmlFor="professional_title">
+              {isOrganization ? "Subtitle / type" : "Professional title"}
+            </Label>
             <Input
               id="professional_title"
               value={formData.professional_title}
               onChange={(e) => setFormData({ ...formData, professional_title: e.target.value })}
-              placeholder="e.g. Plant Pathology and Entomology"
+              placeholder={isOrganization ? "e.g. University, Company, Funding agency" : "e.g. Plant Pathology and Entomology"}
             />
           </div>
 
@@ -288,78 +371,97 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
             />
           </div>
 
-          <div>
-            <Label htmlFor="phone">Phone</Label>
-            <Input
-              id="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="+972 ..."
-            />
-          </div>
+          {!isOrganization && (
+            <div>
+              <Label htmlFor="phone">Phone</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="+972 ..."
+              />
+            </div>
+          )}
 
-          <div>
-            <Label htmlFor="orcid">ORCID</Label>
-            <Input
-              id="orcid"
-              value={formData.orcid}
-              onChange={(e) => setFormData({ ...formData, orcid: e.target.value })}
-              placeholder="0000-0002-1825-0097"
-            />
-          </div>
+          {!isOrganization && (
+            <>
+              <div>
+                <Label htmlFor="orcid">ORCID</Label>
+                <Input
+                  id="orcid"
+                  value={formData.orcid}
+                  onChange={(e) => setFormData({ ...formData, orcid: e.target.value })}
+                  placeholder="0000-0002-1825-0097"
+                />
+              </div>
 
-          <div>
-            <Label htmlFor="linkedin_url">LinkedIn profile URL</Label>
-            <Input
-              id="linkedin_url"
-              type="url"
-              value={formData.linkedin_url}
-              onChange={(e) => setFormData({ ...formData, linkedin_url: e.target.value })}
-              placeholder="https://linkedin.com/in/..."
-            />
-          </div>
+              <div>
+                <Label htmlFor="linkedin_url">LinkedIn profile URL</Label>
+                <Input
+                  id="linkedin_url"
+                  type="url"
+                  value={formData.linkedin_url}
+                  onChange={(e) => setFormData({ ...formData, linkedin_url: e.target.value })}
+                  placeholder="https://linkedin.com/in/..."
+                />
+              </div>
 
-          <div>
-            <Label htmlFor="researchgate_url">ResearchGate profile URL</Label>
-            <Input
-              id="researchgate_url"
-              type="url"
-              value={formData.researchgate_url}
-              onChange={(e) => setFormData({ ...formData, researchgate_url: e.target.value })}
-              placeholder="https://researchgate.net/profile/..."
-            />
-          </div>
+              <div>
+                <Label htmlFor="researchgate_url">ResearchGate profile URL</Label>
+                <Input
+                  id="researchgate_url"
+                  type="url"
+                  value={formData.researchgate_url}
+                  onChange={(e) => setFormData({ ...formData, researchgate_url: e.target.value })}
+                  placeholder="https://researchgate.net/profile/..."
+                />
+              </div>
 
-          <div>
-            <Label htmlFor="googlescholar_url">Google Scholar profile URL</Label>
-            <Input
-              id="googlescholar_url"
-              type="url"
-              value={formData.googlescholar_url}
-              onChange={(e) => setFormData({ ...formData, googlescholar_url: e.target.value })}
-              placeholder="https://scholar.google.com/citations?user=..."
-            />
-          </div>
+              <div>
+                <Label htmlFor="googlescholar_url">Google Scholar profile URL</Label>
+                <Input
+                  id="googlescholar_url"
+                  type="url"
+                  value={formData.googlescholar_url}
+                  onChange={(e) => setFormData({ ...formData, googlescholar_url: e.target.value })}
+                  placeholder="https://scholar.google.com/citations?user=..."
+                />
+              </div>
+            </>
+          )}
+
+          {isOrganization && (
+            <div>
+              <Label htmlFor="linkedin_url">Website URL</Label>
+              <Input
+                id="linkedin_url"
+                type="url"
+                value={formData.linkedin_url}
+                onChange={(e) => setFormData({ ...formData, linkedin_url: e.target.value })}
+                placeholder="https://university.edu/..."
+              />
+            </div>
+          )}
 
           <ImageSourceField
             key={open ? (person?.id ?? "new") : "closed"}
             id="image_url"
-            label="Portrait Image"
+            label={isOrganization ? "Logo / image" : "Portrait image"}
             value={formData.image_url}
             onChange={(v) => setFormData({ ...formData, image_url: v })}
             placeholder="https://example.com/photo.jpg"
-            hint="Use Image URL or pick from Public folder. LinkedIn URLs often don't display."
+            hint="Use Image URL or pick from Public folder."
             previewSize="sm"
             previewAspect="square"
             showDimensions
             displayWidth={formData.image_display_width}
             displayHeight={formData.image_display_height}
-            onDisplaySizeChange={(w, h) => setFormData(prev => ({ ...prev, image_display_width: w, image_display_height: h }))}
+            onDisplaySizeChange={(w, h) => setFormData((prev) => ({ ...prev, image_display_width: w, image_display_height: h }))}
           />
 
           <div>
-            <Label htmlFor="bio">Bio</Label>
+            <Label htmlFor="bio">{isOrganization ? "Description" : "Bio"}</Label>
             <p className="text-xs text-muted-foreground mb-1.5">
               Use the toolbar for formatting and links.
             </p>
@@ -367,7 +469,7 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
               id="bio"
               value={formData.bio}
               onChange={(v) => setFormData({ ...formData, bio: v })}
-              placeholder="Short bio (optional)"
+              placeholder={isOrganization ? "Organization description (optional)" : "Short bio (optional)"}
               minHeight="120px"
             />
           </div>
@@ -378,7 +480,7 @@ export default function PersonDialog({ person, open, onOpenChange }: PersonDialo
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isEdit ? "Save Changes" : "Add Person"}
+              {isEdit ? "Save Changes" : isOrganization ? "Add Organization" : "Add Person"}
             </Button>
           </DialogFooter>
         </form>

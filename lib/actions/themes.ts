@@ -42,7 +42,8 @@ export async function createTheme(data: {
   })
 
   revalidatePath('/admin/themes')
-  revalidatePath('/research')
+  revalidatePath('/')
+  revalidatePath('/projects')
   
   return { data: theme, error: null }
 }
@@ -85,7 +86,8 @@ export async function updateTheme(id: string, data: {
   })
 
   revalidatePath('/admin/themes')
-  revalidatePath('/research')
+  revalidatePath('/')
+  revalidatePath('/projects')
   
   return { data: theme, error: null }
 }
@@ -119,7 +121,8 @@ export async function deleteTheme(id: string) {
   })
 
   revalidatePath('/admin/themes')
-  revalidatePath('/research')
+  revalidatePath('/')
+  revalidatePath('/projects')
   
   return { error: null }
 }
@@ -146,6 +149,7 @@ export async function updateThemeOrder(updates: { id: string; order: number }[])
   })
 
   revalidatePath('/admin/themes')
-  revalidatePath('/research')
+  revalidatePath('/')
+  revalidatePath('/projects')
   return { error: null }
 }

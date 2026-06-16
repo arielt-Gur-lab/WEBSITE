@@ -113,9 +113,15 @@ Navigate to http://localhost:3000
   - Cards have proper spacing and typography
 
 - [ ] **People page** (/people)
-  - Shows lab members organized by role
+  - Shows lab members organized by role (roster only)
   - Alumni section at bottom
-  - ORCID links work (open in new tab)
+  - ORCID / profile links work (open in new tab)
+
+- [ ] **Profile pages** (v1.2-dev)
+  - `/people/[slug]` — person profile with bio, contact links, related projects
+  - `/uni/[slug]` — university organization (requires `organization_kind = university`)
+  - `/org/[slug]` — institution/company organization
+  - Project detail page links use correct path per profile type
 
 - [ ] **Projects page** (/projects)
   - Active projects with status badges

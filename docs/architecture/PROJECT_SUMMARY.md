@@ -123,7 +123,7 @@ Plant Pathology Lab Website/
 ### Core Content Tables
 - `themes` - Research areas (3 in seed data)
 - `projects` - Research projects (3 in seed data)
-- `people` - Lab members (6 in seed data: PI, postdoc, 2 PhD, 1 MSc, 1 alumni)
+- `people` - Lab members and extended profiles (person/organization; see migrations 037–038)
 - `publications` - Papers (8 in seed data, 3 with real DOIs)
 - `capabilities` - Lab techniques (5 in seed data)
 - `news_items` - Announcements (5 in seed data)

@@ -36,13 +36,14 @@
    - *Technical note:* "All this data comes from Supabase, but the page is cached for performance."
 
 3. **People page** (/people)
-   - Show current lab members
+   - Show current lab members (roster only — not external collaborators)
    - Scroll to Alumni section
-   - Click ORCID link for PI → demonstrates external integration
+   - Open a person profile (`/people/[slug]`) — bio, contact links, related projects
+   - *Optional:* Open a linked university (`/uni/…`) or organization (`/org/…`) from a project page
 
 4. **Projects page** (/projects)
    - Active projects with status badges
-   - Linked to themes and people
+   - Linked themes and collaborators (grouped by relationship role on project detail)
 
 **Key Message:** "Public pages are fast, SEO-friendly, and feel static - but content can update without rebuilding the entire site."
 
@@ -106,6 +107,8 @@
 2. **Back to admin dashboard**
    - Navigate through other sections (themes, projects, people, capabilities, news)
    - "All CRUD interfaces are complete - themes, projects, people, publications, capabilities, and news items"
+   - **People admin:** person or organization profiles; universities vs institutions set URL path
+   - **Project edit:** relationship editor — attach profiles with roles (collaborator, acknowledged, etc.)
    - "Admin can manage lab techniques and capabilities through simple forms"
    - "News and announcements can be published with scheduled dates"
    - "The structure is consistent across all modules"
@@ -126,11 +129,12 @@
 
 - **ORCID integration:** "Same magic import experience, but for an entire researcher's publication list"
 - **Hebrew/RTL support:** "The i18n structure is already in place - just need translations"
-- **Image uploads:** "Cloud storage integration for project photos and lab member portraits"
 - **Inline editing:** "Edit buttons on public pages that take you straight to the right admin form"
 - **Analytics:** "Track which publications get the most views"
 
-**Key Message:** "All core functionality is complete. Everything else is enhancement and polish."
+See [ROADMAP.md](../ROADMAP.md) for the full prioritized list.
+
+**Key Message:** "Core CMS, DOI import, gallery, network view, and people/org profiles are complete. Remaining items are enhancement and polish."
 
 ---
 

@@ -5,6 +5,17 @@ const labRole = z.enum([
   'research_assistant', 'lab_manager', 'undergraduate', 'visiting_scientist',
 ])
 
+const profileEntityType = z.enum(['person', 'organization'])
+
+const organizationKind = z.enum(['university', 'institution'])
+
+const relationshipRole = z.enum([
+  'collaborator',
+  'acknowledged',
+  'company_university',
+  'other_researcher',
+])
+
 const urlOrNull = z.union([
   z.string().url().max(2048),
   z.literal(''),
@@ -36,16 +47,19 @@ export const updatePublicationSchema = z.object({
 
 export const updatePersonSchema = z.object({
   slug: z.string().min(1).max(256).optional(),
-  first_name: z.string().min(1).max(256).optional(),
-  last_name: z.string().min(1).max(256).optional(),
+  entity_type: profileEntityType.optional(),
+  organization_kind: organizationKind.optional().nullable(),
+  display_name: z.string().max(256).optional().nullable().or(z.literal('')),
+  first_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),
+  last_name: z.string().min(1).max(256).optional().nullable().or(z.literal('')),
   email: z.string().email().optional().nullable().or(z.literal('')),
-  lab_role: labRole.optional(),
+  lab_role: labRole.optional().nullable(),
   orcid: z.string().max(64).optional().nullable().or(z.literal('')),
   bio: z.string().max(10000).optional().nullable().or(z.literal('')),
   image_url: imageUrlOrNull.optional(),
   image_display_width: z.number().int().min(0).max(4096).optional().nullable(),
   image_display_height: z.number().int().min(0).max(4096).optional().nullable(),
-  joined_year: z.number().int().min(1900).max(2100).optional(),
+  joined_year: z.number().int().min(1900).max(2100).optional().nullable(),
   left_year: z.number().int().min(1900).max(2100).optional().nullable(),
   is_alumni: z.boolean().optional(),
   display_order: z.number().int().min(0).optional(),
@@ -54,7 +68,35 @@ export const updatePersonSchema = z.object({
   linkedin_url: urlOrNull.optional(),
   researchgate_url: urlOrNull.optional(),
   googlescholar_url: urlOrNull.optional(),
-}).strict()
+}).strict().superRefine((data, ctx) => {
+  const entityType = data.entity_type ?? 'person'
+  if (entityType === 'organization') {
+    if (!data.display_name || !data.display_name.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Display name is required for organizations',
+        path: ['display_name'],
+      })
+    }
+  } else {
+    if (data.first_name !== undefined && data.first_name !== null && data.first_name !== '' && !data.first_name.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'First name is required', path: ['first_name'] })
+    }
+    if (data.last_name !== undefined && data.last_name !== null && data.last_name !== '' && !data.last_name.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Last name is required', path: ['last_name'] })
+    }
+  }
+})
+
+export const projectPersonLinkSchema = z.object({
+  person_id: z.string().uuid(),
+  relationship_role: relationshipRole,
+  relationship_title: z.string().max(256).optional().nullable().or(z.literal('')),
+  relationship_note: z.string().max(2000).optional().nullable().or(z.literal('')),
+  display_order: z.number().int().min(0).optional(),
+})
+
+export const setProjectPeopleSchema = z.array(projectPersonLinkSchema)
 
 export const updateNewsItemSchema = z.object({
   title: z.string().min(1).max(512).optional(),

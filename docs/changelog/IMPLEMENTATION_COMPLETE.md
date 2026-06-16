@@ -46,14 +46,15 @@ All six content modules are fully functional with complete CRUD operations:
 - ✅ Start and end date tracking
 - **Location:** `/admin/projects`
 
-#### People
-- ✅ List, create, edit, delete people
-- ✅ Role management with proper labels
-- ✅ Portrait image URL support
+#### People & profiles
+- ✅ List, create, edit, delete people and organizations
+- ✅ Person vs organization entity type; university vs institution URL paths (`/uni`, `/org`)
+- ✅ Role management with proper labels (lab roster on `/people`)
+- ✅ Portrait image URL support; contact and academic links on profile pages
 - ✅ ORCID integration field
 - ✅ Alumni tracking with join/left years
-- ✅ Grouped display by role
-- **Location:** `/admin/people`
+- ✅ Project relationship roles (collaborator, acknowledged, company/university, other researcher)
+- **Location:** `/admin/people`, public `/people/[slug]`, `/uni/[slug]`, `/org/[slug]`
 
 #### Capabilities & Methods
 - ✅ List, create, edit, delete capabilities
@@ -77,7 +78,7 @@ All public pages use Incremental Static Regeneration (ISR) for fast loading:
 - ✅ **Research** (`/research`) - All research themes with descriptions
 - ✅ **Publications** (`/publications`) - Filterable list with search
 - ✅ **Projects** (`/projects`) - Active and completed projects
-- ✅ **People** (`/people`) - Team members grouped by role, includes alumni
+- ✅ **People** (`/people`) - Lab team roster grouped by role; profile pages at `/people/[slug]`, `/uni/[slug]`, `/org/[slug]`
 - ✅ **Capabilities** (`/capabilities`) - 2-column grid of lab capabilities
 - ✅ **News** (`/news`) - News items with "New" badges and full content
 - ✅ **Join** (`/join`) - Static recruiting page
@@ -257,22 +258,25 @@ Supporting tables:
 
 ## What's Next (Optional Enhancements)
 
-### Immediate Priorities
-1. **Seed Data** - Add sample content for demo purposes
-2. **Image Hosting** - Integrate Cloudinary or S3 for uploads
-3. **ORCID Integration** - Bulk import publications by ORCID
+See [ROADMAP.md](../ROADMAP.md) for the current prioritized list. Highlights:
+1. **Hebrew Translation** - Add i18n with RTL support
+2. **ORCID Integration** - Bulk import publications by ORCID
+3. **Inline Editing** - Edit buttons on public pages
+4. **Global search** - Across publications, projects, news, profiles
+
+### Former immediate priorities (mostly done)
+- ~~Seed Data~~ — ongoing content work
+- ~~Image Hosting~~ — uploads bucket + Choose Image picker (v1.12)
+- People/org profiles — done in v1.2-dev (037–038)
 
 ### Medium-Term Enhancements
-1. **Hebrew Translation** - Add i18n with RTL support
-2. **Search** - Global search across all content
-3. **Filtering** - Advanced filters on publications/projects
-4. **Analytics** - Track page views and popular publications
+1. **Search & filtering** - Global search; advanced publication/project filters
+2. **Analytics** - Track page views and popular publications
 
 ### Long-Term Features
-1. **Inline Editing** - Edit buttons on public pages
-2. **Versioning** - Track content changes over time
-3. **Export** - Generate CV/publication lists
-4. **API** - Public API for external integrations
+1. **Versioning** - Track content changes over time
+2. **Export** - Generate CV/publication lists
+3. **Public API** - Read-only API for external integrations
 
 ---
 

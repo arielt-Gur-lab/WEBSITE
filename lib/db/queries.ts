@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/types/database'
+import type { ProjectPersonLink, ProjectPersonWithProfile, RelationshipRole } from '@/lib/constants/people'
 
 type ThemesRow = Database['public']['Tables']['themes']['Row']
 type ProjectsRow = Database['public']['Tables']['projects']['Row']
@@ -7,6 +8,7 @@ type PeopleRow = Database['public']['Tables']['people']['Row']
 type PublicationsRow = Database['public']['Tables']['publications']['Row']
 type CapabilitiesRow = Database['public']['Tables']['capabilities']['Row']
 type NewsItemRow = Database['public']['Tables']['news_items']['Row']
+type ProjectPeopleRow = Database['public']['Tables']['project_people']['Row']
 
 export type NewsItemWithPublishedAt = Omit<NewsItemRow, 'published_date'> & {
   published_at: string
@@ -114,29 +116,56 @@ export async function getProjectThemeIds(projectId: string): Promise<string[]> {
   return ((data || []) as { theme_id: string }[]).map((r) => r.theme_id)
 }
 
-export async function getProjectPersonIds(projectId: string): Promise<string[]> {
+export async function getProjectPersonLinks(projectId: string): Promise<ProjectPersonLink[]> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('project_people')
-    .select('person_id')
+    .select('person_id, relationship_role, relationship_title, relationship_note, display_order')
     .eq('project_id', projectId)
-  return ((data || []) as { person_id: string }[]).map((r) => r.person_id)
+    .order('display_order', { ascending: true })
+  return ((data || []) as ProjectPeopleRow[]).map((row) => ({
+    person_id: row.person_id,
+    relationship_role: row.relationship_role as RelationshipRole,
+    relationship_title: row.relationship_title,
+    relationship_note: row.relationship_note,
+    display_order: row.display_order,
+  }))
 }
 
-export async function getProjectPeople(projectId: string): Promise<PeopleRow[]> {
+export async function getProjectPersonIds(projectId: string): Promise<string[]> {
+  const links = await getProjectPersonLinks(projectId)
+  return links.map((l) => l.person_id)
+}
+
+export async function getProjectPeople(projectId: string): Promise<ProjectPersonWithProfile[]> {
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data: links } = await supabase
     .from('project_people')
-    .select('person_id')
+    .select('person_id, relationship_role, relationship_title, relationship_note, display_order')
     .eq('project_id', projectId)
-  const ids = ((data || []) as { person_id: string }[]).map((r) => r.person_id)
-  if (ids.length === 0) return []
+    .order('display_order', { ascending: true })
+  const linkRows = (links || []) as ProjectPeopleRow[]
+  if (linkRows.length === 0) return []
+  const ids = linkRows.map((r) => r.person_id)
   const { data: people } = await supabase
     .from('people')
     .select('*')
     .in('id', ids)
-    .order('first_name')
-  return (people || []) as PeopleRow[]
+  const peopleById = new Map(((people || []) as PeopleRow[]).map((p) => [p.id, p]))
+  return linkRows
+    .map((link) => {
+      const person = peopleById.get(link.person_id)
+      if (!person) return null
+      return {
+        ...person,
+        entity_type: (person.entity_type ?? 'person') as 'person' | 'organization',
+        relationship_role: link.relationship_role as RelationshipRole,
+        relationship_title: link.relationship_title,
+        relationship_note: link.relationship_note,
+        link_display_order: link.display_order,
+      }
+    })
+    .filter(Boolean) as ProjectPersonWithProfile[]
 }
 
 export async function getPublicationProjectIds(publicationId: string): Promise<string[]> {
@@ -181,8 +210,60 @@ export async function getPeople(): Promise<PeopleRow[]> {
   const { data } = await supabase
     .from('people')
     .select('*')
+    .order('entity_type', { ascending: true })
+    .order('display_order', { ascending: true })
     .order('first_name', { ascending: true })
   return (data || []) as PeopleRow[]
+}
+
+export async function getPersonBySlug(slug: string): Promise<PeopleRow | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('people')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle()
+  return (data || null) as PeopleRow | null
+}
+
+export type PersonProjectLink = {
+  project: { id: string; slug: string; title: string }
+  relationship_role: RelationshipRole
+  relationship_title: string | null
+  relationship_note: string | null
+}
+
+export async function getProjectsForPerson(personId: string): Promise<PersonProjectLink[]> {
+  const supabase = await createClient()
+  const { data: links } = await supabase
+    .from('project_people')
+    .select('project_id, relationship_role, relationship_title, relationship_note, display_order')
+    .eq('person_id', personId)
+    .order('display_order', { ascending: true })
+  const linkRows = (links || []) as ProjectPeopleRow[]
+  if (linkRows.length === 0) return []
+  const projectIds = linkRows.map((l) => l.project_id)
+  const { data: projects } = await supabase
+    .from('projects')
+    .select('id, slug, title, hidden')
+    .in('id', projectIds)
+  const projectById = new Map(
+    ((projects || []) as { id: string; slug: string; title: string; hidden?: boolean }[])
+      .filter((p) => p.hidden !== true)
+      .map((p) => [p.id, p])
+  )
+  return linkRows
+    .map((link) => {
+      const project = projectById.get(link.project_id)
+      if (!project) return null
+      return {
+        project: { id: project.id, slug: project.slug, title: project.title },
+        relationship_role: link.relationship_role as RelationshipRole,
+        relationship_title: link.relationship_title,
+        relationship_note: link.relationship_note,
+      }
+    })
+    .filter(Boolean) as PersonProjectLink[]
 }
 
 export async function getPublications(): Promise<PublicationsRow[]> {

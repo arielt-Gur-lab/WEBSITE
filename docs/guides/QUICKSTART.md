@@ -65,11 +65,9 @@ Get everything working including database, auth, and saving.
    - Wait 2 minutes for project to provision
 
 3. **Run database migrations**
-   - In Supabase dashboard, go to SQL Editor
-   - Click "New Query"
-   - Copy/paste contents of `supabase/migrations/001_initial_schema.sql`
-   - Click "Run"
-   - Should see "Success. No rows returned"
+   - **Recommended:** `supabase db push` from the project root (applies 001–038)
+   - **Or** in SQL Editor: run each file in `supabase/migrations/` in order, or use `supabase/full_setup.sql` for a fresh database
+   - **Upgrading an existing DB:** see [MIGRATION_INSTRUCTIONS.md](MIGRATION_INSTRUCTIONS.md) (e.g. 037–038 for people profiles)
 
 4. **Run seed data**
    - In SQL Editor, click "New Query"
@@ -144,7 +142,8 @@ Once running, verify these pages load:
 
 - [ ] http://localhost:3000 (Home)
 - [ ] http://localhost:3000/publications (Publications list)
-- [ ] http://localhost:3000/people (Lab members)
+- [ ] http://localhost:3000/people (Lab members roster)
+- [ ] http://localhost:3000/people/[slug] (Person profile — if seeded)
 - [ ] http://localhost:3000/auth/login (Admin login)
 - [ ] http://localhost:3000/admin (Admin dashboard, after login)
 - [ ] http://localhost:3000/api/doi?doi=10.1038/nature12373 (API test)

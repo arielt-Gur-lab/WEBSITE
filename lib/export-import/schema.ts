@@ -49,21 +49,28 @@ export type ProjectExport = Omit<
 export type ProjectPeopleLink = {
   project_slug: string
   person_slug: string
+  relationship_role?: string
+  relationship_title?: string | null
+  relationship_note?: string | null
+  display_order?: number
 }
 
 export type PeopleExport = Omit<
   {
     slug: string
-    first_name: string
-    last_name: string
+    entity_type: string
+    organization_kind: string | null
+    display_name: string | null
+    first_name: string | null
+    last_name: string | null
     email: string | null
-    lab_role: string
+    lab_role: string | null
     orcid: string | null
     bio: string | null
     image_url: string | null
     image_display_width: number | null
     image_display_height: number | null
-    joined_year: number
+    joined_year: number | null
     left_year: number | null
     is_alumni: boolean
     display_order: number

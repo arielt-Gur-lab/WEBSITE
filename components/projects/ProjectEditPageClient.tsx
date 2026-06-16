@@ -26,6 +26,15 @@ import {
   setProjectThemes,
   toggleProjectVisibility,
 } from "@/lib/actions/projects"
+import ProjectRelationshipPicker from "@/components/projects/ProjectRelationshipPicker"
+import {
+  RELATIONSHIP_ROLE_LABELS,
+  RELATIONSHIP_ROLES,
+  getProfileDisplayName,
+  type ProjectPersonLink,
+  type RelationshipRole,
+  getProfilePath,
+} from "@/lib/constants/people"
 import { useToast } from "@/components/ui/use-toast"
 import {
   ArrowLeft,
@@ -47,8 +56,11 @@ interface Theme {
 
 interface Person {
   id: string
-  first_name: string
-  last_name: string
+  entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
+  display_name?: string | null
+  first_name: string | null
+  last_name: string | null
   slug: string
   image_url?: string | null
 }
@@ -91,7 +103,7 @@ interface ProjectEditPageClientProps {
   project: Project
   themes: Theme[]
   people: Person[]
-  initialPersonIds: string[]
+  initialPersonLinks: ProjectPersonLink[]
   initialThemeIds?: string[]
   projectImages?: GalleryImageItem[]
 }
@@ -152,48 +164,6 @@ function ThemesPicker({
   )
 }
 
-function TeamPicker({
-  people,
-  selectedIds,
-  onChange,
-}: {
-  people: Person[]
-  selectedIds: string[]
-  onChange: (ids: string[]) => void
-}) {
-  const toggle = (id: string) => {
-    onChange(
-      selectedIds.includes(id)
-        ? selectedIds.filter((p) => p !== id)
-        : [...selectedIds, id]
-    )
-  }
-  return (
-    <div className="max-h-48 overflow-y-auto space-y-2 rounded border p-3">
-      {people.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No people in the lab yet.</p>
-      ) : (
-        people.map((person) => (
-          <label
-            key={person.id}
-            className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded px-2 py-1"
-          >
-            <input
-              type="checkbox"
-              checked={selectedIds.includes(person.id)}
-              onChange={() => toggle(person.id)}
-              className="rounded border-input"
-            />
-            <span className="text-sm">
-              {person.first_name} {person.last_name}
-            </span>
-          </label>
-        ))
-      )}
-    </div>
-  )
-}
-
 function getStatusColor(status: string) {
   switch (status) {
     case "active":
@@ -211,12 +181,12 @@ export default function ProjectEditPageClient({
   project: initialProject,
   themes,
   people,
-  initialPersonIds,
+  initialPersonLinks,
   initialThemeIds = [],
   projectImages = [],
 }: ProjectEditPageClientProps) {
   const [project, setProject] = useState(initialProject)
-  const [personIds, setPersonIds] = useState(initialPersonIds)
+  const [personLinks, setPersonLinks] = useState(initialPersonLinks)
   const [themeIds, setThemeIds] = useState(initialThemeIds)
   const [editingBlock, setEditingBlock] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -233,7 +203,18 @@ export default function ProjectEditPageClient({
 
   const closeEdit = useCallback(() => setEditingBlock(null), [])
 
-  const team = people.filter((p) => personIds.includes(p.id))
+  const linkedProfiles = personLinks
+    .map((link) => {
+      const profile = people.find((p) => p.id === link.person_id)
+      if (!profile) return null
+      return { profile, link }
+    })
+    .filter(Boolean) as Array<{ profile: Person; link: ProjectPersonLink }>
+
+  const groupedLinks = RELATIONSHIP_ROLES.reduce((acc, role) => {
+    acc[role] = linkedProfiles.filter((item) => item.link.relationship_role === role)
+    return acc
+  }, {} as Record<RelationshipRole, Array<{ profile: Person; link: ProjectPersonLink }>>)
   const projectThemes = themes.filter((t) => themeIds.includes(t.id))
   const startYear = project.start_date ? new Date(project.start_date).getFullYear() : null
   const endYear = project.end_date ? new Date(project.end_date).getFullYear() : null
@@ -259,16 +240,17 @@ export default function ProjectEditPageClient({
     router.refresh()
   }
 
-  const handleSetPeople = async (ids: string[]) => {
+  const handleSetPeople = async (links: ProjectPersonLink[]) => {
+    const validLinks = links.filter((link) => link.person_id)
     setSaving(true)
-    const res = await setProjectPeople(project.id, ids)
+    const res = await setProjectPeople(project.id, validLinks)
     setSaving(false)
     if (res.error) {
-      toast({ variant: "destructive", title: "Error saving team", description: res.error })
+      toast({ variant: "destructive", title: "Error saving profiles", description: res.error })
       return
     }
-    setPersonIds(ids)
-    toast({ title: "Team saved" })
+    setPersonLinks(validLinks)
+    toast({ title: "Profiles saved" })
     setEditingBlock(null)
     router.refresh()
   }
@@ -784,53 +766,73 @@ export default function ProjectEditPageClient({
             </div>
           </EditableBlock>
 
-          {/* Team block */}
+          {/* Linked profiles block */}
           <div className="pt-8 mt-8 border-t">
             <EditableBlock
               blockId="team"
-              label="Team members"
-              isEmpty={team.length === 0}
+              label="Linked profiles"
+              isEmpty={linkedProfiles.length === 0}
               isEditing={editingBlock === "team"}
-              onEdit={() => openEdit("team", { teamIds: personIds })}
+              onEdit={() => openEdit("team", { personLinks: [...personLinks] })}
               onCancel={closeEdit}
               onSave={async () => {
-                const ids = (editDraft.teamIds as string[]) || []
-                await handleSetPeople(ids)
+                const links = (editDraft.personLinks as ProjectPersonLink[]) ?? personLinks
+                await handleSetPeople(links)
               }}
               isSaving={saving}
               editContent={
-                <TeamPicker
-                  people={people}
-                  selectedIds={(editDraft.teamIds as string[]) ?? personIds}
-                  onChange={(ids) => setEditDraft((d) => ({ ...d, teamIds: ids }))}
+                <ProjectRelationshipPicker
+                  profiles={people}
+                  links={(editDraft.personLinks as ProjectPersonLink[]) ?? personLinks}
+                  onChange={(links) => setEditDraft((d) => ({ ...d, personLinks: links }))}
                 />
             }
           >
-            <div>
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
-                <Users className="h-5 w-5" aria-hidden />
-                Team
-              </h2>
-              {team.length > 0 ? (
-                <div className="flex flex-wrap gap-3">
-                  {team.map((person) => (
-                    <Link
-                      key={person.id}
-                      href={`/people/${person.slug}`}
-                      className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm transition-colors hover:bg-muted"
-                    >
-                      {person.image_url && (
-                        <span
-                          className="h-8 w-8 shrink-0 rounded-full bg-muted bg-cover bg-center"
-                          style={{ backgroundImage: `url(${person.image_url})` }}
-                        />
-                      )}
-                      {person.first_name} {person.last_name}
-                    </Link>
-                  ))}
-                </div>
+            <div className="space-y-6">
+              {linkedProfiles.length === 0 ? (
+                <p>Add collaborators, acknowledged people, organizations, or other researchers...</p>
               ) : (
-                <p>Add team members...</p>
+                RELATIONSHIP_ROLES.map((role) => {
+                  const items = groupedLinks[role]
+                  if (!items.length) return null
+                  return (
+                    <div key={role}>
+                      <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-foreground">
+                        <Users className="h-5 w-5" aria-hidden />
+                        {RELATIONSHIP_ROLE_LABELS[role]}
+                      </h2>
+                      <div className="flex flex-wrap gap-3">
+                        {items.map(({ profile, link }) => (
+                          <Link
+                            key={`${profile.id}-${link.display_order}`}
+                            href={getProfilePath({
+                              entity_type: (profile.entity_type ?? "person") as "person" | "organization",
+                              organization_kind: profile.organization_kind ?? null,
+                              slug: profile.slug,
+                            })}
+                            className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm transition-colors hover:bg-muted"
+                          >
+                            {profile.image_url && (
+                              <span
+                                className="h-8 w-8 shrink-0 rounded-full bg-muted bg-cover bg-center"
+                                style={{ backgroundImage: `url(${profile.image_url})` }}
+                              />
+                            )}
+                            <span>
+                              {link.relationship_title ||
+                                getProfileDisplayName({
+                                  entity_type: (profile.entity_type ?? "person") as "person" | "organization",
+                                  display_name: profile.display_name ?? null,
+                                  first_name: profile.first_name,
+                                  last_name: profile.last_name,
+                                })}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })
               )}
             </div>
           </EditableBlock>

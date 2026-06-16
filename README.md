@@ -19,7 +19,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 - **Database & Auth**: Supabase (PostgreSQL + Row Level Security)
 - **Caching**: ISR with on-demand revalidation
 - **External APIs**: Crossref (DOI metadata), ORCID (planned)
-
+A
 ## Project Structure
 
 ```
@@ -27,7 +27,10 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 │   ├── (public)/              # Public pages with ISR
 │   ├── admin/                 # Protected admin pages
 │   ├── api/                   # API routes (DOI, ORCID)
-│   └── auth/                  # Authentication pages
+│   ├── auth/                  # Authentication pages
+│   ├── people/[slug]/         # Person profiles
+│   ├── uni/[slug]/            # University organization profiles
+│   └── org/[slug]/            # Other organization profiles
 ├── components/
 │   ├── ui/                    # shadcn/ui base components
 │   ├── layout/                # Header, Footer, Navigation
@@ -42,7 +45,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 │   └── types/                 # TypeScript types
 └── supabase/
     ├── full_setup.sql         # Single-file DB setup (fresh installs)
-    ├── migrations/            # Incremental schema migrations (001-015)
+    ├── migrations/            # Incremental schema migrations (001–038)
     └── seed.sql              # Seed data
 ```
 
@@ -64,7 +67,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
    - Create a new Supabase project at [supabase.com](https://supabase.com)
    - Go to Project Settings → API to get your credentials
    - **Option A (fresh install):** Run `supabase/full_setup.sql` once in the SQL Editor
-   - **Option B (incremental):** Run migrations 001–015 from `supabase/migrations/` in order
+   - **Option B (incremental):** Run migrations 001–038 from `supabase/migrations/` in order
    - Run the seed data from `supabase/seed.sql`
 
 3. **Configure environment variables**:
@@ -109,9 +112,9 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 
 1. **Public pages** should load instantly:
    - Home: `/`
-   - Research: `/research`
+   - Projects: `/projects` (formerly `/research` redirects here)
    - Projects: `/projects`
-   - People: `/people`
+   - People: `/people` (lab roster); profiles at `/people/[slug]`, `/uni/[slug]`, `/org/[slug]`
    - Publications: `/publications`
    - Capabilities: `/capabilities`
    - Join: `/join`
@@ -140,7 +143,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 
 - **themes**: Research themes (Molecular Diagnostics, Biological Control, etc.)
 - **projects**: Active and completed research projects
-- **people**: Lab members (PI, postdocs, students, alumni)
+- **people**: Lab members, external person profiles, and organization profiles (`entity_type`, `organization_kind`)
 - **publications**: Research publications with DOI support
 - **capabilities**: Lab techniques and equipment
 - **pathogens**: Plant pathogens studied
@@ -149,7 +152,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 
 ### Junction Tables (Many-to-Many)
 
-- **project_people**: Links projects to lab members
+- **project_people**: Links projects to profiles with relationship role, title, note, and display order
 - **publication_themes**: Links publications to themes
 - **publication_projects**: Links publications to projects
 - **publication_pathogens**: Tags publications with pathogens
@@ -335,7 +338,7 @@ On your Supabase project (or hosting database), run in this order:
 
 1. **Schema – choose one:**
    - **Fresh install:** Run `supabase/full_setup.sql` once in the SQL Editor
-   - **Incremental:** Run each file in `supabase/migrations/` in order (001 → 015)
+   - **Incremental:** Run each file in `supabase/migrations/` in order (001 → 038)
 2. **Seed** – Run `supabase/seed.sql` once (replace `admin@shamir.example.org` with your admin email first)
 
 Or use Supabase CLI: `supabase db push` (migrations), then run `seed.sql` manually.
@@ -367,10 +370,13 @@ Or use Supabase CLI: `supabase db push` (migrations), then run `seed.sql` manual
 
 ## Documentation
 
-- **`docs/PI_DEMO_SCRIPT.md`** – Guided walkthrough of all features
-- **`docs/ARCHITECTURE.md`** – System architecture overview
-- **`docs/QUICKSTART.md`** – 5-minute setup guide
-- **`docs/`** – Additional implementation notes, migration instructions, and summaries
+- **`docs/CHANGELOG.md`** – Version history
+- **`docs/ROADMAP.md`** – Planned and completed features
+- **`docs/guides/PI_DEMO_SCRIPT.md`** – Guided walkthrough of all features
+- **`docs/architecture/ARCHITECTURE.md`** – System architecture overview
+- **`docs/guides/QUICKSTART.md`** – 5-minute setup guide
+- **`docs/guides/MIGRATION_INSTRUCTIONS.md`** – Database migrations (including 037–038 people profiles)
+- **`docs/`** – Additional implementation notes and summaries
 
 ## License
 

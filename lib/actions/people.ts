@@ -5,19 +5,78 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updatePersonSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { getProfileDisplayName, getProfilePath } from "@/lib/constants/people"
+import type { Database } from "@/lib/types/database"
+
+type PeopleInsert = Database["public"]["Tables"]["people"]["Insert"]
+type PeopleUpdate = Database["public"]["Tables"]["people"]["Update"]
+
+function normalizePersonPayload(data: Record<string, unknown>) {
+  const entityType = (data.entity_type as string) ?? "person"
+  const out: Record<string, unknown> = { ...data }
+
+  for (const key of ["email", "orcid", "bio", "phone", "professional_title", "linkedin_url", "researchgate_url", "googlescholar_url", "display_name"]) {
+    if (out[key] === "") out[key] = null
+  }
+
+  if (entityType === "organization") {
+    out.entity_type = "organization"
+    out.first_name = null
+    out.last_name = null
+    out.lab_role = null
+    out.orcid = null
+    out.researchgate_url = null
+    out.googlescholar_url = null
+    out.is_alumni = false
+    out.left_year = null
+    if (out.joined_year === undefined) out.joined_year = null
+    out.organization_kind = out.organization_kind ?? "institution"
+  } else {
+    out.entity_type = "person"
+    out.display_name = null
+    out.organization_kind = null
+    if (!out.joined_year) out.joined_year = new Date().getFullYear()
+    if (!out.lab_role) out.lab_role = "phd_student"
+  }
+
+  return out
+}
+
+async function revalidateProfilePaths(profile: {
+  slug?: string | null
+  entity_type?: string | null
+  organization_kind?: string | null
+}) {
+  revalidatePath("/admin/people")
+  revalidatePath("/people")
+  if (!profile.slug) return
+  revalidatePath(getProfilePath({
+    slug: profile.slug,
+    entity_type: (profile.entity_type ?? "person") as "person" | "organization",
+    organization_kind: (profile.organization_kind ?? null) as "university" | "institution" | null,
+  }))
+  revalidatePath(`/people/${profile.slug}`)
+  revalidatePath(`/uni/${profile.slug}`)
+  revalidatePath(`/org/${profile.slug}`)
+}
 
 export async function createPerson(data: {
-  first_name: string
-  last_name: string
+  entity_type?: "person" | "organization"
+  organization_kind?: "university" | "institution" | null
+  display_name?: string | null
+  first_name?: string | null
+  last_name?: string | null
   slug: string
   email: string | null
-  lab_role: string
+  lab_role?: string | null
   orcid: string | null
   bio: string | null
   image_url: string | null
   image_display_width?: number | null
   image_display_height?: number | null
-  joined_year: number
+  joined_year?: number | null
+  left_year?: number | null
+  is_alumni?: boolean
   phone?: string | null
   professional_title?: string | null
   linkedin_url?: string | null
@@ -32,11 +91,13 @@ export async function createPerson(data: {
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
+  const payload = normalizePersonPayload(data as Record<string, unknown>) as PeopleInsert
+
   const { data: person, error } = await supabase
-    .from('people')
-    // @ts-ignore
+    .from("people")
+    // @ts-expect-error Supabase client may not infer extended people schema
     .insert({
-      ...data,
+      ...payload,
       updated_by: user.id,
     })
     .select()
@@ -46,43 +107,68 @@ export async function createPerson(data: {
     return { error: error.message }
   }
 
+  const row = person as {
+    id?: string
+    slug?: string
+    entity_type?: string
+    organization_kind?: string | null
+    display_name?: string | null
+    first_name?: string | null
+    last_name?: string | null
+  }
+
   await logAdminAction({
     action: "create",
     entity_type: "person",
-    entity_id: (person as { id?: string })?.id,
-    entity_label: `${data.first_name} ${data.last_name}`.trim(),
+    entity_id: row?.id,
+    entity_label: getProfileDisplayName({
+      entity_type: (row.entity_type ?? "person") as "person" | "organization",
+      display_name: row.display_name ?? null,
+      first_name: row.first_name ?? null,
+      last_name: row.last_name ?? null,
+    }),
     user,
   })
 
-  revalidatePath('/admin/people')
-  revalidatePath('/people')
-  
+  await revalidateProfilePaths(row)
   return { data: person, error: null }
 }
 
 export async function updatePerson(id: string, data: unknown) {
   const parsed = updatePersonSchema.safeParse(data)
   if (!parsed.success) {
-    return { error: 'Invalid person data: ' + parsed.error.message }
+    return { error: "Invalid person data: " + parsed.error.message }
   }
 
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  
   if (!user) return { error: "Not authenticated" }
 
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
+  const { data: existing } = await supabase
+    .from("people")
+    .select("slug, entity_type, organization_kind")
+    .eq("id", id)
+    .single()
+  const old = existing as {
+    slug?: string
+    entity_type?: string
+    organization_kind?: string | null
+  } | null
+
+  const payload = normalizePersonPayload(parsed.data as Record<string, unknown>) as PeopleUpdate
+
   const { data: person, error } = await supabase
-    .from('people')
-    // @ts-ignore
+    .from("people")
+    // @ts-expect-error Supabase client may not infer extended people schema
     .update({
-      ...parsed.data,
+      ...payload,
       updated_by: user.id,
     })
-    .eq('id', id)
+    .eq("id", id)
     .select()
     .single()
 
@@ -90,17 +176,33 @@ export async function updatePerson(id: string, data: unknown) {
     return { error: error.message }
   }
 
+  const row = person as {
+    slug?: string
+    entity_type?: string
+    organization_kind?: string | null
+    display_name?: string | null
+    first_name?: string | null
+    last_name?: string | null
+  }
+
   await logAdminAction({
     action: "update",
     entity_type: "person",
     entity_id: id,
-    entity_label: `${(person as { first_name?: string }).first_name ?? ""} ${(person as { last_name?: string }).last_name ?? ""}`.trim(),
+    entity_label: getProfileDisplayName({
+      entity_type: (row.entity_type ?? "person") as "person" | "organization",
+      display_name: row.display_name ?? null,
+      first_name: row.first_name ?? null,
+      last_name: row.last_name ?? null,
+    }),
     user,
   })
 
-  revalidatePath('/admin/people')
-  revalidatePath('/people')
-  
+  await revalidateProfilePaths(row)
+  if (old?.slug && old.slug !== row.slug) {
+    await revalidateProfilePaths({ ...old, slug: old.slug })
+  }
+
   return { data: person, error: null }
 }
 
@@ -112,14 +214,29 @@ export async function deletePerson(id: string) {
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
-  const { data: existing } = await supabase.from('people').select('first_name, last_name').eq('id', id).single()
-  const ex = existing as { first_name?: string; last_name?: string } | null
-  const entityLabel = ex ? `${ex.first_name ?? ""} ${ex.last_name ?? ""}`.trim() : `Person ${id}`
+  const { data: existing } = await supabase
+    .from("people")
+    .select("first_name, last_name, display_name, entity_type, organization_kind, slug")
+    .eq("id", id)
+    .single()
+  const ex = existing as {
+    first_name?: string | null
+    last_name?: string | null
+    display_name?: string | null
+    entity_type?: string
+    organization_kind?: string | null
+    slug?: string
+  } | null
+  const entityLabel = ex
+    ? getProfileDisplayName({
+        entity_type: (ex.entity_type ?? "person") as "person" | "organization",
+        display_name: ex.display_name ?? null,
+        first_name: ex.first_name ?? null,
+        last_name: ex.last_name ?? null,
+      })
+    : `Person ${id}`
 
-  const { error } = await supabase
-    .from('people')
-    .delete()
-    .eq('id', id)
+  const { error } = await supabase.from("people").delete().eq("id", id)
 
   if (error) {
     return { error: error.message }
@@ -133,8 +250,6 @@ export async function deletePerson(id: string) {
     user,
   })
 
-  revalidatePath('/admin/people')
-  revalidatePath('/people')
-  
+  if (ex) await revalidateProfilePaths(ex)
   return { error: null }
 }
