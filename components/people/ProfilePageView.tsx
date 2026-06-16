@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import {
   getProfileDisplayName,
+  getProfilePath,
   getProfilePublicUrl,
   RELATIONSHIP_ROLE_SINGULAR,
   RELATIONSHIP_ROLES,
@@ -97,10 +98,14 @@ export default function ProfilePageView({
                     <p className="text-sm text-muted-foreground mt-1">
                       Affiliation:{" "}
                       <Link
-                        href={`/uni/${affiliation.slug}`}
+                        href={getProfilePath({
+                          entity_type: affiliation.entity_type as "person" | "organization",
+                          organization_kind: affiliation.organization_kind,
+                          slug: affiliation.slug,
+                        })}
                         className="text-primary hover:underline"
                       >
-                        {affiliation.display_name || "University"}
+                        {affiliation.display_name || "Organization"}
                       </Link>
                     </p>
                   )}

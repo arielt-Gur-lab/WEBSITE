@@ -54,7 +54,7 @@ function normalizePersonPayload(data: Record<string, unknown>) {
   return out
 }
 
-async function validateUniversityAffiliation(
+async function validateOrganizationAffiliation(
   supabase: Awaited<ReturnType<typeof createClient>>,
   affiliationId: unknown
 ): Promise<string | null> {
@@ -68,8 +68,8 @@ async function validateUniversityAffiliation(
 
   if (error) return error.message
   const row = data as { entity_type?: string; organization_kind?: string | null } | null
-  if (!row || row.entity_type !== "organization" || row.organization_kind !== "university") {
-    return "Affiliation must be an existing university organization"
+  if (!row || row.entity_type !== "organization") {
+    return "Affiliation must be an existing organization"
   }
 
   return null
@@ -128,7 +128,7 @@ export async function createPerson(data: {
   if (auth?.role === "lab_partner") return { error: "Forbidden" }
 
   const payload = normalizePersonPayload(data as Record<string, unknown>) as PeopleInsert
-  const affiliationError = await validateUniversityAffiliation(supabase, payload.affiliation_id)
+  const affiliationError = await validateOrganizationAffiliation(supabase, payload.affiliation_id)
   if (affiliationError) return { error: affiliationError }
 
   const { data: person, error } = await supabase
@@ -198,7 +198,7 @@ export async function updatePerson(id: string, data: unknown) {
   } | null
 
   const payload = normalizePersonPayload(parsed.data as Record<string, unknown>) as PeopleUpdate
-  const affiliationError = await validateUniversityAffiliation(supabase, payload.affiliation_id)
+  const affiliationError = await validateOrganizationAffiliation(supabase, payload.affiliation_id)
   if (affiliationError) return { error: affiliationError }
 
   const { data: person, error } = await supabase

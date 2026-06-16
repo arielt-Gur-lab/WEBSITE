@@ -322,7 +322,7 @@ Run migration **040** (`040_external_collaborators.sql`) after migrations **037â
 
 This migration:
 
-- Adds `people.affiliation_id`, an optional link from an external person to a university organization.
+- Adds `people.affiliation_id`, an optional link from an external person to an organization.
 - Allows person profiles with `lab_role = NULL` and `joined_year = NULL`.
 - Keeps `/people` as the lab roster by treating only people with `lab_role` as lab members.
 
@@ -334,9 +334,9 @@ NOTIFY pgrst, 'reload schema';
 
 Admin workflow:
 
-1. Create the university first in `/admin/people` using **Add Organization** and **Organization type: University**.
+1. Create the university, institution, or company first in `/admin/people` using **Add Organization**.
 2. Use **Add External Collaborator** to create the person profile.
-3. Select the university in **University affiliation**.
+3. Select the organization in **Organization affiliation**.
 4. Link the collaborator to projects from the project edit page with relationship role **Collaborator**.
 
 Verification:

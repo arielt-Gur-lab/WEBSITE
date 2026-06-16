@@ -34,10 +34,13 @@ interface Person {
 
 interface PeopleClientProps {
   initialPeople: Person[]
-  universities: { id: string; display_name: string | null; slug: string }[]
+  affiliationOrganizations: { id: string; display_name: string | null; slug: string }[]
 }
 
-export default function PeopleClient({ initialPeople, universities }: PeopleClientProps) {
+export default function PeopleClient({
+  initialPeople,
+  affiliationOrganizations,
+}: PeopleClientProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const [createEntityType, setCreateEntityType] = useState<"person" | "organization">("person")
   const [createPersonKind, setCreatePersonKind] = useState<"lab_member" | "external">("lab_member")
@@ -190,13 +193,13 @@ export default function PeopleClient({ initialPeople, universities }: PeopleClie
         onOpenChange={setCreateOpen}
         defaultEntityType={createEntityType}
         defaultPersonKind={createPersonKind}
-        universities={universities}
+        affiliationOrganizations={affiliationOrganizations}
       />
       <PersonDialog
         person={editPerson}
         open={!!editPerson}
         onOpenChange={(open) => !open && setEditPerson(null)}
-        universities={universities}
+        affiliationOrganizations={affiliationOrganizations}
       />
       {deletePerson && (
         <DeletePersonDialog

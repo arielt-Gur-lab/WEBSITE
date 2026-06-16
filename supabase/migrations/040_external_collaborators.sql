@@ -1,5 +1,5 @@
 -- Allow external person profiles that do not appear on the lab roster,
--- and optionally link them to an existing university organization.
+-- and optionally link them to an existing organization.
 
 ALTER TABLE people
   ADD COLUMN IF NOT EXISTS affiliation_id UUID REFERENCES people(id) ON DELETE SET NULL;

@@ -14,7 +14,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Public `/search` route with `q` query parameter support, a responsive search input, and grouped result sections for projects, publications, people, organizations, news, and capabilities.
 - Project search results in global search, matching title, summary, and description while showing project status, linked research themes, and project links.
 - Public `/collaborators` discovery page for external people, universities, institutions, and companies/organizations, with basic entity-type filters.
-- External collaborator person profiles (migration `040_external_collaborators.sql`) with optional university affiliation, excluded from `/people` and discoverable at `/collaborators`.
+- External collaborator person profiles (migration `040_external_collaborators.sql`) with optional organization affiliation, excluded from `/people` and discoverable at `/collaborators`.
 - Main navigation search entry point linking to `/search`.
 - Lightweight admin edit shortcuts on public detail pages for authorized admin users, pointing to existing admin screens.
 - Basic publication filters for year, related project, and research theme, preserving filter state in the URL where possible.

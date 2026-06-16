@@ -291,13 +291,12 @@ export async function getProfileAffiliation(
   return (data || null) as ProfileAffiliation | null
 }
 
-export async function getUniversityOrganizations(): Promise<ProfileAffiliation[]> {
+export async function getAffiliationOrganizations(): Promise<ProfileAffiliation[]> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('people')
     .select('id, slug, entity_type, organization_kind, display_name, professional_title')
     .eq('entity_type', 'organization')
-    .eq('organization_kind', 'university')
     .order('display_name', { ascending: true })
   return (data || []) as ProfileAffiliation[]
 }

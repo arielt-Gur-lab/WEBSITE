@@ -46,7 +46,7 @@ interface PersonDialogProps {
   onOpenChange: (open: boolean) => void
   defaultEntityType?: "person" | "organization"
   defaultPersonKind?: "lab_member" | "external"
-  universities?: { id: string; display_name: string | null; slug: string }[]
+  affiliationOrganizations?: { id: string; display_name: string | null; slug: string }[]
 }
 
 const ROLES = Object.entries(LAB_ROLE_LABELS).map(([value, label]) => ({ value, label }))
@@ -86,7 +86,7 @@ export default function PersonDialog({
   onOpenChange,
   defaultEntityType = "person",
   defaultPersonKind = "lab_member",
-  universities = [],
+  affiliationOrganizations = [],
 }: PersonDialogProps) {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState(emptyForm(defaultEntityType))
@@ -375,7 +375,7 @@ export default function PersonDialog({
 
               {isExternalPerson && (
                 <div>
-                  <Label htmlFor="affiliation_id">University affiliation</Label>
+                  <Label htmlFor="affiliation_id">Organization affiliation</Label>
                   <Select
                     value={formData.affiliation_id || "none"}
                     onValueChange={(value) =>
@@ -383,19 +383,19 @@ export default function PersonDialog({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a university" />
+                      <SelectValue placeholder="Select an organization" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">No university affiliation</SelectItem>
-                      {universities.map((university) => (
-                        <SelectItem key={university.id} value={university.id}>
-                          {university.display_name || university.slug}
+                      <SelectItem value="none">No organization affiliation</SelectItem>
+                      {affiliationOrganizations.map((organization) => (
+                        <SelectItem key={organization.id} value={organization.id}>
+                          {organization.display_name || organization.slug}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Create the university as an Organization first if it is not listed.
+                    Create the university, institution, or company as an Organization first if it is not listed.
                   </p>
                 </div>
               )}
