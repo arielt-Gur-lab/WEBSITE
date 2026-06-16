@@ -6,23 +6,13 @@ import { Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ProjectWithThemes } from "@/lib/db/queries"
+import { matchesProjectSearch } from "@/lib/search/projectSearch"
 import ProjectSearchResult from "./ProjectSearchResult"
 import SearchResultSection from "./SearchResultSection"
 
 interface SearchPageClientProps {
   projects: ProjectWithThemes[]
   initialQuery: string
-}
-
-function matchesProject(project: ProjectWithThemes, query: string) {
-  const q = query.trim().toLowerCase()
-  if (!q) return false
-
-  return (
-    project.title.toLowerCase().includes(q) ||
-    project.description?.toLowerCase().includes(q) ||
-    project.intro_text?.toLowerCase().includes(q)
-  )
 }
 
 export default function SearchPageClient({ projects, initialQuery }: SearchPageClientProps) {
@@ -36,7 +26,7 @@ export default function SearchPageClient({ projects, initialQuery }: SearchPageC
   }, [searchParams])
 
   const projectResults = useMemo(
-    () => projects.filter((project) => matchesProject(project, normalizedQuery)),
+    () => projects.filter((project) => matchesProjectSearch(project, normalizedQuery)),
     [projects, normalizedQuery]
   )
 
@@ -107,7 +97,7 @@ export default function SearchPageClient({ projects, initialQuery }: SearchPageC
           count={hasQuery ? projectResults.length : 0}
           emptyMessage={
             hasQuery
-              ? "No projects match this search yet. Try a project title, crop, pathogen, method, or theme keyword."
+              ? "No projects match this search yet. Try a title, theme, finding, or keyword from the project page text."
               : "Enter a search term to find matching projects."
           }
         >
