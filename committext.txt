@@ -1,1 +1,1 @@
-Fix merge.bat: auto-clear committext.txt draft blocking checkout; stash other changes (exclude merge.bat from stash).
+Before Merge
