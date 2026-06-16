@@ -19,7 +19,7 @@ A modern, fast, and maintainable website for a Plant Pathology lab at Shamir Res
 - **Database & Auth**: Supabase (PostgreSQL + Row Level Security)
 - **Caching**: ISR with on-demand revalidation
 - **External APIs**: Crossref (DOI metadata), ORCID (planned)
-
+A
 ## Project Structure
 
 ```
