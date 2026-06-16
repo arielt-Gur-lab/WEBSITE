@@ -13,15 +13,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Public `/search` route with `q` query parameter support, a responsive search input, and grouped result sections for projects, publications, people, organizations, news, and capabilities.
 - Project search results in global search, matching title, summary, and description while showing project status, linked research themes, and project links.
-- Public `/profiles` discovery page for external people, universities, institutions, and companies/organizations, with basic entity-type filters.
+- Public `/collaborators` discovery page for external people, universities, institutions, and companies/organizations, with basic entity-type filters.
 - Main navigation search entry point linking to `/search`.
 - Lightweight admin edit shortcuts on public detail pages for authorized admin users, pointing to existing admin screens.
-- Basic publication filters for year, author, related project, and research theme, preserving filter state in the URL where possible.
+- Basic publication filters for year, related project, and research theme, preserving filter state in the URL where possible.
 - Clear empty states for search, profile discovery, and publication filters.
 - v1.2.1 acceptance checklist.
 
 ### Changed
-- `/people` remains limited to lab team members; external collaborators and organizations are discovered through `/profiles`.
+- `/people` remains limited to lab team members; external collaborators and organizations are discovered through `/collaborators`.
 - Publication browsing keeps the existing list experience while adding focused filters.
 - v1.2.1 remains English-only and does not introduce i18n, Hebrew, RTL, or `[lang]` routing.
 

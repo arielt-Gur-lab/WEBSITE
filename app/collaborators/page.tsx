@@ -2,13 +2,13 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
-import ProfilesDiscoveryClient from "@/components/profiles/ProfilesDiscoveryClient"
+import CollaboratorsDiscoveryClient from "@/components/collaborators/CollaboratorsDiscoveryClient"
 import { getProfilesForDiscovery } from "@/lib/db/queries"
 
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-  title: "Profiles | Plant Pathology Lab",
+  title: "Collaborators | Plant Pathology Lab",
   description: "Discover external collaborators, universities, institutions, and organizations connected to the lab.",
 }
 
@@ -26,7 +26,7 @@ function normalizeType(value: string | string[] | undefined): ProfileFilter {
   return "all"
 }
 
-export default async function ProfilesPage({ searchParams }: PageProps) {
+export default async function CollaboratorsPage({ searchParams }: PageProps) {
   const params = await Promise.resolve(searchParams)
   const profiles = await getProfilesForDiscovery()
   const initialType = normalizeType(params?.type)
@@ -34,12 +34,12 @@ export default async function ProfilesPage({ searchParams }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Profiles"
+        title="Collaborators"
         description="Discover external collaborators, universities, institutions, and organizations connected to our research."
       />
       <ContentSection innerClassName="max-w-5xl">
         <Suspense fallback={<div className="min-h-[300px] animate-pulse rounded-lg bg-muted/30" />}>
-          <ProfilesDiscoveryClient profiles={profiles} initialType={initialType} />
+          <CollaboratorsDiscoveryClient profiles={profiles} initialType={initialType} />
         </Suspense>
       </ContentSection>
     </>

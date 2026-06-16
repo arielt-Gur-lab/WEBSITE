@@ -18,7 +18,7 @@ import {
 type Profile = Database["public"]["Tables"]["people"]["Row"]
 type ProfileFilter = "all" | "people" | "universities" | "institutions"
 
-interface ProfilesDiscoveryClientProps {
+interface CollaboratorsDiscoveryClientProps {
   profiles: Profile[]
   initialType: ProfileFilter
 }
@@ -56,10 +56,10 @@ function ProfileIcon({ profile }: { profile: Profile }) {
   return <Building2 className="h-5 w-5" aria-hidden />
 }
 
-export default function ProfilesDiscoveryClient({
+export default function CollaboratorsDiscoveryClient({
   profiles,
   initialType,
-}: ProfilesDiscoveryClientProps) {
+}: CollaboratorsDiscoveryClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [filter, setFilter] = useState<ProfileFilter>(initialType)
@@ -71,7 +71,7 @@ export default function ProfilesDiscoveryClient({
       if (nextFilter === "all") params.delete("type")
       else params.set("type", nextFilter)
       const qs = params.toString()
-      router.replace(qs ? `/profiles?${qs}` : "/profiles", { scroll: false })
+      router.replace(qs ? `/collaborators?${qs}` : "/collaborators", { scroll: false })
     },
     [router, searchParams]
   )
@@ -101,7 +101,7 @@ export default function ProfilesDiscoveryClient({
           <CardContent className="py-12 text-center">
             <p className="text-lg font-medium">No collaborators found.</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Add external collaborators or organizations in the admin People section to populate this discovery page.
+              Add external collaborators or organizations in the admin People section to populate this page.
             </p>
           </CardContent>
         </Card>

@@ -8,16 +8,13 @@ import { Search, X } from "lucide-react"
 interface PublicationFiltersProps {
   searchTerm: string
   selectedYear: string
-  selectedAuthor: string
   selectedProjectId: string
   selectedThemeId: string
   years: number[]
-  authors: string[]
   projects: { id: string; title: string }[]
   themes: { id: string; name: string }[]
   onSearchChange: (value: string) => void
   onYearChange: (value: string) => void
-  onAuthorChange: (value: string) => void
   onProjectChange: (value: string) => void
   onThemeChange: (value: string) => void
   onClearFilters: () => void
@@ -26,26 +23,23 @@ interface PublicationFiltersProps {
 export default function PublicationFilters({
   searchTerm,
   selectedYear,
-  selectedAuthor,
   selectedProjectId,
   selectedThemeId,
   years,
-  authors,
   projects,
   themes,
   onSearchChange,
   onYearChange,
-  onAuthorChange,
   onProjectChange,
   onThemeChange,
   onClearFilters,
 }: PublicationFiltersProps) {
   const hasActiveFilters =
-    searchTerm || selectedYear || selectedAuthor || selectedProjectId || selectedThemeId
+    searchTerm || selectedYear || selectedProjectId || selectedThemeId
 
   return (
     <div className="bg-muted/30 p-6 rounded-lg mb-8">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <div className="md:col-span-2 lg:col-span-2">
           <Label htmlFor="search" className="mb-2 block">
             Search Publications
@@ -77,25 +71,6 @@ export default function PublicationFilters({
             {years.map((year) => (
               <option key={year} value={year}>
                 {year}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <Label htmlFor="author" className="mb-2 block">
-            Filter by Author
-          </Label>
-          <select
-            id="author"
-            value={selectedAuthor}
-            onChange={(e) => onAuthorChange(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <option value="">All Authors</option>
-            {authors.map((author) => (
-              <option key={author} value={author}>
-                {author}
               </option>
             ))}
           </select>

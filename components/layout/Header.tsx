@@ -10,7 +10,7 @@ import { useState } from "react"
 
 const aboutItems = [
   { href: "/people", label: "People" },
-  { href: "/profiles", label: "Profiles" },
+  { href: "/collaborators", label: "Collaborators" },
   { href: "/join", label: "Join Us" },
 ]
 

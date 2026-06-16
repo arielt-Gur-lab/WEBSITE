@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import PublicationCard from "./PublicationCard"
 import PublicationFilters from "./PublicationFilters"
@@ -37,35 +37,24 @@ export default function PublicationsList({
   const searchParams = useSearchParams()
   const [searchTerm, setSearchTermState] = useState(searchParams.get("q") ?? "")
   const [selectedYear, setSelectedYearState] = useState(searchParams.get("year") ?? "")
-  const [selectedAuthor, setSelectedAuthorState] = useState(searchParams.get("author") ?? "")
   const [selectedProjectId, setSelectedProjectIdState] = useState(searchParams.get("project") ?? "")
   const [selectedThemeId, setSelectedThemeIdState] = useState(searchParams.get("theme") ?? "")
 
-  // Extract unique years and sort descending
-  const years = Array.from(new Set(publications.map((p) => p.year)))
-    .sort((a, b) => b - a)
-
-  const authors = useMemo(
-    () =>
-      Array.from(new Set(publications.flatMap((publication) => publication.authors)))
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b)),
-    [publications]
-  )
+  const years = Array.from(new Set(publications.map((p) => p.year))).sort((a, b) => b - a)
 
   const syncToUrl = useCallback(
     (updates: {
       q?: string
       year?: string
-      author?: string
       project?: string
       theme?: string
     }) => {
       const params = new URLSearchParams(searchParams.toString())
+      params.delete("author")
+
       const nextValues = {
         q: updates.q ?? searchTerm,
         year: updates.year ?? selectedYear,
-        author: updates.author ?? selectedAuthor,
         project: updates.project ?? selectedProjectId,
         theme: updates.theme ?? selectedThemeId,
       }
@@ -78,15 +67,7 @@ export default function PublicationsList({
       const qs = params.toString()
       router.replace(qs ? `/publications?${qs}` : "/publications", { scroll: false })
     },
-    [
-      router,
-      searchParams,
-      searchTerm,
-      selectedAuthor,
-      selectedProjectId,
-      selectedThemeId,
-      selectedYear,
-    ]
+    [router, searchParams, searchTerm, selectedProjectId, selectedThemeId, selectedYear]
   )
 
   const setSearchTerm = useCallback(
@@ -101,14 +82,6 @@ export default function PublicationsList({
     (value: string) => {
       setSelectedYearState(value)
       syncToUrl({ year: value })
-    },
-    [syncToUrl]
-  )
-
-  const setSelectedAuthor = useCallback(
-    (value: string) => {
-      setSelectedAuthorState(value)
-      syncToUrl({ author: value })
     },
     [syncToUrl]
   )
@@ -129,14 +102,8 @@ export default function PublicationsList({
     [syncToUrl]
   )
 
-  // Filter publications
   const filteredPublications = publications.filter((pub) => {
-    // Year filter
     if (selectedYear && pub.year.toString() !== selectedYear) {
-      return false
-    }
-
-    if (selectedAuthor && !pub.authors.includes(selectedAuthor)) {
       return false
     }
 
@@ -148,7 +115,6 @@ export default function PublicationsList({
       return false
     }
 
-    // Search filter
     if (searchTerm) {
       const search = searchTerm.toLowerCase()
       const matchTitle = pub.title.toLowerCase().includes(search)
@@ -169,7 +135,6 @@ export default function PublicationsList({
   const handleClearFilters = () => {
     setSearchTermState("")
     setSelectedYearState("")
-    setSelectedAuthorState("")
     setSelectedProjectIdState("")
     setSelectedThemeIdState("")
     router.replace("/publications", { scroll: false })
@@ -180,16 +145,13 @@ export default function PublicationsList({
       <PublicationFilters
         searchTerm={searchTerm}
         selectedYear={selectedYear}
-        selectedAuthor={selectedAuthor}
         selectedProjectId={selectedProjectId}
         selectedThemeId={selectedThemeId}
         years={years}
-        authors={authors}
         projects={projects}
         themes={themes}
         onSearchChange={setSearchTerm}
         onYearChange={setSelectedYear}
-        onAuthorChange={setSelectedAuthor}
         onProjectChange={setSelectedProjectId}
         onThemeChange={setSelectedThemeId}
         onClearFilters={handleClearFilters}

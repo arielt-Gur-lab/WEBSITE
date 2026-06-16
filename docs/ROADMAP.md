@@ -54,7 +54,7 @@ Improve search, browsing, and editorial navigation after the v1.2 people/profile
    - Link each result to the project page.
 
 3. Profile discovery page
-   - Add a public discovery/index page at `/profiles` for external collaborators and organizations.
+   - Add a public discovery/index page at `/collaborators` for external collaborators and organizations.
    - Keep `/people` limited to lab team members.
    - Include:
      - external people
@@ -81,7 +81,6 @@ Improve search, browsing, and editorial navigation after the v1.2 people/profile
 5. Publication filters
    - Add basic filters to the publications page:
      - year
-     - author
      - related project if available
      - research theme if available
    - Preserve filter state in the URL when possible.
