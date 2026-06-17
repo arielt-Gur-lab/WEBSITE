@@ -179,9 +179,12 @@ export default function AdminDashboardClient({
               <ul className="space-y-2">
                 {ownedProjects.map((p) => (
                   <li key={p.id}>
-                    <Button asChild variant="outline" className="w-full justify-start">
-                      <Link href={`/admin/projects/${p.id}/edit`}>{p.title}</Link>
-                    </Button>
+                    <Link
+                      href={`/admin/projects/${p.id}/edit`}
+                      className="flex w-full min-h-10 items-center rounded-md border border-input bg-background px-4 py-3 text-sm font-medium text-left whitespace-normal break-words hover:bg-accent hover:text-accent-foreground transition-colors"
+                    >
+                      {p.title}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -206,9 +209,12 @@ export default function AdminDashboardClient({
                 <ul className="space-y-2">
                   {partnerProjects.map((p) => (
                     <li key={p.id}>
-                      <Button asChild variant="outline" className="w-full justify-start">
-                        <Link href={`/admin/projects/${p.id}/edit`}>{p.title}</Link>
-                      </Button>
+                      <Link
+                        href={`/admin/projects/${p.id}/edit`}
+                        className="flex w-full min-h-10 items-center rounded-md border border-input bg-background px-4 py-3 text-sm font-medium text-left whitespace-normal break-words hover:bg-accent hover:text-accent-foreground transition-colors"
+                      >
+                        {p.title}
+                      </Link>
                     </li>
                   ))}
                 </ul>

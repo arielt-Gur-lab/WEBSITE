@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -51,6 +52,7 @@ export default function UsersManagementClient({
   projects,
   currentAllowlistId,
 }: UsersManagementClientProps) {
+  const router = useRouter()
   const { toast } = useToast()
   const [users, setUsers] = useState(initialUsers)
   const [addEmail, setAddEmail] = useState("")
@@ -75,7 +77,20 @@ export default function UsersManagementClient({
     }
     toast({ title: "User added" })
     setAddEmail("")
-    window.location.reload()
+    if (res.data) {
+      const row = res.data as { id: string; email: string; role?: AdminRole }
+      setUsers((prev) => [
+        ...prev,
+        {
+          id: row.id,
+          email: row.email,
+          role: row.role ?? addRole,
+          added_at: new Date().toISOString(),
+          projectIds: [],
+        },
+      ])
+    }
+    router.refresh()
   }
 
   async function handleRoleChange(allowlistId: string, role: AdminRole) {
@@ -86,8 +101,11 @@ export default function UsersManagementClient({
       toast({ variant: "destructive", title: "Error", description: res.error })
       return
     }
+    setUsers((prev) =>
+      prev.map((u) => (u.id === allowlistId ? { ...u, role, projectIds: role === "admin" ? [] : u.projectIds } : u))
+    )
     toast({ title: "Role updated" })
-    window.location.reload()
+    router.refresh()
   }
 
   function openProjectsDialog(user: UserRow) {
@@ -111,6 +129,7 @@ export default function UsersManagementClient({
       )
     )
     toast({ title: "Projects updated" })
+    router.refresh()
   }
 
   function toggleProject(projectId: string) {
@@ -132,6 +151,7 @@ export default function UsersManagementClient({
     }
     setUsers((prev) => prev.filter((u) => u.id !== allowlistId))
     toast({ title: "User removed" })
+    router.refresh()
   }
 
   return (
