@@ -39,6 +39,7 @@ interface ProjectCardProps {
   className?: string
   imageSizes?: string
   showReadMore?: boolean
+  largeTitleArea?: boolean
 }
 
 export function ProjectCard({
@@ -46,6 +47,7 @@ export function ProjectCard({
   className,
   imageSizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
   showReadMore = true,
+  largeTitleArea = false,
 }: ProjectCardProps) {
   return (
     <Card
@@ -86,9 +88,14 @@ export function ProjectCard({
         )}
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 py-3">
+      <div
+        className={cn(
+          "absolute bottom-0 left-0 right-0 bg-white/85 group-hover:bg-white transition-colors px-4 flex items-center",
+          largeTitleArea ? "py-5 min-h-[6.5rem]" : "py-3"
+        )}
+      >
         <h3
-          className="text-xl font-semibold font-sans text-foreground leading-snug break-words line-clamp-2"
+          className="text-xl font-semibold font-sans text-foreground leading-snug break-words line-clamp-3"
           title={project.title}
         >
           {project.title}

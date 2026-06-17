@@ -35,7 +35,10 @@ function getCardStyle(offset: number, isMobile: boolean, total: number) {
 
   if (abs > maxVisible) {
     return {
-      transform: `rotateY(${-offset * angleStep}deg) translateZ(-${radius * 2}px) scale(0.4)`,
+      translateX: 0,
+      translateZ: -radius * 2,
+      rotateY: -offset * angleStep,
+      scale: 0.4,
       opacity: 0,
       zIndex: 0,
       pointerEvents: "none" as const,
@@ -44,14 +47,16 @@ function getCardStyle(offset: number, isMobile: boolean, total: number) {
 
   const rotateY = -offset * angleStep
   const translateX = offset * spacing
-  const translateZ =
-    abs === 0 ? 0 : -abs * (radius / maxVisible)
+  const translateZ = abs === 0 ? 0 : -abs * (radius / maxVisible)
   const scale = 1 - abs * 0.1
   const opacity = Math.max(0.35, 1 - abs * 0.2)
   const zIndex = abs === 0 ? 10 : 20 - abs
 
   return {
-    transform: `translateX(${translateX}px) rotateY(${rotateY}deg) translateZ(${translateZ}px) scale(${scale})`,
+    translateX,
+    translateZ,
+    rotateY,
+    scale,
     opacity,
     zIndex,
     pointerEvents: "auto" as const,
@@ -130,7 +135,7 @@ export default function ProjectsWheelCarousel({
     )
   }
 
-  const cardMaxWidth = isMobile ? 360 : 460
+  const cardWidth = isMobile ? "min(88vw, 360px)" : "min(46vw, 460px)"
 
   return (
     <section aria-labelledby="projects-carousel-heading">
@@ -182,44 +187,55 @@ export default function ProjectsWheelCarousel({
               return (
                 <div
                   key={project.id}
-                  className="absolute left-1/2 top-1/2 w-full transition-[transform,opacity] duration-500 ease-out"
+                  className="absolute left-1/2 top-1/2 transition-[transform,opacity] duration-500 ease-out"
                   style={{
-                    width: isMobile ? "min(88vw, 360px)" : "min(46vw, 460px)",
-                    maxWidth: cardMaxWidth,
-                    transform: `translate(-50%, -50%) ${style.transform}`,
+                    width: cardWidth,
+                    transform: `translate(-50%, -50%) translateX(${style.translateX}px) translateZ(${style.translateZ}px)`,
                     opacity: style.opacity,
                     zIndex: style.zIndex,
                     pointerEvents: style.pointerEvents,
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  {isCenter ? (
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      className="block no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
-                      aria-current="true"
-                    >
-                      <ProjectCard
-                        project={project}
-                        imageSizes="(max-width: 768px) 88vw, 460px"
-                        className="aspect-[3/4]"
-                      />
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => focusIndex(index)}
-                      className="block w-full text-left rounded-lg focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                      aria-label={`Focus ${project.title}`}
-                    >
-                      <ProjectCard
-                        project={project}
-                        showReadMore={false}
-                        imageSizes="(max-width: 768px) 88vw, 460px"
-                        className="aspect-[3/4]"
-                      />
-                    </button>
-                  )}
+                  <div
+                    className="w-full transition-transform duration-500 ease-out"
+                    style={{
+                      transform: `rotateY(${style.rotateY}deg) scale(${style.scale})`,
+                      transformStyle: "preserve-3d",
+                    }}
+                  >
+                    {isCenter ? (
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="block w-full no-underline focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+                        aria-current="true"
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <ProjectCard
+                          project={project}
+                          imageSizes="(max-width: 768px) 88vw, 460px"
+                          className="aspect-[3/4] w-full"
+                          largeTitleArea
+                        />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => focusIndex(index)}
+                        className="block w-full text-left rounded-lg focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        aria-label={`Focus ${project.title}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <ProjectCard
+                          project={project}
+                          showReadMore={false}
+                          imageSizes="(max-width: 768px) 88vw, 460px"
+                          className="aspect-[3/4] w-full"
+                          largeTitleArea
+                        />
+                      </button>
+                    )}
+                  </div>
                 </div>
               )
             })}
