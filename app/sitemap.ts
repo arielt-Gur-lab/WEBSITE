@@ -8,6 +8,8 @@ const staticRoutes: MetadataRoute.Sitemap = [
   { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
   { url: `${BASE_URL}/projects`, changeFrequency: "weekly", priority: 0.9 },
   { url: `${BASE_URL}/people`, changeFrequency: "monthly", priority: 0.9 },
+  { url: `${BASE_URL}/collaborators`, changeFrequency: "monthly", priority: 0.8 },
+  { url: `${BASE_URL}/search`, changeFrequency: "monthly", priority: 0.7 },
   { url: `${BASE_URL}/publications`, changeFrequency: "weekly", priority: 0.9 },
   { url: `${BASE_URL}/capabilities`, changeFrequency: "monthly", priority: 0.8 },
   { url: `${BASE_URL}/join`, changeFrequency: "monthly", priority: 0.8 },

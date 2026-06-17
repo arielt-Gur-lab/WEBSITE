@@ -1,9 +1,11 @@
+import { redirect } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import DOIImport from "@/components/publications/DOIImport"
 import PublicationItem from "@/components/publications/PublicationItem"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
+import { getAdminAuth, canManagePublications } from "@/lib/auth/admin-roles"
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +27,9 @@ interface Publication {
 }
 
 export default async function AdminPublicationsPage() {
+  const auth = await getAdminAuth()
+  if (!canManagePublications(auth)) redirect("/admin")
+
   const supabase = await createClient()
   
   // Fetch existing publications

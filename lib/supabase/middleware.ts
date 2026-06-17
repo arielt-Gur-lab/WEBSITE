@@ -65,7 +65,7 @@ export async function updateSession(request: NextRequest) {
     const { data: allowed } = await supabase
       .from('admin_allowlist')
       .select('email')
-      .eq('email', user.email)
+      .ilike('email', user.email ?? '')
       .single()
 
     if (!allowed) {

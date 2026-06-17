@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import ShareButtons from "@/components/shared/ShareButtons"
+import AdminEditShortcut from "@/components/admin/AdminEditShortcut"
 import { getCapabilityBySlug } from "@/lib/db/queries"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -58,10 +59,13 @@ export default async function CapabilityPage({ params }: PageProps) {
             <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground">
               {capability.name}
             </h1>
-            <ShareButtons
-              title={capability.name}
-              url={`${BASE_URL}/capabilities/${slug}`}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminEditShortcut href="/admin/capabilities" label="Edit capability" />
+              <ShareButtons
+                title={capability.name}
+                url={`${BASE_URL}/capabilities/${slug}`}
+              />
+            </div>
           </div>
 
           {capability.intro_text && (

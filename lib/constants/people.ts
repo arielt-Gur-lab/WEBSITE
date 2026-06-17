@@ -64,6 +64,7 @@ export type PersonProfileRow = {
   first_name: string | null
   last_name: string | null
   email: string | null
+  affiliation_id: string | null
   lab_role: string | null
   orcid: string | null
   bio: string | null
@@ -117,6 +118,13 @@ export function isLabStaffMember(
   profile: Pick<PersonProfileRow, 'entity_type' | 'lab_role'>
 ): boolean {
   return (profile.entity_type ?? 'person') === 'person' && !!profile.lab_role
+}
+
+/** External people are public collaborator profiles, not lab roster members. */
+export function isExternalPerson(
+  profile: Pick<PersonProfileRow, 'entity_type' | 'lab_role'>
+): boolean {
+  return (profile.entity_type ?? 'person') === 'person' && !profile.lab_role
 }
 
 export function getProfilePath(

@@ -18,7 +18,7 @@ import type {
 } from "@/lib/export-import/schema"
 import { stripMetadata } from "@/lib/export-import/schema"
 
-function buildPersonImportRow(p: PeopleExport) {
+function buildPersonImportRow(p: PeopleExport, resolvedAffiliationId: string | null = null) {
   const entityType = p.entity_type === "organization" ? "organization" : "person"
   if (entityType === "organization") {
     return {
@@ -29,6 +29,7 @@ function buildPersonImportRow(p: PeopleExport) {
       first_name: null,
       last_name: null,
       email: p.email ?? null,
+      affiliation_id: null,
       lab_role: null,
       orcid: null,
       bio: p.bio ?? null,
@@ -55,15 +56,16 @@ function buildPersonImportRow(p: PeopleExport) {
     first_name: p.first_name,
     last_name: p.last_name,
     email: p.email ?? null,
-    lab_role: p.lab_role ?? "phd_student",
+    affiliation_id: resolvedAffiliationId,
+    lab_role: p.lab_role ?? null,
     orcid: p.orcid ?? null,
     bio: p.bio ?? null,
     image_url: p.image_url ?? null,
     image_display_width: p.image_display_width ?? null,
     image_display_height: p.image_display_height ?? null,
-    joined_year: p.joined_year ?? new Date().getFullYear(),
-    left_year: p.left_year ?? null,
-    is_alumni: p.is_alumni ?? false,
+    joined_year: p.lab_role ? p.joined_year ?? new Date().getFullYear() : null,
+    left_year: p.lab_role ? p.left_year ?? null : null,
+    is_alumni: p.lab_role ? p.is_alumni ?? false : false,
     display_order: p.display_order ?? 0,
     phone: p.phone ?? null,
     professional_title: p.professional_title ?? null,
@@ -170,11 +172,15 @@ export async function exportPeople(): Promise<{ data?: string; error?: string }>
     .from("people")
     .select("*")
     .order("first_name", { ascending: true })
+  const peopleList = (people || []) as Array<{ id: string; slug: string; affiliation_id?: string | null }>
+  const slugById = new Map(peopleList.map((person) => [person.id, person.slug]))
 
   const payload: PeopleExportPayload = {
-    people: (people || []).map((p) =>
-      stripMetadata(p as Record<string, unknown>) as unknown as PeopleExport
-    ),
+    people: peopleList.map((p) => {
+      const row = stripMetadata(p as unknown as Record<string, unknown>) as Record<string, unknown>
+      row.affiliation_slug = p.affiliation_id ? slugById.get(p.affiliation_id) ?? null : null
+      return row as unknown as PeopleExport
+    }),
   }
 
   return { data: JSON.stringify(payload, null, 2) }
@@ -259,6 +265,7 @@ export async function exportFullSite(): Promise<{ data?: string; error?: string 
   for (const p of people) {
     personSlugs.set(p.id, p.slug ?? "")
   }
+  const personSlugByIdForExport = new Map(people.map((p) => [p.id, p.slug ?? ""]))
 
   const project_people: ProjectPeopleLink[] = (ppRes.data || []).map((r) => ({
     project_slug: projectSlugs.get((r as { project_id: string }).project_id) ?? "",
@@ -288,9 +295,12 @@ export async function exportFullSite(): Promise<{ data?: string; error?: string 
       return row as unknown as ProjectExport
     }),
     project_people,
-    people: people.map((p) =>
-      stripMetadata(p as Record<string, unknown>) as unknown as PeopleExport
-    ),
+    people: people.map((p) => {
+      const row = stripMetadata(p as Record<string, unknown>) as Record<string, unknown>
+      const affiliationId = row.affiliation_id as string | null
+      row.affiliation_slug = affiliationId ? personSlugByIdForExport.get(affiliationId) ?? null : null
+      return row as unknown as PeopleExport
+    }),
     capabilities: (capabilitiesRes.data || []).map((c) =>
       stripMetadata(c as Record<string, unknown>) as unknown as CapabilityExport
     ),
@@ -430,18 +440,30 @@ export async function importPeople(json: string): Promise<{ error?: string }> {
 
   await supabase.from("people").delete().neq("id", "00000000-0000-0000-0000-000000000000")
 
+  const personIdBySlug = new Map<string, string>()
   for (const p of parsed.people) {
     const row = buildPersonImportRow(p)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).from("people").insert(row)
+    const { data, error } = await (supabase as any).from("people").insert(row).select("id, slug").single()
     if (error) {
       const label = p.display_name || `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || p.slug
       return { error: `Failed to insert profile ${label}: ${String(error)}` }
     }
+    personIdBySlug.set((data as { slug: string }).slug, (data as { id: string }).id)
+  }
+
+  for (const p of parsed.people) {
+    const affiliationSlug = p.affiliation_slug
+    if (!affiliationSlug) continue
+    const personId = personIdBySlug.get(p.slug)
+    const affiliationId = personIdBySlug.get(affiliationSlug)
+    if (!personId || !affiliationId) continue
+    await (supabase as any).from("people").update({ affiliation_id: affiliationId }).eq("id", personId)
   }
 
   revalidatePath("/admin/people")
   revalidatePath("/people")
+  revalidatePath("/collaborators")
   return {}
 }
 
@@ -582,6 +604,15 @@ export async function importFullSite(json: string): Promise<{ error?: string }> 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any).from("people").insert(row)
     if (!error) personIdBySlug.set(p.slug, id)
+  }
+
+  for (const p of parsed.people || []) {
+    const affiliationSlug = p.affiliation_slug
+    if (!affiliationSlug) continue
+    const personId = personIdBySlug.get(p.slug)
+    const affiliationId = personIdBySlug.get(affiliationSlug)
+    if (!personId || !affiliationId) continue
+    await (supabase as any).from("people").update({ affiliation_id: affiliationId }).eq("id", personId)
   }
 
   for (const c of parsed.capabilities || []) {

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -51,6 +52,7 @@ export default function UsersManagementClient({
   projects,
   currentAllowlistId,
 }: UsersManagementClientProps) {
+  const router = useRouter()
   const { toast } = useToast()
   const [users, setUsers] = useState(initialUsers)
   const [addEmail, setAddEmail] = useState("")
@@ -75,7 +77,20 @@ export default function UsersManagementClient({
     }
     toast({ title: "User added" })
     setAddEmail("")
-    window.location.reload()
+    if (res.data) {
+      const row = res.data as { id: string; email: string; role?: AdminRole }
+      setUsers((prev) => [
+        ...prev,
+        {
+          id: row.id,
+          email: row.email,
+          role: row.role ?? addRole,
+          added_at: new Date().toISOString(),
+          projectIds: [],
+        },
+      ])
+    }
+    router.refresh()
   }
 
   async function handleRoleChange(allowlistId: string, role: AdminRole) {
@@ -87,9 +102,10 @@ export default function UsersManagementClient({
       return
     }
     setUsers((prev) =>
-      prev.map((u) => (u.id === allowlistId ? { ...u, role } : u))
+      prev.map((u) => (u.id === allowlistId ? { ...u, role, projectIds: role === "admin" ? [] : u.projectIds } : u))
     )
     toast({ title: "Role updated" })
+    router.refresh()
   }
 
   function openProjectsDialog(user: UserRow) {
@@ -113,6 +129,7 @@ export default function UsersManagementClient({
       )
     )
     toast({ title: "Projects updated" })
+    router.refresh()
   }
 
   function toggleProject(projectId: string) {
@@ -134,6 +151,7 @@ export default function UsersManagementClient({
     }
     setUsers((prev) => prev.filter((u) => u.id !== allowlistId))
     toast({ title: "User removed" })
+    router.refresh()
   }
 
   return (
@@ -230,6 +248,23 @@ export default function UsersManagementClient({
                     </Button>
                   </div>
                 )}
+                {u.role === "assistant_admin" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {u.projectIds.length === 0
+                        ? "No owned projects"
+                        : `${u.projectIds.length} owned project(s)`}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openProjectsDialog(u)}
+                      disabled={updatingId === u.id}
+                    >
+                      Assign
+                    </Button>
+                  </div>
+                )}
                 <span className="text-xs text-muted-foreground ml-auto">
                   {new Date(u.added_at).toLocaleDateString()}
                 </span>
@@ -260,7 +295,10 @@ export default function UsersManagementClient({
           <DialogHeader>
             <DialogTitle>Assign projects</DialogTitle>
             <DialogDescription>
-              {projectsDialogUser?.email} — select projects this lab partner can edit.
+              {projectsDialogUser?.email}
+              {projectsDialogUser?.role === "assistant_admin"
+                ? " — projects this assistant admin owns (shown on their dashboard)."
+                : " — select projects this lab partner can edit."}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-60 overflow-y-auto space-y-2 py-2">

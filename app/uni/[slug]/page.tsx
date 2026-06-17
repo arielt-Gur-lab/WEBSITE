@@ -45,8 +45,8 @@ export default async function UniversityProfilePage({ params }: PageProps) {
     <ProfilePageView
       profile={profile}
       relatedProjects={relatedProjects}
-      backHref="/people"
-      backLabel="Back to People"
+      backHref="/collaborators"
+      backLabel="Back to Collaborators"
     />
   )
 }

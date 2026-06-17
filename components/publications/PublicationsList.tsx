@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import PublicationCard from "./PublicationCard"
 import PublicationFilters from "./PublicationFilters"
 
@@ -17,28 +18,103 @@ interface Publication {
   citation_string: string
   pdf_url: string | null
   external_url: string | null
+  projectIds?: string[]
+  themeIds?: string[]
 }
 
 interface PublicationsListProps {
   publications: Publication[]
+  projects: { id: string; title: string }[]
+  themes: { id: string; name: string }[]
 }
 
-export default function PublicationsList({ publications }: PublicationsListProps) {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [selectedYear, setSelectedYear] = useState("")
+export default function PublicationsList({
+  publications,
+  projects,
+  themes,
+}: PublicationsListProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const [searchTerm, setSearchTermState] = useState(searchParams.get("q") ?? "")
+  const [selectedYear, setSelectedYearState] = useState(searchParams.get("year") ?? "")
+  const [selectedProjectId, setSelectedProjectIdState] = useState(searchParams.get("project") ?? "")
+  const [selectedThemeId, setSelectedThemeIdState] = useState(searchParams.get("theme") ?? "")
 
-  // Extract unique years and sort descending
-  const years = Array.from(new Set(publications.map((p) => p.year)))
-    .sort((a, b) => b - a)
+  const years = Array.from(new Set(publications.map((p) => p.year))).sort((a, b) => b - a)
 
-  // Filter publications
+  const syncToUrl = useCallback(
+    (updates: {
+      q?: string
+      year?: string
+      project?: string
+      theme?: string
+    }) => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete("author")
+
+      const nextValues = {
+        q: updates.q ?? searchTerm,
+        year: updates.year ?? selectedYear,
+        project: updates.project ?? selectedProjectId,
+        theme: updates.theme ?? selectedThemeId,
+      }
+
+      Object.entries(nextValues).forEach(([key, value]) => {
+        if (value) params.set(key, value)
+        else params.delete(key)
+      })
+
+      const qs = params.toString()
+      router.replace(qs ? `/publications?${qs}` : "/publications", { scroll: false })
+    },
+    [router, searchParams, searchTerm, selectedProjectId, selectedThemeId, selectedYear]
+  )
+
+  const setSearchTerm = useCallback(
+    (value: string) => {
+      setSearchTermState(value)
+      syncToUrl({ q: value })
+    },
+    [syncToUrl]
+  )
+
+  const setSelectedYear = useCallback(
+    (value: string) => {
+      setSelectedYearState(value)
+      syncToUrl({ year: value })
+    },
+    [syncToUrl]
+  )
+
+  const setSelectedProjectId = useCallback(
+    (value: string) => {
+      setSelectedProjectIdState(value)
+      syncToUrl({ project: value })
+    },
+    [syncToUrl]
+  )
+
+  const setSelectedThemeId = useCallback(
+    (value: string) => {
+      setSelectedThemeIdState(value)
+      syncToUrl({ theme: value })
+    },
+    [syncToUrl]
+  )
+
   const filteredPublications = publications.filter((pub) => {
-    // Year filter
     if (selectedYear && pub.year.toString() !== selectedYear) {
       return false
     }
 
-    // Search filter
+    if (selectedProjectId && !pub.projectIds?.includes(selectedProjectId)) {
+      return false
+    }
+
+    if (selectedThemeId && !pub.themeIds?.includes(selectedThemeId)) {
+      return false
+    }
+
     if (searchTerm) {
       const search = searchTerm.toLowerCase()
       const matchTitle = pub.title.toLowerCase().includes(search)
@@ -57,8 +133,11 @@ export default function PublicationsList({ publications }: PublicationsListProps
   })
 
   const handleClearFilters = () => {
-    setSearchTerm("")
-    setSelectedYear("")
+    setSearchTermState("")
+    setSelectedYearState("")
+    setSelectedProjectIdState("")
+    setSelectedThemeIdState("")
+    router.replace("/publications", { scroll: false })
   }
 
   return (
@@ -66,9 +145,15 @@ export default function PublicationsList({ publications }: PublicationsListProps
       <PublicationFilters
         searchTerm={searchTerm}
         selectedYear={selectedYear}
+        selectedProjectId={selectedProjectId}
+        selectedThemeId={selectedThemeId}
         years={years}
+        projects={projects}
+        themes={themes}
         onSearchChange={setSearchTerm}
         onYearChange={setSelectedYear}
+        onProjectChange={setSelectedProjectId}
+        onThemeChange={setSelectedThemeId}
         onClearFilters={handleClearFilters}
       />
 

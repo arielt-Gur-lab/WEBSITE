@@ -62,6 +62,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/research', destination: '/projects', permanent: true },
+      { source: '/profiles', destination: '/collaborators', permanent: true },
     ]
   },
 

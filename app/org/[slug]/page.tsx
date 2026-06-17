@@ -53,8 +53,8 @@ export default async function OrganizationProfilePage({ params }: PageProps) {
     <ProfilePageView
       profile={profile}
       relatedProjects={relatedProjects}
-      backHref="/people"
-      backLabel="Back to People"
+      backHref="/collaborators"
+      backLabel="Back to Collaborators"
     />
   )
 }

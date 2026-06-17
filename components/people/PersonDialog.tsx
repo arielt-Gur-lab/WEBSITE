@@ -19,6 +19,7 @@ interface Person {
   entity_type?: "person" | "organization"
   organization_kind?: "university" | "institution" | null
   display_name?: string | null
+  affiliation_id?: string | null
   first_name: string | null
   last_name: string | null
   slug: string
@@ -44,25 +45,32 @@ interface PersonDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultEntityType?: "person" | "organization"
+  defaultPersonKind?: "lab_member" | "external"
+  affiliationOrganizations?: { id: string; display_name: string | null; slug: string }[]
 }
 
 const ROLES = Object.entries(LAB_ROLE_LABELS).map(([value, label]) => ({ value, label }))
 
-const emptyForm = (entityType: "person" | "organization" = "person") => ({
+const emptyForm = (
+  entityType: "person" | "organization" = "person",
+  personKind: "lab_member" | "external" = "lab_member"
+) => ({
   entity_type: entityType,
+  profile_kind: personKind,
   organization_kind: "institution" as "university" | "institution",
   display_name: "",
+  affiliation_id: "",
   first_name: "",
   last_name: "",
   slug: "",
-  lab_role: "phd_student",
+  lab_role: personKind === "external" ? null : "phd_student",
   email: "",
   orcid: "",
   bio: "",
   image_url: "",
   image_display_width: null as number | null,
   image_display_height: null as number | null,
-  joined_year: new Date().getFullYear(),
+  joined_year: personKind === "external" ? null : new Date().getFullYear(),
   left_year: null as number | null,
   is_alumni: false,
   phone: "",
@@ -72,7 +80,14 @@ const emptyForm = (entityType: "person" | "organization" = "person") => ({
   googlescholar_url: "",
 })
 
-export default function PersonDialog({ person, open, onOpenChange, defaultEntityType = "person" }: PersonDialogProps) {
+export default function PersonDialog({
+  person,
+  open,
+  onOpenChange,
+  defaultEntityType = "person",
+  defaultPersonKind = "lab_member",
+  affiliationOrganizations = [],
+}: PersonDialogProps) {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState(emptyForm(defaultEntityType))
   const { toast } = useToast()
@@ -80,24 +95,30 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
 
   const isEdit = !!person
   const isOrganization = formData.entity_type === "organization"
+  const isExternalPerson = !isOrganization && formData.profile_kind === "external"
 
   useEffect(() => {
     if (person) {
+      const personKind = (person.entity_type ?? "person") === "person" && !person.lab_role
+        ? "external"
+        : "lab_member"
       setFormData({
         entity_type: person.entity_type ?? "person",
+        profile_kind: personKind,
         organization_kind: person.organization_kind ?? "institution",
         display_name: person.display_name || "",
+        affiliation_id: person.affiliation_id || "",
         first_name: person.first_name || "",
         last_name: person.last_name || "",
         slug: person.slug || "",
-        lab_role: person.lab_role || "phd_student",
+        lab_role: person.lab_role || (personKind === "external" ? null : "phd_student"),
         email: person.email || "",
         orcid: person.orcid || "",
         bio: person.bio || "",
         image_url: person.image_url || "",
         image_display_width: person.image_display_width ?? null,
         image_display_height: person.image_display_height ?? null,
-        joined_year: person.joined_year ?? new Date().getFullYear(),
+        joined_year: person.joined_year ?? (personKind === "external" ? null : new Date().getFullYear()),
         left_year: person.left_year ?? null,
         is_alumni: person.is_alumni ?? false,
         phone: person.phone || "",
@@ -107,9 +128,9 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
         googlescholar_url: person.googlescholar_url || "",
       })
     } else {
-      setFormData(emptyForm(defaultEntityType))
+      setFormData(emptyForm(defaultEntityType, defaultPersonKind))
     }
-  }, [person, open, defaultEntityType])
+  }, [person, open, defaultEntityType, defaultPersonKind])
 
   const handleNameChange = (firstName: string, lastName: string) => {
     const slug = `${firstName}-${lastName}`.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
@@ -134,6 +155,8 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
     const base = {
       slug: formData.slug,
       entity_type: formData.entity_type,
+      profile_kind: formData.profile_kind,
+      affiliation_id: formData.affiliation_id || null,
       email: formData.email || null,
       bio: formData.bio || null,
       image_url: formData.image_url || null,
@@ -148,6 +171,7 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
       return {
         ...base,
         display_name: formData.display_name,
+        affiliation_id: null,
         organization_kind: formData.organization_kind,
         first_name: null,
         last_name: null,
@@ -167,11 +191,11 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
       organization_kind: null,
       first_name: formData.first_name,
       last_name: formData.last_name,
-      lab_role: formData.lab_role,
+      lab_role: isExternalPerson ? null : formData.lab_role,
       orcid: formData.orcid || null,
-      joined_year: formData.joined_year,
-      left_year: formData.left_year,
-      is_alumni: formData.is_alumni,
+      joined_year: isExternalPerson ? null : formData.joined_year,
+      left_year: isExternalPerson ? null : formData.left_year,
+      is_alumni: isExternalPerson ? false : formData.is_alumni,
       researchgate_url: formData.researchgate_url || null,
       googlescholar_url: formData.googlescholar_url || null,
     }
@@ -238,7 +262,7 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
               <Select
                 value={formData.entity_type}
                 onValueChange={(value: "person" | "organization") =>
-                  setFormData({ ...emptyForm(value), slug: formData.slug })
+                  setFormData({ ...emptyForm(value, defaultPersonKind), slug: formData.slug })
                 }
               >
                 <SelectTrigger>
@@ -321,8 +345,66 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
           {!isOrganization && (
             <>
               <div>
+                <Label htmlFor="profile_kind">Person type *</Label>
+                <Select
+                  value={formData.profile_kind}
+                  onValueChange={(value: "lab_member" | "external") =>
+                    setFormData({
+                      ...formData,
+                      profile_kind: value,
+                      affiliation_id: value === "external" ? formData.affiliation_id : "",
+                      lab_role: value === "external" ? null : formData.lab_role || "phd_student",
+                      joined_year: value === "external" ? null : formData.joined_year || new Date().getFullYear(),
+                      left_year: value === "external" ? null : formData.left_year,
+                      is_alumni: value === "external" ? false : formData.is_alumni,
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="lab_member">Lab team member</SelectItem>
+                    <SelectItem value="external">External collaborator</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  External collaborators appear on /collaborators, not on /people.
+                </p>
+              </div>
+
+              {isExternalPerson && (
+                <div>
+                  <Label htmlFor="affiliation_id">Organization affiliation</Label>
+                  <Select
+                    value={formData.affiliation_id || "none"}
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, affiliation_id: value === "none" ? "" : value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select an organization" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No organization affiliation</SelectItem>
+                      {affiliationOrganizations.map((organization) => (
+                        <SelectItem key={organization.id} value={organization.id}>
+                          {organization.display_name || organization.slug}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Create the university, institution, or company as an Organization first if it is not listed.
+                  </p>
+                </div>
+              )}
+
+              {!isExternalPerson && (
+                <>
+              <div>
                 <Label htmlFor="lab_role">Lab role *</Label>
-                <Select value={formData.lab_role} onValueChange={(value) => setFormData({ ...formData, lab_role: value })}>
+                <Select value={formData.lab_role || "phd_student"} onValueChange={(value) => setFormData({ ...formData, lab_role: value })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -339,13 +421,15 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
                 <Input
                   id="joined_year"
                   type="number"
-                  value={formData.joined_year}
+                  value={formData.joined_year ?? ""}
                   onChange={(e) => setFormData({ ...formData, joined_year: parseInt(e.target.value, 10) })}
                   min="1900"
                   max={new Date().getFullYear() + 10}
                   required
                 />
               </div>
+                </>
+              )}
             </>
           )}
 
@@ -357,7 +441,13 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
               id="professional_title"
               value={formData.professional_title}
               onChange={(e) => setFormData({ ...formData, professional_title: e.target.value })}
-              placeholder={isOrganization ? "e.g. University, Company, Funding agency" : "e.g. Plant Pathology and Entomology"}
+              placeholder={
+                isOrganization
+                  ? "e.g. University, Company, Funding agency"
+                  : isExternalPerson
+                    ? "e.g. Visiting scientist, collaborator"
+                    : "e.g. Plant Pathology and Entomology"
+              }
             />
           </div>
 
@@ -480,7 +570,13 @@ export default function PersonDialog({ person, open, onOpenChange, defaultEntity
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isEdit ? "Save Changes" : isOrganization ? "Add Organization" : "Add Person"}
+              {isEdit
+                ? "Save Changes"
+                : isOrganization
+                  ? "Add Organization"
+                  : isExternalPerson
+                    ? "Add External Collaborator"
+                    : "Add Person"}
             </Button>
           </DialogFooter>
         </form>

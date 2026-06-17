@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateProjectSchema, setProjectPeopleSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth, canAccessProject } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 import type { ProjectPersonLink } from "@/lib/constants/people"
 import type { Database } from "@/lib/types/database"
 
@@ -242,7 +243,7 @@ export async function updateProject(id: string, data: {
   return { data: project, error: null }
 }
 
-export async function deleteProject(id: string) {
+export async function deleteProject(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -252,6 +253,22 @@ export async function deleteProject(id: string) {
 
   const { data: existing } = await supabase.from('projects').select('title, slug').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Project ${id}`
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "project",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
+  }
 
   const slug = (existing as { slug?: string } | null)?.slug
 

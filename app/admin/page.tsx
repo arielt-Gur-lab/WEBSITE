@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getSiteSettings } from "@/lib/db/queries"
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { getPendingDeletionRequests } from "@/lib/actions/deletion-requests"
 
 export const dynamic = "force-dynamic"
 
@@ -14,6 +15,7 @@ export default async function AdminDashboard() {
   const auth = await getAdminAuth()
 
   let partnerProjects: { id: string; title: string; slug: string }[] = []
+  let ownedProjects: { id: string; title: string; slug: string }[] = []
   if (auth?.role === "lab_partner" && auth.allowedProjectIds?.length) {
     const { data } = await supabase
       .from("projects")
@@ -21,6 +23,16 @@ export default async function AdminDashboard() {
       .in("id", auth.allowedProjectIds)
     partnerProjects = (data || []) as { id: string; title: string; slug: string }[]
   }
+  if (auth?.role === "assistant_admin" && auth.allowedProjectIds?.length) {
+    const { data } = await supabase
+      .from("projects")
+      .select("id, title, slug")
+      .in("id", auth.allowedProjectIds)
+    ownedProjects = (data || []) as { id: string; title: string; slug: string }[]
+  }
+
+  const pendingDeletionRequests =
+    auth?.role === "admin" ? await getPendingDeletionRequests() : []
 
   const [
     themesCountRes,
@@ -72,6 +84,8 @@ export default async function AdminDashboard() {
       themes={themes}
       people={people}
       partnerProjects={partnerProjects}
+      ownedProjects={ownedProjects}
+      pendingDeletionRequests={pendingDeletionRequests}
       userEmail={user.email || ""}
       siteSettings={siteSettings || {}}
     />

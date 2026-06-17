@@ -2,13 +2,36 @@
 
 All notable changes to the Plant Pathology Lab website.
 
-**Versioning:** Production releases live on `main`. Active development is on `v1.2-dev` (opened after v1.12 merged to main).
+**Versioning:** Production releases live on `main`. Active development is on `v1.2.1-dev` after v1.2 merged to main.
 
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased] — v1.2-dev
+## [Unreleased] — v1.2.1
+
+### Added
+- Public `/search` route with `q` query parameter support, a responsive search input, and grouped result sections for projects, publications, people, organizations, news, and capabilities.
+- Project search results in global search, matching title, summary, and description while showing project status, linked research themes, and project links.
+- Public `/collaborators` discovery page for external people, universities, institutions, and companies/organizations, with basic entity-type filters.
+- External collaborator person profiles (migration `040_external_collaborators.sql`) with optional organization affiliation, excluded from `/people` and discoverable at `/collaborators`.
+- Main navigation search entry point linking to `/search`.
+- Lightweight admin edit shortcuts on public detail pages for authorized admin users, pointing to existing admin screens.
+- Basic publication filters for year, related project, and research theme, preserving filter state in the URL where possible.
+- Clear empty states for search, profile discovery, and publication filters.
+- v1.2.1 acceptance checklist.
+
+### Changed
+- `/people` remains limited to lab team members; external collaborators and organizations are discovered through `/collaborators`.
+- Publication browsing keeps the existing list experience while adding focused filters.
+- v1.2.1 remains English-only and does not introduce i18n, Hebrew, RTL, or `[lang]` routing.
+
+### Fixed
+- Clarifies the roster/discovery split introduced by v1.2 so external collaborators and organizations do not mix into the lab team page.
+
+---
+
+## [v1.2] — 2026
 
 ### Added
 - **People profiles expansion** (migration `037_expand_people_profiles.sql`)

@@ -3,13 +3,15 @@ import Link from "next/link"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import ShareButtons from "@/components/shared/ShareButtons"
+import AdminEditShortcut from "@/components/admin/AdminEditShortcut"
 import ProfileContactLinks from "@/components/people/ProfileContactLinks"
-import type { PersonProjectLink } from "@/lib/db/queries"
+import type { PersonProjectLink, ProfileAffiliation } from "@/lib/db/queries"
 import type { Database } from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import {
   getProfileDisplayName,
+  getProfilePath,
   getProfilePublicUrl,
   RELATIONSHIP_ROLE_SINGULAR,
   RELATIONSHIP_ROLES,
@@ -25,6 +27,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://plantpathology.gri
 type ProfilePageViewProps = {
   profile: PeopleRow
   relatedProjects: PersonProjectLink[]
+  affiliation?: ProfileAffiliation | null
   backHref?: string
   backLabel?: string
 }
@@ -32,6 +35,7 @@ type ProfilePageViewProps = {
 export default function ProfilePageView({
   profile,
   relatedProjects,
+  affiliation = null,
   backHref = "/people",
   backLabel = "Back to People",
 }: ProfilePageViewProps) {
@@ -90,6 +94,21 @@ export default function ProfilePageView({
                   {subtitle && (
                     <p className="text-lg text-muted-foreground mt-2">{subtitle}</p>
                   )}
+                  {affiliation && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Affiliation:{" "}
+                      <Link
+                        href={getProfilePath({
+                          entity_type: affiliation.entity_type as "person" | "organization",
+                          organization_kind: affiliation.organization_kind,
+                          slug: affiliation.slug,
+                        })}
+                        className="text-primary hover:underline"
+                      >
+                        {affiliation.display_name || "Organization"}
+                      </Link>
+                    </p>
+                  )}
                   {!isOrganization && (profile.lab_role || profile.joined_year || profile.left_year) && (
                     <p className="text-sm text-muted-foreground mt-1">
                       {!subtitle && profile.lab_role
@@ -102,10 +121,13 @@ export default function ProfilePageView({
                     </p>
                   )}
                 </div>
-                <ShareButtons
-                  title={name}
-                  url={getProfilePublicUrl(profile as PersonProfileRow, BASE_URL)}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AdminEditShortcut href="/admin/people" label="Edit profile" />
+                  <ShareButtons
+                    title={name}
+                    url={getProfilePublicUrl(profile as PersonProfileRow, BASE_URL)}
+                  />
+                </div>
               </div>
 
               <ProfileContactLinks profile={profile as PersonProfileRow} />

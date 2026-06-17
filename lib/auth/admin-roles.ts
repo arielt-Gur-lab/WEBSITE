@@ -5,7 +5,7 @@ export type AdminRole = "admin" | "assistant_admin" | "lab_partner"
 export interface AdminAuth {
   role: AdminRole
   allowlistId: string
-  /** For lab_partner: project IDs they may edit. For admin/assistant_admin: null = all projects. */
+  /** Assigned project IDs (lab_partner edit scope; assistant_admin ownership display). Null = all / unassigned. */
   allowedProjectIds: string[] | null
 }
 
@@ -23,14 +23,14 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
   const { data: row, error } = await supabase
     .from("admin_allowlist")
     .select("id, role")
-    .eq("email", user.email)
+    .ilike("email", user.email)
     .single()
 
   if (error && (error.message?.includes("role") || error.message?.includes("schema cache"))) {
     const { data: fallbackRow } = await supabase
       .from("admin_allowlist")
       .select("id")
-      .eq("email", user.email)
+      .ilike("email", user.email)
       .single()
     if (fallbackRow) {
       const allowlistId = (fallbackRow as { id: string }).id
@@ -42,7 +42,7 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
     const role = (row as { id: string; role?: AdminRole }).role ?? "admin"
     const allowlistId = (row as { id: string }).id
 
-    if (role === "lab_partner") {
+    if (role === "lab_partner" || role === "assistant_admin") {
       const { data: accessRows } = await supabase
         .from("admin_project_access")
         .select("project_id")
@@ -50,7 +50,11 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
       const allowedProjectIds = (accessRows ?? []).map(
         (r: { project_id: string }) => r.project_id
       )
-      return { role, allowlistId, allowedProjectIds }
+      return {
+        role,
+        allowlistId,
+        allowedProjectIds: allowedProjectIds.length > 0 ? allowedProjectIds : null,
+      }
     }
 
     return { role, allowlistId, allowedProjectIds: null }
@@ -60,7 +64,7 @@ export async function getAdminAuth(): Promise<AdminAuth | null> {
     const { data: fallbackRow } = await supabase
       .from("admin_allowlist")
       .select("id")
-      .eq("email", user.email)
+      .ilike("email", user.email)
       .single()
     if (fallbackRow) {
       const allowlistId = (fallbackRow as { id: string }).id
@@ -80,6 +84,10 @@ export function canManageSiteSettings(auth: AdminAuth | null): boolean {
 }
 
 export function canManageUsers(auth: AdminAuth | null): boolean {
+  return auth?.role === "admin"
+}
+
+export function canManagePublications(auth: AdminAuth | null): boolean {
   return auth?.role === "admin"
 }
 

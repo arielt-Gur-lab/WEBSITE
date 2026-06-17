@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 
 export async function createTheme(data: {
   name: string
@@ -92,7 +93,7 @@ export async function updateTheme(id: string, data: {
   return { data: theme, error: null }
 }
 
-export async function deleteTheme(id: string) {
+export async function deleteTheme(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -102,6 +103,22 @@ export async function deleteTheme(id: string) {
 
   const { data: existing } = await supabase.from('themes').select('name').eq('id', id).single()
   const entityLabel = (existing as { name?: string } | null)?.name ?? `Theme ${id}`
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "theme",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
+  }
 
   const { error } = await supabase
     .from('themes')

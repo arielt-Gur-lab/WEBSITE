@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import ContentSection from "@/components/shared/ContentSection"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 import ShareButtons from "@/components/shared/ShareButtons"
+import AdminEditShortcut from "@/components/admin/AdminEditShortcut"
 import { getNewsItemBySlug } from "@/lib/db/queries"
 import { Calendar, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -66,7 +67,10 @@ export default async function NewsItemPage({ params }: PageProps) {
                 <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground">
                   {news.title}
                 </h1>
-                <ShareButtons title={news.title} url={`${BASE_URL}/news/${slug}`} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AdminEditShortcut href={`/admin/news/${news.id}/edit`} label="Edit news" />
+                  <ShareButtons title={news.title} url={`${BASE_URL}/news/${slug}`} />
+                </div>
               </div>
               {news.summary && (
                 <div className="text-lg text-muted-foreground mb-6">
@@ -107,7 +111,7 @@ export default async function NewsItemPage({ params }: PageProps) {
               }
             />
           ) : (
-            <p className="text-sm text-muted-foreground py-8">אין תמונה לכתבה זו.</p>
+            <p className="text-sm text-muted-foreground py-8">No image is available for this news item.</p>
           )}
         </div>
       </ContentSection>

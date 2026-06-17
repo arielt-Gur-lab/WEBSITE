@@ -44,6 +44,16 @@ export default function DeleteCapabilityDialog({
         throw new Error(result.error)
       }
 
+      if (result.pending) {
+        toast({
+          title: "Submitted for admin approval",
+          description: result.message ?? "An admin must approve this deletion.",
+        })
+        onOpenChange(false)
+        router.refresh()
+        return
+      }
+
       toast({
         title: "Capability deleted",
         description: "The capability has been permanently removed.",

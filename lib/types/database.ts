@@ -163,6 +163,7 @@ export type Database = {
           first_name: string | null
           last_name: string | null
           email: string | null
+          affiliation_id: string | null
           lab_role: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid: string | null
           bio: string | null
@@ -191,6 +192,7 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           email?: string | null
+          affiliation_id?: string | null
           lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid?: string | null
           bio?: string | null
@@ -219,6 +221,7 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           email?: string | null
+          affiliation_id?: string | null
           lab_role?: 'pi' | 'postdoc' | 'phd_student' | 'msc_student' | 'tech' | 'alumni' | 'research_assistant' | 'lab_manager' | 'undergraduate' | 'visiting_scientist' | null
           orcid?: string | null
           bio?: string | null
