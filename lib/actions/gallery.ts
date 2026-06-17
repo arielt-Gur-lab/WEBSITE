@@ -6,6 +6,7 @@ import { logAdminAction } from "./admin-log"
 import { updateGalleryImageSchema } from "@/lib/schemas/server-actions"
 import type { Database } from "@/lib/types/database"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 
 type GalleryImageInsert = Database["public"]["Tables"]["gallery_images"]["Insert"]
 
@@ -186,7 +187,7 @@ export async function updateGalleryImage(id: string, data: unknown) {
   return { data: galleryImage, error: null }
 }
 
-export async function deleteGalleryImage(id: string) {
+export async function deleteGalleryImage(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -215,6 +216,22 @@ export async function deleteGalleryImage(id: string) {
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner" && projectId != null && !auth.allowedProjectIds?.includes(projectId)) {
     return { error: "Forbidden" }
+  }
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "gallery_image",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
   }
 
   const { error } = await supabase.from('gallery_images').delete().eq('id', id)

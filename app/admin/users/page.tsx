@@ -31,12 +31,14 @@ export default async function AdminUsersPage() {
   }
 
   const labPartnerIds = list.filter((r) => r.role === "lab_partner").map((r) => r.id)
+  const assistantAdminIds = list.filter((r) => r.role === "assistant_admin").map((r) => r.id)
+  const assignableIds = [...labPartnerIds, ...assistantAdminIds]
   let projectAccess: Record<string, string[]> = {}
-  if (labPartnerIds.length > 0) {
+  if (assignableIds.length > 0) {
     const { data: accessRows } = await supabase
       .from("admin_project_access")
       .select("admin_allowlist_id, project_id")
-      .in("admin_allowlist_id", labPartnerIds)
+      .in("admin_allowlist_id", assignableIds)
     for (const r of accessRows || []) {
       const row = r as { admin_allowlist_id: string; project_id: string }
       if (!projectAccess[row.admin_allowlist_id])

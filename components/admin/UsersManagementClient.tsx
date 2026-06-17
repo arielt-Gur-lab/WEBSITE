@@ -86,10 +86,8 @@ export default function UsersManagementClient({
       toast({ variant: "destructive", title: "Error", description: res.error })
       return
     }
-    setUsers((prev) =>
-      prev.map((u) => (u.id === allowlistId ? { ...u, role } : u))
-    )
     toast({ title: "Role updated" })
+    window.location.reload()
   }
 
   function openProjectsDialog(user: UserRow) {
@@ -230,6 +228,23 @@ export default function UsersManagementClient({
                     </Button>
                   </div>
                 )}
+                {u.role === "assistant_admin" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {u.projectIds.length === 0
+                        ? "No owned projects"
+                        : `${u.projectIds.length} owned project(s)`}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openProjectsDialog(u)}
+                      disabled={updatingId === u.id}
+                    >
+                      Assign
+                    </Button>
+                  </div>
+                )}
                 <span className="text-xs text-muted-foreground ml-auto">
                   {new Date(u.added_at).toLocaleDateString()}
                 </span>
@@ -260,7 +275,10 @@ export default function UsersManagementClient({
           <DialogHeader>
             <DialogTitle>Assign projects</DialogTitle>
             <DialogDescription>
-              {projectsDialogUser?.email} — select projects this lab partner can edit.
+              {projectsDialogUser?.email}
+              {projectsDialogUser?.role === "assistant_admin"
+                ? " — projects this assistant admin owns (shown on their dashboard)."
+                : " — select projects this lab partner can edit."}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-60 overflow-y-auto space-y-2 py-2">

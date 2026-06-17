@@ -6,7 +6,8 @@ import { getPublicationProjectIds } from '@/lib/db/queries'
 import { generateAPACitation } from '@/lib/utils/citation'
 import { logAdminAction } from './admin-log'
 import { updatePublicationSchema } from '@/lib/schemas/server-actions'
-import { getAdminAuth } from '@/lib/auth/admin-roles'
+import { getAdminAuth, canManagePublications } from '@/lib/auth/admin-roles'
+import { guardDelete } from "@/lib/actions/delete-guard"
 
 export async function savePublicationFromDOI(metadata: {
   title: string
@@ -24,7 +25,7 @@ export async function savePublicationFromDOI(metadata: {
   if (!user) return { error: "Not authenticated" }
 
   const auth = await getAdminAuth()
-  if (auth?.role === "lab_partner") return { error: "Forbidden" }
+  if (auth?.role === "lab_partner" || !canManagePublications(auth)) return { error: "Forbidden" }
 
   // Generate citation string
   const citation_string = generateAPACitation(metadata)
@@ -82,7 +83,7 @@ export async function updatePublication(id: string, updates: unknown) {
   if (!user) return { error: "Not authenticated" }
 
   const auth = await getAdminAuth()
-  if (auth?.role === "lab_partner") return { error: "Forbidden" }
+  if (auth?.role === "lab_partner" || !canManagePublications(auth)) return { error: "Forbidden" }
 
   const { project_ids, ...rest } = parsed.data
   const updateData = {
@@ -127,16 +128,32 @@ export async function updatePublication(id: string, updates: unknown) {
   return { data, error: null }
 }
 
-export async function deletePublication(id: string) {
+export async function deletePublication(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
 
   const auth = await getAdminAuth()
-  if (auth?.role === "lab_partner") return { error: "Forbidden" }
+  if (auth?.role === "lab_partner" || !canManagePublications(auth)) return { error: "Forbidden" }
 
   const { data: existing } = await supabase.from('publications').select('title').eq('id', id).single()
   const entityLabel = (existing as { title?: string } | null)?.title ?? `Publication ${id}`
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "publication",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
+  }
 
   const { error } = await supabase
     .from('publications')

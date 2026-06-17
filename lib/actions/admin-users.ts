@@ -1,9 +1,14 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
 import { revalidatePath } from "next/cache"
 import { getAdminAuth, canManageUsers } from "@/lib/auth/admin-roles"
 import type { AdminRole } from "@/lib/auth/admin-roles"
+
+function getAllowlistWriteClient() {
+  return createServiceClient()
+}
 
 export async function addAdminUser(email: string, role: AdminRole) {
   const auth = await getAdminAuth()
@@ -16,7 +21,9 @@ export async function addAdminUser(email: string, role: AdminRole) {
   const normalizedEmail = email.trim().toLowerCase()
   if (!normalizedEmail) return { error: "Email is required" }
 
-  const { data, error } = await supabase
+  const writeClient = getAllowlistWriteClient() ?? supabase
+
+  const { data, error } = await writeClient
     .from("admin_allowlist")
     .insert({
       email: normalizedEmail,
@@ -29,7 +36,7 @@ export async function addAdminUser(email: string, role: AdminRole) {
   if (error) {
     if (error.code === "23505") return { error: "User already in allowlist" }
     if (error.message?.includes("role") || error.message?.includes("schema cache")) {
-      const { data: fallbackData, error: fallbackError } = await supabase
+      const { data: fallbackData, error: fallbackError } = await writeClient
         .from("admin_allowlist")
         .insert({ email: normalizedEmail, added_by: user.id } as never)
         .select("id, email")
@@ -57,11 +64,13 @@ export async function updateAdminUserRole(
   const auth = await getAdminAuth()
   if (!canManageUsers(auth)) return { error: "Forbidden" }
 
-  const supabase = await createClient()
-  const { error } = await supabase
+  const writeClient = getAllowlistWriteClient() ?? (await createClient())
+  const { data, error } = await writeClient
     .from("admin_allowlist")
     .update({ role } as never)
     .eq("id", allowlistId)
+    .select("id, role")
+    .maybeSingle()
 
   if (error) {
     const msg = error.message ?? ""
@@ -70,6 +79,11 @@ export async function updateAdminUserRole(
     }
     return { error: error.message }
   }
+
+  if (!data) {
+    return { error: "Role was not saved. Ensure you are a full admin and migration 041 is applied." }
+  }
+
   revalidatePath("/admin/users")
   revalidatePath("/admin")
   return { error: null }
@@ -82,18 +96,21 @@ export async function setAdminUserProjects(
   const auth = await getAdminAuth()
   if (!canManageUsers(auth)) return { error: "Forbidden" }
 
-  const supabase = await createClient()
-  await supabase
+  const writeClient = getAllowlistWriteClient() ?? (await createClient())
+
+  const { error: deleteError } = await writeClient
     .from("admin_project_access")
     .delete()
     .eq("admin_allowlist_id", allowlistId)
+
+  if (deleteError) return { error: deleteError.message }
 
   if (projectIds.length > 0) {
     const rows = projectIds.map((project_id) => ({
       admin_allowlist_id: allowlistId,
       project_id,
     }))
-    const { error } = await supabase.from("admin_project_access").insert(rows as never)
+    const { error } = await writeClient.from("admin_project_access").insert(rows as never)
     if (error) return { error: error.message }
   }
   revalidatePath("/admin/users")
@@ -106,13 +123,17 @@ export async function removeAdminUser(allowlistId: string) {
   if (!canManageUsers(auth)) return { error: "Forbidden" }
   if (auth?.allowlistId === allowlistId) return { error: "Cannot remove yourself" }
 
-  const supabase = await createClient()
-  const { error } = await supabase
+  const writeClient = getAllowlistWriteClient() ?? (await createClient())
+  const { data, error } = await writeClient
     .from("admin_allowlist")
     .delete()
     .eq("id", allowlistId)
+    .select("id")
+    .maybeSingle()
 
   if (error) return { error: error.message }
+  if (!data) return { error: "User was not removed." }
+
   revalidatePath("/admin/users")
   revalidatePath("/admin")
   return { error: null }

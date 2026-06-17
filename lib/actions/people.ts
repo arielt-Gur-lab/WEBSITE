@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updatePersonSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 import { getProfileDisplayName, getProfilePath } from "@/lib/constants/people"
 import type { Database } from "@/lib/types/database"
 
@@ -246,7 +247,7 @@ export async function updatePerson(id: string, data: unknown) {
   return { data: person, error: null }
 }
 
-export async function deletePerson(id: string) {
+export async function deletePerson(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -275,6 +276,22 @@ export async function deletePerson(id: string) {
         last_name: ex.last_name ?? null,
       })
     : `Person ${id}`
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "person",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
+  }
 
   const { error } = await supabase.from("people").delete().eq("id", id)
 

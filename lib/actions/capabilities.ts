@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { updateCapabilitySchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 
 function slugify(name: string): string {
   return name
@@ -128,7 +129,7 @@ export async function updateCapability(id: string, data: unknown) {
   return { data: capability, error: null }
 }
 
-export async function deleteCapability(id: string) {
+export async function deleteCapability(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -139,6 +140,22 @@ export async function deleteCapability(id: string) {
   const { data: existing } = await supabase.from('capabilities').select('name, slug').eq('id', id).single()
   const entityLabel = (existing as { name?: string } | null)?.name ?? `Capability ${id}`
   const slug = (existing as { slug?: string } | null)?.slug
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "capability",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
+  }
 
   const { error } = await supabase.from('capabilities').delete().eq('id', id)
   if (error) return { error: error.message }

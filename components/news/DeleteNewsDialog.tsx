@@ -44,6 +44,16 @@ export default function DeleteNewsDialog({
         throw new Error(result.error)
       }
 
+      if (result.pending) {
+        toast({
+          title: "Submitted for admin approval",
+          description: result.message ?? "An admin must approve this deletion.",
+        })
+        onOpenChange(false)
+        router.refresh()
+        return
+      }
+
       toast({
         title: "News item deleted",
         description: "The news item has been permanently removed.",

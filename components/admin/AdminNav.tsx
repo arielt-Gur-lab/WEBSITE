@@ -6,6 +6,8 @@ import type { AdminAuth } from "@/lib/auth/admin-roles"
 export function AdminNav({ auth }: { auth: AdminAuth | null }) {
   const role = auth?.role ?? "admin"
   const isLabPartner = role === "lab_partner"
+  const isAssistantAdmin = role === "assistant_admin"
+  const showPublications = !isLabPartner && !isAssistantAdmin
 
   return (
     <div className="border-b bg-background/50">
@@ -39,12 +41,14 @@ export function AdminNav({ auth }: { auth: AdminAuth | null }) {
               >
                 People
               </Link>
+              {showPublications && (
               <Link
                 href="/admin/publications"
                 className="text-sm font-medium text-muted-foreground hover:text-primary whitespace-nowrap"
               >
                 Publications
               </Link>
+              )}
               <Link
                 href="/admin/capabilities"
                 className="text-sm font-medium text-muted-foreground hover:text-primary whitespace-nowrap"

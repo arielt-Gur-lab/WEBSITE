@@ -44,6 +44,16 @@ export default function DeleteProjectDialog({
         throw new Error(result.error)
       }
 
+      if (result.pending) {
+        toast({
+          title: "Submitted for admin approval",
+          description: result.message ?? "An admin must approve this deletion.",
+        })
+        onOpenChange(false)
+        router.refresh()
+        return
+      }
+
       toast({
         title: "Project deleted",
         description: "The project has been permanently removed.",

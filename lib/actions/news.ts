@@ -6,6 +6,7 @@ import type { Database } from "@/lib/types/database"
 import { logAdminAction } from "./admin-log"
 import { updateNewsItemSchema } from "@/lib/schemas/server-actions"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
+import { guardDelete } from "@/lib/actions/delete-guard"
 
 type NewsItemInsert = Database["public"]["Tables"]["news_items"]["Insert"]
 
@@ -129,7 +130,7 @@ export async function updateNewsItem(id: string, data: unknown) {
   return { data: newsItem, error: null }
 }
 
-export async function deleteNewsItem(id: string) {
+export async function deleteNewsItem(id: string, options?: { skipGuard?: boolean }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Not authenticated" }
@@ -141,6 +142,22 @@ export async function deleteNewsItem(id: string) {
   const auth = await getAdminAuth()
   if (auth?.role === "lab_partner" && linkedProjectId != null && !auth.allowedProjectIds?.includes(linkedProjectId)) {
     return { error: "Forbidden" }
+  }
+
+  if (!options?.skipGuard) {
+    const guard = await guardDelete(auth, {
+      entityType: "news_item",
+      entityId: id,
+      entityLabel,
+      userId: user.id,
+      userEmail: user.email ?? "",
+    })
+    if (!guard.allowed) {
+      if ("pending" in guard && guard.pending) {
+        return { error: null, pending: true, message: guard.message }
+      }
+      return { error: "error" in guard ? guard.error : "Forbidden" }
+    }
   }
 
   const { error } = await supabase.from('news_items').delete().eq('id', id)

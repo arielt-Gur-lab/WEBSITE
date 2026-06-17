@@ -25,6 +25,8 @@ import { Plus, FileText, Type, Megaphone, Palette, Network } from "lucide-react"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 import type { AdminAuth } from "@/lib/auth/admin-roles"
+import { DeletionRequestsCard } from "@/components/admin/DeletionRequestsCard"
+import type { DeletionRequest } from "@/lib/actions/deletion-requests"
 
 interface Theme {
   id: string
@@ -51,6 +53,8 @@ interface AdminDashboardClientProps {
   themes: Theme[]
   people: Person[]
   partnerProjects: { id: string; title: string; slug: string }[]
+  ownedProjects: { id: string; title: string; slug: string }[]
+  pendingDeletionRequests: DeletionRequest[]
   userEmail: string
   siteSettings: Record<string, string>
 }
@@ -81,6 +85,8 @@ export default function AdminDashboardClient({
   themes,
   people,
   partnerProjects,
+  ownedProjects,
+  pendingDeletionRequests,
   userEmail,
   siteSettings,
 }: AdminDashboardClientProps) {
@@ -90,6 +96,8 @@ export default function AdminDashboardClient({
   const showSiteContent = role === "admin"
   const showUsersCard = role === "admin"
   const isLabPartner = role === "lab_partner"
+  const isAssistantAdmin = role === "assistant_admin"
+  const showPublications = !isLabPartner && !isAssistantAdmin
   const navbarLeafSeparatorEnabled = siteSettings.navbar_leaf_separator_enabled !== "false"
   const [personOpen, setPersonOpen] = useState(false)
   const [projectCreating, setProjectCreating] = useState(false)
@@ -149,6 +157,38 @@ export default function AdminDashboardClient({
         <h1 className="text-3xl font-serif font-bold mb-2">Admin Dashboard</h1>
         <p className="text-muted-foreground">Welcome back, {userEmail}</p>
       </div>
+
+      {role === "admin" && pendingDeletionRequests.length > 0 && (
+        <DeletionRequestsCard requests={pendingDeletionRequests} />
+      )}
+
+      {isAssistantAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Your projects</CardTitle>
+            <CardDescription>
+              Projects assigned to you by an admin
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {ownedProjects.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No projects assigned yet. Ask a full admin to assign projects in Users.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {ownedProjects.map((p) => (
+                  <li key={p.id}>
+                    <Button asChild variant="outline" className="w-full justify-start">
+                      <Link href={`/admin/projects/${p.id}/edit`}>{p.title}</Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {isLabPartner ? (
         <div className="grid md:grid-cols-2 gap-6">
@@ -252,6 +292,7 @@ export default function AdminDashboardClient({
             </CardContent>
           </Card>
 
+          {showPublications && (
           <Card>
             <CardHeader>
               <CardTitle>Publications</CardTitle>
@@ -263,6 +304,7 @@ export default function AdminDashboardClient({
               </Button>
             </CardContent>
           </Card>
+          )}
 
           <Card>
             <CardHeader>
