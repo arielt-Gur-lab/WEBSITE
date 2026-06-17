@@ -38,7 +38,7 @@ import {
   updateUploadedImage,
   type UploadedImageRecord,
 } from "@/lib/actions/uploaded-images"
-import { postImageUpload } from "@/lib/client/upload-image"
+import { postImageUpload, postMultipleImageUploads } from "@/lib/client/upload-image"
 import { Copy, Loader2, Pencil, Trash2, Upload } from "lucide-react"
 
 interface PendingFile {
@@ -229,27 +229,23 @@ export default function UploadedImagesClient({
 
     setUploading(true)
     try {
-      const formData = new FormData()
-      for (const item of pendingFiles) {
-        formData.append("files", item.file)
-      }
-      if (multiCategory.trim()) formData.append("category", multiCategory.trim())
-      formData.append(
-        "displayNames",
-        JSON.stringify(pendingFiles.map((item) => item.displayName))
+      const { results, error } = await postMultipleImageUploads(
+        pendingFiles.map((item) => ({
+          file: item.file,
+          displayName: item.displayName,
+        })),
+        multiCategory
       )
 
-      const result = await postImageUpload(formData)
-      if (result.error) {
+      if (error) {
         toast({
           title: "Upload failed",
-          description: result.error,
+          description: error,
           variant: "destructive",
         })
         return
       }
 
-      const results = result.results ?? []
       const uploaded = results
         .filter((r) => r.url)
         .map((r, i) => ({
@@ -274,6 +270,12 @@ export default function UploadedImagesClient({
       toast({
         title: "Upload complete",
         description: `${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded.`,
+      })
+    } catch {
+      toast({
+        title: "Upload failed",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
       })
     } finally {
       setUploading(false)

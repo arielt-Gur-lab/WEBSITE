@@ -11,18 +11,31 @@ interface ProjectsWheelCarouselProps {
   sectionTitle?: string
 }
 
-const VISIBLE_RANGE = 2
 const SWIPE_THRESHOLD = 50
 
-function getCardStyle(offset: number, isMobile: boolean) {
-  const abs = Math.abs(offset)
-  const angleStep = isMobile ? 28 : 38
-  const spacing = isMobile ? 100 : 140
-  const radius = isMobile ? 180 : 260
+function wrapIndex(index: number, total: number): number {
+  if (total === 0) return 0
+  return ((index % total) + total) % total
+}
 
-  if (abs > VISIBLE_RANGE) {
+/** Shortest signed distance on a closed ring (last wraps before first). */
+function circularOffset(index: number, activeIndex: number, total: number): number {
+  let offset = index - activeIndex
+  if (offset > total / 2) offset -= total
+  if (offset < -total / 2) offset += total
+  return offset
+}
+
+function getCardStyle(offset: number, isMobile: boolean, total: number) {
+  const abs = Math.abs(offset)
+  const maxVisible = Math.max(2, Math.min(Math.floor(total / 2), isMobile ? 2 : 3))
+  const angleStep = isMobile ? 30 : 34
+  const spacing = isMobile ? 130 : 200
+  const radius = isMobile ? 200 : 300
+
+  if (abs > maxVisible) {
     return {
-      transform: "translateX(0) rotateY(0deg) translateZ(-400px) scale(0.5)",
+      transform: `rotateY(${-offset * angleStep}deg) translateZ(-${radius * 2}px) scale(0.4)`,
       opacity: 0,
       zIndex: 0,
       pointerEvents: "none" as const,
@@ -31,14 +44,16 @@ function getCardStyle(offset: number, isMobile: boolean) {
 
   const rotateY = -offset * angleStep
   const translateX = offset * spacing
-  const translateZ = abs === 0 ? 0 : -abs * (radius / VISIBLE_RANGE)
-  const scale = 1 - abs * 0.12
-  const opacity = 1 - abs * 0.25
+  const translateZ =
+    abs === 0 ? 0 : -abs * (radius / maxVisible)
+  const scale = 1 - abs * 0.1
+  const opacity = Math.max(0.35, 1 - abs * 0.2)
+  const zIndex = abs === 0 ? 10 : 20 - abs
 
   return {
     transform: `translateX(${translateX}px) rotateY(${rotateY}deg) translateZ(${translateZ}px) scale(${scale})`,
     opacity,
-    zIndex: VISIBLE_RANGE - abs + 1,
+    zIndex,
     pointerEvents: "auto" as const,
   }
 }
@@ -49,8 +64,8 @@ export default function ProjectsWheelCarousel({
 }: ProjectsWheelCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
-  const regionRef = useRef<HTMLDivElement>(null)
   const pointerStartX = useRef<number | null>(null)
+  const total = projects.length
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)")
@@ -61,16 +76,20 @@ export default function ProjectsWheelCarousel({
   }, [])
 
   useEffect(() => {
-    setActiveIndex((i) => Math.min(i, Math.max(0, projects.length - 1)))
+    setActiveIndex((i) => wrapIndex(i, projects.length))
   }, [projects])
 
   const goPrev = useCallback(() => {
-    setActiveIndex((i) => Math.max(0, i - 1))
-  }, [])
+    setActiveIndex((i) => wrapIndex(i - 1, total))
+  }, [total])
 
   const goNext = useCallback(() => {
-    setActiveIndex((i) => Math.min(projects.length - 1, i + 1))
-  }, [projects.length])
+    setActiveIndex((i) => wrapIndex(i + 1, total))
+  }, [total])
+
+  const focusIndex = useCallback((index: number) => {
+    setActiveIndex(wrapIndex(index, total))
+  }, [total])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -102,16 +121,16 @@ export default function ProjectsWheelCarousel({
   )
 
   const activeProject = projects[activeIndex]
-  const canGoPrev = activeIndex > 0
-  const canGoNext = activeIndex < projects.length - 1
 
-  if (projects.length === 0) {
+  if (total === 0) {
     return (
       <p className="text-center text-muted-foreground py-12">
         No projects in this category.
       </p>
     )
   }
+
+  const cardMaxWidth = isMobile ? 360 : 460
 
   return (
     <section aria-labelledby="projects-carousel-heading">
@@ -126,7 +145,6 @@ export default function ProjectsWheelCarousel({
       )}
 
       <div
-        ref={regionRef}
         role="region"
         aria-label="Project carousel"
         aria-roledescription="carousel"
@@ -137,39 +155,42 @@ export default function ProjectsWheelCarousel({
         onPointerCancel={() => {
           pointerStartX.current = null
         }}
-        className="relative outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+        className="relative px-10 md:px-14 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
       >
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {activeProject
-            ? `Showing project ${activeIndex + 1} of ${projects.length}: ${activeProject.title}`
+            ? `Showing project ${activeIndex + 1} of ${total}: ${activeProject.title}`
             : ""}
         </p>
 
         <div
-          className="relative mx-auto h-[min(70vw,420px)] max-h-[420px] w-full max-w-4xl touch-pan-y"
-          style={{ perspective: isMobile ? "900px" : "1200px" }}
+          className="relative mx-auto w-full max-w-5xl touch-pan-y"
+          style={{
+            height: isMobile ? "min(88vw, 480px)" : "min(52vw, 540px)",
+            perspective: isMobile ? "1000px" : "1400px",
+          }}
         >
           <div
-            className="absolute inset-0 flex items-center justify-center"
+            className="absolute inset-0"
             style={{ transformStyle: "preserve-3d" }}
           >
             {projects.map((project, index) => {
-              const offset = index - activeIndex
-              const style = getCardStyle(offset, isMobile)
+              const offset = circularOffset(index, activeIndex, total)
+              const style = getCardStyle(offset, isMobile, total)
               const isCenter = offset === 0
-              const cardWidth = isMobile ? "min(85vw, 320px)" : "min(42vw, 380px)"
 
               return (
                 <div
                   key={project.id}
-                  className="absolute w-full transition-[transform,opacity] duration-500 ease-out"
+                  className="absolute left-1/2 top-1/2 w-full transition-[transform,opacity] duration-500 ease-out"
                   style={{
-                    width: cardWidth,
-                    maxWidth: isMobile ? 320 : 380,
-                    transform: style.transform,
+                    width: isMobile ? "min(88vw, 360px)" : "min(46vw, 460px)",
+                    maxWidth: cardMaxWidth,
+                    transform: `translate(-50%, -50%) ${style.transform}`,
                     opacity: style.opacity,
                     zIndex: style.zIndex,
                     pointerEvents: style.pointerEvents,
+                    transformStyle: "preserve-3d",
                   }}
                 >
                   {isCenter ? (
@@ -180,21 +201,22 @@ export default function ProjectsWheelCarousel({
                     >
                       <ProjectCard
                         project={project}
-                        imageSizes="(max-width: 768px) 85vw, 380px"
+                        imageSizes="(max-width: 768px) 88vw, 460px"
+                        className="aspect-[3/4]"
                       />
                     </Link>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setActiveIndex(index)}
+                      onClick={() => focusIndex(index)}
                       className="block w-full text-left rounded-lg focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       aria-label={`Focus ${project.title}`}
                     >
                       <ProjectCard
                         project={project}
                         showReadMore={false}
-                        imageSizes="(max-width: 768px) 85vw, 380px"
-                        className="pointer-events-none"
+                        imageSizes="(max-width: 768px) 88vw, 460px"
+                        className="aspect-[3/4]"
                       />
                     </button>
                   )}
@@ -204,17 +226,14 @@ export default function ProjectsWheelCarousel({
           </div>
         </div>
 
-        {projects.length > 1 && (
+        {total > 1 && (
           <>
             <button
               type="button"
               onClick={goPrev}
-              disabled={!canGoPrev}
               aria-label="Previous project"
               className={cn(
-                "absolute left-0 top-1/2 z-20 -translate-y-1/2 rounded-full border bg-background/90 p-2 shadow-md transition-colors hover:bg-muted",
-                "disabled:opacity-30 disabled:pointer-events-none",
-                isMobile ? "-left-1" : "left-2 md:left-4"
+                "absolute left-0 top-1/2 z-30 -translate-y-1/2 rounded-full border bg-background/90 p-2 shadow-md transition-colors hover:bg-muted"
               )}
             >
               <ChevronLeft className="h-6 w-6" aria-hidden />
@@ -222,12 +241,9 @@ export default function ProjectsWheelCarousel({
             <button
               type="button"
               onClick={goNext}
-              disabled={!canGoNext}
               aria-label="Next project"
               className={cn(
-                "absolute right-0 top-1/2 z-20 -translate-y-1/2 rounded-full border bg-background/90 p-2 shadow-md transition-colors hover:bg-muted",
-                "disabled:opacity-30 disabled:pointer-events-none",
-                isMobile ? "-right-1" : "right-2 md:right-4"
+                "absolute right-0 top-1/2 z-30 -translate-y-1/2 rounded-full border bg-background/90 p-2 shadow-md transition-colors hover:bg-muted"
               )}
             >
               <ChevronRight className="h-6 w-6" aria-hidden />
@@ -235,7 +251,7 @@ export default function ProjectsWheelCarousel({
           </>
         )}
 
-        {projects.length > 1 && (
+        {total > 1 && (
           <div
             className="mt-6 flex justify-center gap-2"
             role="tablist"
@@ -248,7 +264,7 @@ export default function ProjectsWheelCarousel({
                 role="tab"
                 aria-selected={index === activeIndex}
                 aria-label={`Go to ${project.title}`}
-                onClick={() => setActiveIndex(index)}
+                onClick={() => focusIndex(index)}
                 className={cn(
                   "h-2 rounded-full transition-all",
                   index === activeIndex
