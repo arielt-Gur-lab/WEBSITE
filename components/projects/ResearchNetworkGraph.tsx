@@ -129,7 +129,7 @@ interface ResearchNetworkGraphProps {
   themes: { id: string; name: string; slug?: string; icon?: string | null }[]
   selectedProjectId: string | null
   onSelectProject: (projectId: string | null) => void
-  onViewAsCards: () => void
+  onViewAsCarousel: () => void
   themeBorderColor?: string
   projectBorderColor?: string
 }
@@ -150,7 +150,7 @@ export default function ResearchNetworkGraph({
   themes,
   selectedProjectId,
   onSelectProject,
-  onViewAsCards,
+  onViewAsCarousel,
   themeBorderColor = "#16a34a",
   projectBorderColor = "#2563eb",
 }: ResearchNetworkGraphProps) {
@@ -454,10 +454,10 @@ export default function ResearchNetworkGraph({
 
         <button
           type="button"
-          onClick={onViewAsCards}
+          onClick={onViewAsCarousel}
           className="rounded-md border bg-background/95 px-3 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-muted"
         >
-          Switch to cards
+          Switch to carousel
         </button>
       </aside>
 

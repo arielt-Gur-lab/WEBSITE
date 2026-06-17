@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -35,10 +36,9 @@ import { useToast } from "@/components/ui/use-toast"
 import {
   deleteUploadedImage,
   updateUploadedImage,
-  uploadMultipleImages,
   type UploadedImageRecord,
 } from "@/lib/actions/uploaded-images"
-import { uploadImage } from "@/lib/actions/upload"
+import { postImageUpload } from "@/lib/client/upload-image"
 import { Copy, Loader2, Pencil, Trash2, Upload } from "lucide-react"
 
 interface PendingFile {
@@ -65,12 +65,15 @@ interface UploadedImagesClientProps {
 export default function UploadedImagesClient({
   initialImages,
 }: UploadedImagesClientProps) {
+  const router = useRouter()
   const { toast } = useToast()
   const [images, setImages] = useState(initialImages)
   const [categoryFilter, setCategoryFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
 
   const [singleName, setSingleName] = useState("")
+  const [singlePendingFile, setSinglePendingFile] = useState<File | null>(null)
+  const [singlePreviewUrl, setSinglePreviewUrl] = useState<string | null>(null)
   const [multiCategory, setMultiCategory] = useState("")
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([])
   const [uploading, setUploading] = useState(false)
@@ -85,6 +88,17 @@ export default function UploadedImagesClient({
 
   const singleFileRef = useRef<HTMLInputElement>(null)
   const multiFileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!singlePendingFile) {
+      setSinglePreviewUrl(null)
+      return
+    }
+    const objectUrl = URL.createObjectURL(singlePendingFile)
+    setSinglePreviewUrl(objectUrl)
+    setSingleName(defaultNameFromFile(singlePendingFile))
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [singlePendingFile])
 
   const categories = useMemo(() => {
     const set = new Set<string>()
@@ -134,13 +148,27 @@ export default function UploadedImagesClient({
     })
   }, [filteredImages])
 
-  const handleSingleUpload = async (file: File) => {
+  const handleSingleSelect = (fileList: FileList | null) => {
+    const file = fileList?.[0]
+    if (!file) return
+    setSinglePendingFile(file)
+  }
+
+  const clearSinglePending = () => {
+    setSinglePendingFile(null)
+    setSinglePreviewUrl(null)
+    if (singleFileRef.current) singleFileRef.current.value = ""
+  }
+
+  const handleSingleUpload = async () => {
+    if (!singlePendingFile) return
+
     setUploading(true)
     try {
       const formData = new FormData()
-      formData.append("file", file)
+      formData.append("file", singlePendingFile)
       if (singleName.trim()) formData.append("displayName", singleName.trim())
-      const result = await uploadImage(formData)
+      const result = await postImageUpload(formData)
       if (result.error || !result.url) {
         toast({
           title: "Upload failed",
@@ -155,20 +183,27 @@ export default function UploadedImagesClient({
           id: result.id ?? crypto.randomUUID(),
           path: "",
           url: uploadedUrl,
-          file_name: file.name,
+          file_name: singlePendingFile.name,
           display_name: result.displayName,
           category: null,
-          content_type: file.type,
-          size_bytes: file.size,
+          content_type: singlePendingFile.type,
+          size_bytes: singlePendingFile.size,
           created_at: new Date().toISOString(),
         },
         ...prev,
       ])
       setSingleName("")
+      clearSinglePending()
+      router.refresh()
       toast({ title: "Image uploaded" })
+    } catch {
+      toast({
+        title: "Upload failed",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      })
     } finally {
       setUploading(false)
-      if (singleFileRef.current) singleFileRef.current.value = ""
     }
   }
 
@@ -204,16 +239,17 @@ export default function UploadedImagesClient({
         JSON.stringify(pendingFiles.map((item) => item.displayName))
       )
 
-      const { results, error } = await uploadMultipleImages(formData)
-      if (error) {
+      const result = await postImageUpload(formData)
+      if (result.error) {
         toast({
           title: "Upload failed",
-          description: error,
+          description: result.error,
           variant: "destructive",
         })
         return
       }
 
+      const results = result.results ?? []
       const uploaded = results
         .filter((r) => r.url)
         .map((r, i) => ({
@@ -234,6 +270,7 @@ export default function UploadedImagesClient({
       setPendingFiles([])
       setMultiCategory("")
       if (multiFileRef.current) multiFileRef.current.value = ""
+      router.refresh()
       toast({
         title: "Upload complete",
         description: `${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded.`,
@@ -345,24 +382,47 @@ export default function UploadedImagesClient({
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="hidden"
                 disabled={uploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) void handleSingleUpload(file)
-                }}
+                onChange={(e) => handleSingleSelect(e.target.files)}
               />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={uploading}
-                onClick={() => singleFileRef.current?.click()}
-              >
-                {uploading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={uploading}
+                  onClick={() => singleFileRef.current?.click()}
+                >
                   <Upload className="mr-2 h-4 w-4" />
+                  Choose file
+                </Button>
+                {singlePendingFile && (
+                  <Button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => void handleSingleUpload()}
+                  >
+                    {uploading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Upload className="mr-2 h-4 w-4" />
+                    )}
+                    Upload image
+                  </Button>
                 )}
-                Choose file
-              </Button>
+              </div>
+              {singlePendingFile && singlePreviewUrl && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    Selected: {singlePendingFile.name} ({formatBytes(singlePendingFile.size)})
+                  </p>
+                  <div className="relative aspect-video max-w-sm rounded-md overflow-hidden border bg-muted">
+                    <img
+                      src={singlePreviewUrl}
+                      alt="Upload preview"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

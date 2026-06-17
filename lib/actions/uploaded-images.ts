@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
-import { uploadImageFile, type UploadImageResult } from "@/lib/actions/upload"
 
 export type UploadedImageRecord = {
   id: string
@@ -17,10 +16,26 @@ export type UploadedImageRecord = {
   created_at: string
 }
 
-function parseOptionalString(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string") return null
-  const trimmed = value.trim()
-  return trimmed.length > 0 ? trimmed : null
+const FULL_SELECT =
+  "id, path, url, file_name, display_name, category, content_type, size_bytes, created_at"
+
+const LEGACY_SELECT =
+  "id, path, url, file_name, content_type, size_bytes, created_at"
+
+function mapLegacyRow(
+  row: Record<string, unknown>
+): UploadedImageRecord {
+  return {
+    id: String(row.id),
+    path: String(row.path),
+    url: String(row.url),
+    file_name: (row.file_name as string | null) ?? null,
+    display_name: (row.display_name as string | null) ?? null,
+    category: (row.category as string | null) ?? null,
+    content_type: (row.content_type as string | null) ?? null,
+    size_bytes: (row.size_bytes as number | null) ?? null,
+    created_at: String(row.created_at),
+  }
 }
 
 export async function listUploadedImagesAdmin(): Promise<{
@@ -31,15 +46,44 @@ export async function listUploadedImagesAdmin(): Promise<{
   if (!auth) return { images: [], error: "Not authorized" }
 
   const supabase = await createClient()
-  const { data, error } = await supabase
+
+  let { data, error } = await supabase
     .from("uploaded_images")
-    .select(
-      "id, path, url, file_name, display_name, category, content_type, size_bytes, created_at"
-    )
+    .select(FULL_SELECT)
     .order("created_at", { ascending: false })
 
-  if (error) return { images: [], error: error.message }
-  return { images: (data ?? []) as UploadedImageRecord[], error: null }
+  if (error) {
+    const missingColumn =
+      error.message.includes("display_name") ||
+      error.message.includes("category")
+
+    if (!missingColumn) {
+      return { images: [], error: error.message }
+    }
+
+    const fallback = await supabase
+      .from("uploaded_images")
+      .select(LEGACY_SELECT)
+      .order("created_at", { ascending: false })
+
+    if (fallback.error) {
+      return { images: [], error: fallback.error.message }
+    }
+
+    data = (fallback.data ?? []).map((row) => ({
+      ...(row as Record<string, unknown>),
+      display_name: null,
+      category: null,
+    })) as never
+    error = null
+  }
+
+  return {
+    images: (data ?? []).map((row) =>
+      mapLegacyRow(row as Record<string, unknown>)
+    ),
+    error: null,
+  }
 }
 
 export async function updateUploadedImage(
@@ -69,7 +113,18 @@ export async function updateUploadedImage(
     .update(payload as never)
     .eq("id", id)
 
-  if (error) return { error: error.message }
+  if (error) {
+    const missingColumn =
+      error.message.includes("display_name") ||
+      error.message.includes("category")
+    if (missingColumn) {
+      return {
+        error:
+          "Image naming is not available yet. Run migration 042_uploaded_images_naming.sql on Supabase.",
+      }
+    }
+    return { error: error.message }
+  }
 
   revalidatePath("/admin/images")
   return { error: null }
@@ -110,52 +165,4 @@ export async function deleteUploadedImage(
 
   revalidatePath("/admin/images")
   return { error: null }
-}
-
-export async function uploadMultipleImages(formData: FormData): Promise<{
-  results: UploadImageResult[]
-  error: string | null
-}> {
-  const auth = await getAdminAuth()
-  if (!auth) return { results: [], error: "Not authorized" }
-
-  const files = formData.getAll("files").filter((f): f is File => f instanceof File)
-  if (files.length === 0) {
-    return { results: [], error: "No files provided" }
-  }
-
-  const category = parseOptionalString(formData.get("category"))
-  if (files.length > 1 && !category) {
-    return { results: [], error: "Category is required when uploading multiple images" }
-  }
-
-  const namesRaw = formData.get("displayNames")
-  let displayNames: string[] = []
-  if (typeof namesRaw === "string" && namesRaw.trim()) {
-    try {
-      const parsed = JSON.parse(namesRaw)
-      if (Array.isArray(parsed)) {
-        displayNames = parsed.map((n) => (typeof n === "string" ? n.trim() : ""))
-      }
-    } catch {
-      return { results: [], error: "Invalid display names payload" }
-    }
-  }
-
-  const results: UploadImageResult[] = []
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i]
-    const displayName = displayNames[i] || null
-    const result = await uploadImageFile(file, {
-      displayName,
-      category,
-    })
-    results.push(result)
-    if (result.error) {
-      return { results, error: result.error }
-    }
-  }
-
-  revalidatePath("/admin/images")
-  return { results, error: null }
 }

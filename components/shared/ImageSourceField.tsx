@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Loader2, Upload } from "lucide-react"
-import { uploadImage } from "@/lib/actions/upload"
+import { postImageUpload } from "@/lib/client/upload-image"
 
 type ImageSourceType = "url" | "file" | "upload"
 
@@ -163,7 +163,7 @@ export function ImageSourceField({
       if (uploadName.trim()) {
         formData.append("displayName", uploadName.trim())
       }
-      const result = await uploadImage(formData)
+      const result = await postImageUpload(formData)
 
       if (result.error || !result.url) {
         setUploadError(result.error ?? "Upload failed")
