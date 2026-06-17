@@ -80,6 +80,7 @@ export function ImageSourceField({
   const [loadingFiles, setLoadingFiles] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [uploadName, setUploadName] = useState("")
   const [libraryError, setLibraryError] = useState<string | null>(null)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
@@ -159,6 +160,9 @@ export function ImageSourceField({
     try {
       const formData = new FormData()
       formData.append("file", file)
+      if (uploadName.trim()) {
+        formData.append("displayName", uploadName.trim())
+      }
       const result = await uploadImage(formData)
 
       if (result.error || !result.url) {
@@ -168,14 +172,15 @@ export function ImageSourceField({
 
       onChange(result.url)
       setSourceType("file")
-      const fileName = result.url.split("/").pop() ?? "uploaded image"
+      const label = result.displayName ?? result.url.split("/").pop() ?? "uploaded image"
       setLibraryItems((prev) => {
         if (prev.some((item) => item.url === result.url)) return prev
         return [
           ...prev,
-          { url: result.url!, label: fileName, source: "upload" as const },
+          { url: result.url!, label, source: "upload" as const },
         ]
       })
+      setUploadName("")
       await fetchLibrary()
     } catch {
       setUploadError("Upload failed")
@@ -298,6 +303,19 @@ export function ImageSourceField({
         </div>
       ) : sourceType === "upload" ? (
         <div className="space-y-2">
+          <div>
+            <Label htmlFor={`${id}-upload-name`} className="text-xs">
+              Image name
+            </Label>
+            <Input
+              id={`${id}-upload-name`}
+              value={uploadName}
+              onChange={(e) => setUploadName(e.target.value)}
+              placeholder="e.g. Lab microscope photo"
+              disabled={uploading}
+              className="mt-1"
+            />
+          </div>
           <input
             ref={fileInputRef}
             id={`${id}-upload`}

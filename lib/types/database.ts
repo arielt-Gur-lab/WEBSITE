@@ -556,6 +556,8 @@ export type Database = {
           path: string
           url: string
           file_name: string | null
+          display_name: string | null
+          category: string | null
           content_type: string | null
           size_bytes: number | null
           uploaded_by: string | null
@@ -566,6 +568,8 @@ export type Database = {
           path: string
           url: string
           file_name?: string | null
+          display_name?: string | null
+          category?: string | null
           content_type?: string | null
           size_bytes?: number | null
           uploaded_by?: string | null
@@ -576,6 +580,8 @@ export type Database = {
           path?: string
           url?: string
           file_name?: string | null
+          display_name?: string | null
+          category?: string | null
           content_type?: string | null
           size_bytes?: number | null
           uploaded_by?: string | null

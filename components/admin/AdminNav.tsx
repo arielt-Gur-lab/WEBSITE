@@ -69,6 +69,12 @@ export function AdminNav({ auth }: { auth: AdminAuth | null }) {
           >
             Gallery
           </Link>
+          <Link
+            href="/admin/images"
+            className="text-sm font-medium text-muted-foreground hover:text-primary whitespace-nowrap"
+          >
+            Images
+          </Link>
           {role === "admin" && (
             <Link
               href="/admin/users"
