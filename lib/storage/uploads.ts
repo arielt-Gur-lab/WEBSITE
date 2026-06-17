@@ -117,7 +117,7 @@ export async function listUploadedImagesFromTable(
 ): Promise<UploadImageItem[]> {
   const { data, error } = await supabase
     .from("uploaded_images")
-    .select("path, url, file_name, created_at")
+    .select("path, url, file_name, display_name, category, created_at")
     .order("created_at", { ascending: false })
 
   if (error) {
@@ -126,10 +126,17 @@ export async function listUploadedImagesFromTable(
   }
 
   return (data ?? []).map((row) => {
-    const r = row as { path: string; url: string; file_name: string | null }
+    const r = row as {
+      path: string
+      url: string
+      file_name: string | null
+      display_name: string | null
+      category: string | null
+    }
     const parts = r.path.split("/")
     const folderHint = parts.length >= 2 ? `${parts[parts.length - 2]}/` : ""
-    const label = r.file_name ?? `${folderHint}${parts[parts.length - 1] ?? r.path}`
+    const fallback = r.file_name ?? `${folderHint}${parts[parts.length - 1] ?? r.path}`
+    const label = r.display_name ?? fallback
     return { url: r.url, label, path: r.path }
   })
 }

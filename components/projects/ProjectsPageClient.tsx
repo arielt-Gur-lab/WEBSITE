@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import dynamic from "next/dynamic"
 import ProjectsGrid from "@/components/projects/ProjectsGrid"
+import ProjectsWheelCarousel from "@/components/projects/ProjectsWheelCarousel"
 import type { ProjectWithThemes } from "@/lib/db/queries"
 import { cn } from "@/lib/utils"
 
@@ -12,8 +13,15 @@ const ResearchNetworkGraph = dynamic(
   { ssr: false }
 )
 
-type ViewMode = "cards" | "network"
+type ViewMode = "carousel" | "cards" | "network"
 type StatusFilter = "all" | "active" | "completed" | "paused"
+
+function parseViewMode(value: string | null): ViewMode {
+  if (value === "cards" || value === "network" || value === "carousel") {
+    return value
+  }
+  return "carousel"
+}
 
 interface ProjectsPageClientProps {
   projects: ProjectWithThemes[]
@@ -32,7 +40,7 @@ export default function ProjectsPageClient({
   const searchParams = useSearchParams()
 
   const [view, setViewState] = useState<ViewMode>(() =>
-    (searchParams.get("view") as ViewMode) || "cards"
+    parseViewMode(searchParams.get("view"))
   )
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() =>
     (searchParams.get("status") as StatusFilter) || "all"
@@ -59,7 +67,7 @@ export default function ProjectsPageClient({
       const t = updates.theme ?? themeId
       const qq = updates.q ?? query
       const p = updates.project ?? selectedProjectId
-      if (v !== "cards") params.set("view", v)
+      if (v !== "carousel") params.set("view", v)
       else params.delete("view")
       if (s !== "all") params.set("status", s)
       else params.delete("status")
@@ -108,11 +116,10 @@ export default function ProjectsPageClient({
   )
 
   useEffect(() => {
-    const v = searchParams.get("view") as ViewMode | null
+    setViewState(parseViewMode(searchParams.get("view")))
     const s = searchParams.get("status") as StatusFilter | null
     const t = searchParams.get("theme")
     const qq = searchParams.get("q")
-    if (v) setViewState(v)
     if (s) setStatusFilter(s)
     if (t !== undefined) setThemeId(t)
     if (qq !== undefined) setQuery(qq ?? "")
@@ -133,8 +140,8 @@ export default function ProjectsPageClient({
     return list
   }, [projects, statusFilter, themeId, query])
 
-  const handleViewAsCards = useCallback(() => {
-    setView("cards")
+  const handleViewAsCarousel = useCallback(() => {
+    setView("carousel")
   }, [setView])
 
   const hasFocus = selectedProjectId != null || themeId != null
@@ -147,13 +154,16 @@ export default function ProjectsPageClient({
 
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768
 
+  const sectionTitle = themeId
+    ? themes.find((t) => t.id === themeId)?.name
+    : undefined
+
   return (
     <section aria-labelledby="projects-heading">
       <h2 id="projects-heading" className="sr-only">
         Research projects
       </h2>
 
-      {/* View toggle + Filters */}
       <div className="mb-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="relative inline-flex items-center gap-2">
@@ -162,6 +172,20 @@ export default function ProjectsPageClient({
               aria-label="View mode"
               className="inline-flex rounded-lg border p-1"
             >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "carousel"}
+                onClick={() => setView("carousel")}
+                className={cn(
+                  "rounded-md px-4 py-2 text-sm font-medium transition-colors",
+                  view === "carousel"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Carousel
+              </button>
               <button
                 type="button"
                 role="tab"
@@ -223,7 +247,6 @@ export default function ProjectsPageClient({
           />
         </div>
 
-        {/* Status filter - shared */}
         <div
           className="flex flex-wrap gap-2"
           role="tablist"
@@ -249,14 +272,15 @@ export default function ProjectsPageClient({
         </div>
       </div>
 
-      {view === "cards" ? (
+      {view === "carousel" ? (
+        <ProjectsWheelCarousel
+          projects={filteredProjects}
+          sectionTitle={sectionTitle}
+        />
+      ) : view === "cards" ? (
         <ProjectsGrid
           projects={filteredProjects}
-          sectionTitle={
-            themeId
-              ? themes.find((t) => t.id === themeId)?.name
-              : undefined
-          }
+          sectionTitle={sectionTitle}
         />
       ) : (
         <div className="relative">
@@ -265,7 +289,7 @@ export default function ProjectsPageClient({
             themes={themes}
             selectedProjectId={selectedProjectId}
             onSelectProject={setSelected}
-            onViewAsCards={handleViewAsCards}
+            onViewAsCarousel={handleViewAsCarousel}
             themeBorderColor={themeBorderColor}
             projectBorderColor={projectBorderColor}
           />
