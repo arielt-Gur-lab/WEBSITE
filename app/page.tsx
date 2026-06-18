@@ -50,9 +50,6 @@ export default async function HomePage() {
           </div>
         </ContentSection>
 
-        {/* Leaf separator between sections */}
-        <LeafSeparator />
-
         <ContentSection
           className="bg-gradient-to-b from-background to-muted/20 overflow-x-clip"
           innerClassName="max-w-[1380px]"
@@ -67,9 +64,6 @@ export default async function HomePage() {
             }))}
           />
         </ContentSection>
-
-        {/* Leaf separator between sections */}
-        <LeafSeparator />
 
         <ContentSection>
           <div className="flex justify-between items-center mb-8">
@@ -123,6 +117,8 @@ export default async function HomePage() {
             </div>
           )}
         </ContentSection>
+
+        <LeafSeparator />
       </div>
     </>
   );

@@ -2,15 +2,12 @@ import { cn } from "@/lib/utils"
 
 interface LeafSeparatorProps {
   className?: string
-  /** Match ContentSection inner container width (e.g. max-w-[1380px]) */
-  innerClassName?: string
   /** When true, uses repeat-y for a vertical column separator */
   vertical?: boolean
 }
 
 export default function LeafSeparator({
   className = "",
-  innerClassName = "",
   vertical = false,
 }: LeafSeparatorProps) {
   if (vertical) {
@@ -30,14 +27,14 @@ export default function LeafSeparator({
   }
 
   return (
-    <div className={cn("container mx-auto px-4 my-8", innerClassName)}>
+    <div className={cn("flex justify-center my-8", className)}>
       <div
-        className={cn("w-full h-20", className)}
+        className="h-20 w-full max-w-3xl"
         style={{
           backgroundImage: "url(/leaf-rows-repeat.png)",
-          backgroundRepeat: "repeat-x",
+          backgroundRepeat: "no-repeat",
           backgroundPosition: "center",
-          backgroundSize: "auto 80px",
+          backgroundSize: "contain",
           opacity: 0.85,
         }}
         aria-hidden="true"
