@@ -35,6 +35,7 @@ export default function HeroSection({
 
   // Typing animation for title (plain text only - markdown rendered after)
   useEffect(() => {
+    if (reduceMotion) return
     if (typedText.length < fullText.length) {
       const timeout = setTimeout(() => {
         setTypedText(fullText.slice(0, typedText.length + 1))
@@ -43,7 +44,15 @@ export default function HeroSection({
     } else {
       setTimeout(() => setShowCursor(false), 500)
     }
-  }, [typedText, fullText])
+  }, [typedText, fullText, reduceMotion])
+
+  // Skip typing animation when reduce motion is enabled
+  useEffect(() => {
+    if (reduceMotion) {
+      setTypedText(fullText)
+      setShowCursor(false)
+    }
+  }, [reduceMotion, fullText])
 
   // Finish animation immediately when user scrolls (Task 2)
   useEffect(() => {
@@ -81,7 +90,7 @@ export default function HeroSection({
     }
   }, [reduceMotion])
 
-  const isComplete = typedText.length >= fullText.length
+  const isComplete = reduceMotion || typedText.length >= fullText.length
 
   return (
     <section
