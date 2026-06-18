@@ -149,23 +149,43 @@
   html.font-size-xlarge h2 { font-size: 2.25rem; }
   html.font-size-xlarge h3 { font-size: 1.75rem; }
 
-  /* High contrast mode - applied to html for variable cascade */
+  /* High contrast mode - dark background, full palette override */
   html.high-contrast {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 0%;
-    --muted-foreground: 0 0% 20%;
-    --primary: 49 39% 30%;
-    --primary-dark: 49 39% 20%;
-    --primary-foreground: 0 0% 100%;
-    --border: 0 0% 20%;
-  }
-  html.high-contrast.dark {
+    color-scheme: dark;
     --background: 0 0% 0%;
     --foreground: 0 0% 100%;
-    --muted-foreground: 0 0% 80%;
-    --primary: 49 50% 70%;
-    --primary-dark: 49 50% 55%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 54 100% 62%;
+    --primary-dark: 54 100% 50%;
     --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 82%;
+    --accent: 0 0% 18%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 85%;
+    --input: 0 0% 18%;
+    --ring: 54 100% 62%;
+  }
+
+  html.high-contrast body {
+    background-image: none;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  html.high-contrast a:hover {
+    color: hsl(var(--primary));
+  }
+
+  html.high-contrast .bg-white {
+    background-color: hsl(var(--card));
   }
 
   /* Subtle slow pulse for View All - gentle, continuous */
