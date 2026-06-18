@@ -40,10 +40,10 @@ export default function RecentPublicationCard({
           handleClick()
         }
       }}
-      className="flex-1 min-w-0 max-w-5xl min-h-[148px] rounded-lg border border-border bg-card p-6 transition-all duration-300 hover:shadow-md hover:border-primary/50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary scroll-mt-24"
+      className="flex-1 min-w-0 w-full rounded-lg border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary scroll-mt-24"
       aria-expanded={isExpanded}
     >
-      <h3 className="text-base font-semibold text-foreground mb-2 line-clamp-3">
+      <h3 className="text-base font-semibold text-foreground mb-1 line-clamp-2">
         {title}
       </h3>
       <p className="text-xs text-muted-foreground">{authors.join(", ")}</p>
@@ -54,7 +54,7 @@ export default function RecentPublicationCard({
         >
           <div className="overflow-hidden">
             <p
-              className="text-sm text-muted-foreground mt-4 pt-4 border-t border-border min-h-0 max-h-64 overflow-y-auto"
+              className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border min-h-0 max-h-48 overflow-y-auto"
               style={{ overscrollBehavior: "contain" }}
             >
               {abstract}
