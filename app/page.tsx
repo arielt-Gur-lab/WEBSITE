@@ -53,7 +53,7 @@ export default async function HomePage() {
         {/* Leaf separator between sections */}
         <LeafSeparator />
 
-        <ContentSection className="bg-gradient-to-b from-background to-muted/20 overflow-x-clip !py-20">
+        <ContentSection className="bg-gradient-to-b from-background to-muted/20 overflow-x-clip">
           <RecentPublicationsSection
             publications={recentPublications.map((p) => ({
               id: p.id,
