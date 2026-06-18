@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
+import { useReduceMotion } from "@/lib/use-reduce-motion"
 import { stripTiptapBlockSyntax } from "@/lib/tiptap-formats"
 
 const DEFAULT_TITLE = "Advancing Plant Health Through Science"
@@ -25,6 +26,8 @@ export default function HeroSection({
   heroButton2Label = "Publications",
   heroButton2Href = "/publications",
 }: HeroSectionProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const reduceMotion = useReduceMotion()
   const [typedText, setTypedText] = useState("")
   const rawTitle = stripTiptapBlockSyntax(heroTitle || DEFAULT_TITLE)
   const fullText = rawTitle.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim()
@@ -54,6 +57,30 @@ export default function HeroSection({
     return () => window.removeEventListener("scroll", onScroll)
   }, [fullText, typedText.length])
 
+  // With reduce motion on, skip playback and freeze on the final frame
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    const freezeOnLastFrame = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        video.currentTime = Math.max(0, video.duration - 0.05)
+      }
+      video.pause()
+    }
+
+    if (reduceMotion) {
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        freezeOnLastFrame()
+      } else {
+        video.addEventListener("loadedmetadata", freezeOnLastFrame, { once: true })
+        return () => video.removeEventListener("loadedmetadata", freezeOnLastFrame)
+      }
+    } else {
+      video.play().catch(() => {})
+    }
+  }, [reduceMotion])
+
   const isComplete = typedText.length >= fullText.length
 
   return (
@@ -63,7 +90,7 @@ export default function HeroSection({
     >
       {/* Video background - plays once, freezes on last frame when done */}
       <video
-        autoPlay
+        ref={videoRef}
         muted
         playsInline
         preload="auto"
