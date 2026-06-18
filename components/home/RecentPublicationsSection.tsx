@@ -93,7 +93,7 @@ export default function RecentPublicationsSection({ publications }: { publicatio
             <div
               key={pub.id}
               id={`pub-card-${pub.id}`}
-              className="relative flex items-center gap-3 py-5 scroll-mt-24"
+              className="relative flex items-center gap-3 py-6 scroll-mt-24"
             >
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-0 z-10"
