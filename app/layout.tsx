@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import localFont from "next/font/local"
 import "./globals.css"
 import Header from "@/components/layout/Header"
@@ -10,6 +11,7 @@ import { Toaster } from "@/components/ui/toaster"
 import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
 import ColorPaletteProvider from "@/components/shared/ColorPaletteProvider"
 import { getSiteSettings } from "@/lib/db/queries"
+import { COMING_SOON_HEADER } from "@/lib/coming-soon"
 
 const inter = localFont({
   src: "./fonts/inter-latin-variable.woff2",
@@ -37,6 +39,25 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const comingSoon = headers().get(COMING_SOON_HEADER) === "1"
+  if (comingSoon) {
+    return (
+      <html lang="en" className={`${inter.variable} ${merriweather.variable}`}>
+        <body
+          className="min-h-screen flex flex-col bg-background"
+          style={{ backgroundImage: "none" }}
+        >
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
+          <main id="main-content" className="flex-1" tabIndex={-1}>
+            {children}
+          </main>
+        </body>
+      </html>
+    )
+  }
+
   const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
   const contactEmail = settings?.contact_email || "liorgur@gri.org.il"
   const announcementEnabled = settings?.announcement_enabled === "true"
