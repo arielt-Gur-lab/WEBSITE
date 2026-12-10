@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Inter, Merriweather } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
 import Header from "@/components/layout/Header"
 import HomeReturnTracker from "@/components/layout/HomeReturnTracker"
@@ -11,11 +11,20 @@ import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
 import ColorPaletteProvider from "@/components/shared/ColorPaletteProvider"
 import { getSiteSettings } from "@/lib/db/queries"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-const merriweather = Merriweather({
-  weight: ["300", "400", "700"],
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin-variable.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+})
+const merriweather = localFont({
+  src: [
+    { path: "./fonts/merriweather-latin-300.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/merriweather-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/merriweather-latin-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-serif",
+  display: "swap",
 })
 
 export const metadata: Metadata = {
