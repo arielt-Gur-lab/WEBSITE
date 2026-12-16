@@ -17,11 +17,13 @@ import {
   EditMainPageTextDialog,
   EditJoinUsPageDialog,
   EditAnnouncementDialog,
+  EditSiteBrandDialog,
   type JoinOpening,
 } from "@/components/admin/SiteSettingsDialogs"
 import { ColorPaletteDialog } from "@/components/admin/ColorPaletteDialog"
 import { NetworkBordersDialog } from "@/components/admin/NetworkBordersDialog"
-import { Plus, FileText, Type, Megaphone, Palette, Network } from "lucide-react"
+import { Plus, FileText, Type, Megaphone, Palette, Network, Image } from "lucide-react"
+import { DEFAULT_SITE_ICON, DEFAULT_SITE_LOGO } from "@/lib/site-brand"
 import { ExportButton, ImportButton } from "@/components/admin/ExportImportButtons"
 import { exportFullSite, importFullSite } from "@/lib/actions/export-import"
 import type { AdminAuth } from "@/lib/auth/admin-roles"
@@ -107,6 +109,7 @@ export default function AdminDashboardClient({
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [colorPaletteOpen, setColorPaletteOpen] = useState(false)
   const [networkBordersOpen, setNetworkBordersOpen] = useState(false)
+  const [siteBrandOpen, setSiteBrandOpen] = useState(false)
   const [recentPublicationsCount, setRecentPublicationsCount] = useState(
     siteSettings.home_recent_publications_count ?? DEFAULTS.home_recent_publications_count
   )
@@ -492,6 +495,14 @@ export default function AdminDashboardClient({
           <Button
             variant="outline"
             className="w-full justify-start"
+            onClick={() => setSiteBrandOpen(true)}
+          >
+            <Image className="h-4 w-4 mr-2" />
+            Site Logo & Icon
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
             onClick={() => setAnnouncementOpen(true)}
           >
             <Megaphone className="h-4 w-4 mr-2" />
@@ -532,6 +543,13 @@ export default function AdminDashboardClient({
         </CardContent>
       </Card>
       )}
+
+      <EditSiteBrandDialog
+        open={siteBrandOpen}
+        onOpenChange={setSiteBrandOpen}
+        logoUrl={siteSettings.site_logo_url || DEFAULT_SITE_LOGO}
+        iconUrl={siteSettings.site_icon_url || DEFAULT_SITE_ICON}
+      />
 
       <NetworkBordersDialog
         open={networkBordersOpen}

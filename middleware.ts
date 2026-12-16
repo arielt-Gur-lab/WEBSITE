@@ -7,6 +7,7 @@ import {
   isComingSoonEnabled,
   isPublicFileRequest,
 } from '@/lib/coming-soon'
+import { siteAssetPath } from '@/lib/site-brand'
 
 function withComingSoonHeaders(response: NextResponse) {
   response.headers.set('Cache-Control', 'no-store')
@@ -21,6 +22,29 @@ function comingSoonNotFound() {
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     })
   )
+}
+
+async function isConfiguredBrandAsset(pathname: string): Promise<boolean> {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!base || !key) return false
+  try {
+    const res = await fetch(
+      `${base}/rest/v1/site_settings?select=value&key=in.(site_logo_url,site_icon_url)`,
+      {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+        },
+        cache: 'no-store',
+      }
+    )
+    if (!res.ok) return false
+    const rows = (await res.json()) as { value?: string }[]
+    return rows.some((row) => siteAssetPath(row.value) === pathname)
+  } catch {
+    return false
+  }
 }
 
 function rewriteToComingSoon(request: NextRequest) {
@@ -62,6 +86,9 @@ export async function middleware(request: NextRequest) {
     }
 
     if (isPublicFileRequest(pathname)) {
+      if (await isConfiguredBrandAsset(pathname)) {
+        return NextResponse.next()
+      }
       return comingSoonNotFound()
     }
 

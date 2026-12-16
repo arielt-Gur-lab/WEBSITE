@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { getSiteSettings } from "@/lib/db/queries"
+import { DEFAULT_SITE_LOGO, resolveSiteAssetUrl } from "@/lib/site-brand"
 
 export const metadata: Metadata = {
   title: "Our Website Is Under Development",
@@ -7,7 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function ComingSoonPage() {
+export default async function ComingSoonPage() {
+  const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
+  const logoUrl = resolveSiteAssetUrl(settings.site_logo_url, DEFAULT_SITE_LOGO)
+
   return (
     <div
       className="flex min-h-screen items-center justify-center px-6 py-16 sm:px-10"
@@ -15,7 +20,7 @@ export default function ComingSoonPage() {
     >
       <div className="w-full max-w-xl text-center">
         <img
-          src="/lab-logo.png"
+          src={logoUrl}
           alt="GurLab logo"
           className="mx-auto h-24 w-24 object-contain sm:h-28 sm:w-28"
         />

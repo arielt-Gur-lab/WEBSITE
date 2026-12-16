@@ -7,6 +7,7 @@ import { Menu, ChevronDown, Search } from "lucide-react"
 import { NavDropdown } from "./NavDropdown"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
+import { DEFAULT_SITE_LOGO } from "@/lib/site-brand"
 
 const aboutItems = [
   { href: "/people", label: "People" },
@@ -28,7 +29,7 @@ function navLinkClass(pathname: string, href: string, matchPrefix = false) {
   )
 }
 
-export default function Header() {
+export default function Header({ logoUrl = DEFAULT_SITE_LOGO }: { logoUrl?: string }) {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -40,7 +41,7 @@ export default function Header() {
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center space-x-3" aria-label="Plant Pathology Lab Home">
               <img 
-                src="/lab-logo.png" 
+                src={logoUrl} 
                 alt="Plant Pathology Lab Logo" 
                 className="h-16 w-16 object-contain"
               />

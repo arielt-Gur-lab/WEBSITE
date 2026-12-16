@@ -17,6 +17,8 @@ import { updateSiteSetting, type SiteSettingKey } from "@/lib/actions/site-setti
 import { useToast } from "@/components/ui/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2, Plus, Trash2 } from "lucide-react"
+import { ImageSourceField } from "@/components/shared/ImageSourceField"
+import { DEFAULT_SITE_ICON, DEFAULT_SITE_LOGO } from "@/lib/site-brand"
 
 interface EditAnnouncementDialogProps {
   open: boolean
@@ -455,6 +457,121 @@ export function EditJoinUsPageDialog({
                 className="mt-2"
                 placeholder="Text before the Apply or Inquire section..."
               />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface EditSiteBrandDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  logoUrl: string
+  iconUrl: string
+}
+
+export function EditSiteBrandDialog({
+  open,
+  onOpenChange,
+  logoUrl,
+  iconUrl,
+}: EditSiteBrandDialogProps) {
+  const [logo, setLogo] = useState(logoUrl)
+  const [icon, setIcon] = useState(iconUrl)
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (open) {
+      setLogo(logoUrl || DEFAULT_SITE_LOGO)
+      setIcon(iconUrl || DEFAULT_SITE_ICON)
+    }
+  }, [open, logoUrl, iconUrl])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      const logoResult = await updateSiteSetting("site_logo_url", logo.trim() || DEFAULT_SITE_LOGO)
+      if (logoResult?.error) throw new Error(logoResult.error)
+      const iconResult = await updateSiteSetting("site_icon_url", icon.trim() || DEFAULT_SITE_ICON)
+      if (iconResult?.error) throw new Error(iconResult.error)
+      toast({ title: "Logo and icon updated!" })
+      onOpenChange(false)
+      router.refresh()
+    } catch (err: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to update",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Site Logo & Icon</DialogTitle>
+            <DialogDescription>
+              The logo appears in the header, footer, and coming-soon page. The icon is the browser tab image.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-2">
+              <ImageSourceField
+                id="site_logo_url"
+                label="Logo"
+                value={logo}
+                onChange={setLogo}
+                hint="Shown next to the lab name. A square PNG works best."
+                previewSize="sm"
+                previewAspect="square"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => setLogo(DEFAULT_SITE_LOGO)}
+              >
+                Use default logo
+              </Button>
+            </div>
+            <div className="space-y-2">
+              <ImageSourceField
+                id="site_icon_url"
+                label="Icon"
+                value={icon}
+                onChange={setIcon}
+                hint="Browser tab icon. Use a square PNG, or favicon.ico from the public folder."
+                previewSize="sm"
+                previewAspect="square"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => setIcon(DEFAULT_SITE_ICON)}
+              >
+                Use default icon
+              </Button>
             </div>
           </div>
           <DialogFooter>

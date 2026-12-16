@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readdir } from "fs/promises";
 import path from "path";
 
-const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"];
+const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"];
 
 const CACHE_SECONDS = 60
 

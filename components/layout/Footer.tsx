@@ -1,10 +1,15 @@
 import Link from "next/link"
+import { DEFAULT_SITE_LOGO } from "@/lib/site-brand"
 
 interface FooterProps {
   contactEmail?: string
+  logoUrl?: string
 }
 
-export default function Footer({ contactEmail = "liorgur@gri.org.il" }: FooterProps) {
+export default function Footer({
+  contactEmail = "liorgur@gri.org.il",
+  logoUrl = DEFAULT_SITE_LOGO,
+}: FooterProps) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -21,7 +26,7 @@ export default function Footer({ contactEmail = "liorgur@gri.org.il" }: FooterPr
               <div>
                 <div className="flex items-center space-x-3">
                   <img 
-                    src="/lab-logo.png" 
+                    src={logoUrl} 
                     alt="Plant Pathology Lab Logo" 
                     className="h-10 w-10 object-contain"
                   />
