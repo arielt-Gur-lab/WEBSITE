@@ -16,25 +16,27 @@ export default function Footer({
     <footer className="border-t bg-secondary">
       <div className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-          <div className="flex items-start gap-3">
-            <img
-              src={logoUrl}
-              alt="Plant Pathology Lab Logo"
-              className="h-10 w-10 shrink-0 object-contain"
-            />
-            <div className="flex flex-col">
-              <h3 className="font-semibold leading-tight">Plant Pathology Lab</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Shamir Research Institute
-                <br />
-                A Leading Multi Research Institute in the North
-              </p>
+          <div className="flex flex-col items-start">
+            <div className="flex items-start gap-3">
               <img
-                src="/Shamir.png"
-                alt="Shamir Research Institute Logo"
-                className="mt-4 h-12 w-auto self-center object-contain"
+                src={logoUrl}
+                alt="Plant Pathology Lab Logo"
+                className="h-10 w-10 shrink-0 object-contain"
               />
+              <div>
+                <h3 className="font-semibold leading-tight">Plant Pathology Lab</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Shamir Research Institute
+                  <br />
+                  A Leading Multi Research Institute in the North
+                </p>
+              </div>
             </div>
+            <img
+              src="/Shamir.png"
+              alt="Shamir Research Institute Logo"
+              className="mt-4 h-12 w-auto object-contain"
+            />
           </div>
 
           <div>
