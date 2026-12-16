@@ -395,14 +395,32 @@ export async function getPublicationsWithRelations(): Promise<PublicationWithRel
   }))
 }
 
-export async function getCapabilities(): Promise<CapabilitiesRow[]> {
+function missingDisplayOrderColumn(error: { code?: string; message?: string } | null) {
+  if (!error) return false
+  return error.code === '42703' || /display_order/i.test(error.message || '')
+}
+
+/** All capabilities, including hidden ones. Falls back to name order when display_order is not migrated yet. */
+export async function getAllCapabilities(): Promise<CapabilitiesRow[]> {
   const supabase = await createClient()
-  const { data } = await supabase
+  const ordered = await supabase
     .from('capabilities')
     .select('*')
     .order('display_order', { ascending: true })
     .order('name', { ascending: true })
-  const rows = (data || []) as CapabilitiesRow[]
+
+  if (!ordered.error) return (ordered.data || []) as CapabilitiesRow[]
+  if (!missingDisplayOrderColumn(ordered.error)) return []
+
+  const fallback = await supabase
+    .from('capabilities')
+    .select('*')
+    .order('name', { ascending: true })
+  return (fallback.data || []) as CapabilitiesRow[]
+}
+
+export async function getCapabilities(): Promise<CapabilitiesRow[]> {
+  const rows = await getAllCapabilities()
   return rows.filter((r) => (r as { hidden?: boolean }).hidden !== true)
 }
 

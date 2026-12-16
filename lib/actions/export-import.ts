@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { getSiteSettings } from "@/lib/db/queries"
+import { getAllCapabilities, getSiteSettings } from "@/lib/db/queries"
 import { revalidatePath } from "next/cache"
 import type {
   ProjectsExport,
@@ -187,18 +187,14 @@ export async function exportPeople(): Promise<{ data?: string; error?: string }>
 }
 
 export async function exportCapabilities(): Promise<{ data?: string; error?: string }> {
-  const { error: authError, supabase } = await requireAuth()
+  const { error: authError } = await requireAuth()
   if (authError) return { error: authError }
 
-  const { data: capabilities } = await supabase
-    .from("capabilities")
-    .select("*")
-    .order("display_order", { ascending: true })
-    .order("name", { ascending: true })
+  const capabilities = await getAllCapabilities()
 
   const payload: CapabilitiesExport = {
-    capabilities: (capabilities || []).map((c) =>
-      stripMetadata(c as Record<string, unknown>) as unknown as CapabilityExport
+    capabilities: capabilities.map((c) =>
+      stripMetadata(c as unknown as Record<string, unknown>) as unknown as CapabilityExport
     ),
   }
 

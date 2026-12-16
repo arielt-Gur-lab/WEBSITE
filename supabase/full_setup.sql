@@ -505,3 +505,6 @@ ALTER TABLE projects ADD COLUMN IF NOT EXISTS grant_url TEXT;
 -- === 020: Projects and capabilities visibility toggle ===
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;
 ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;
+
+-- === 024: Capabilities display order ===
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS display_order INT DEFAULT 0;
