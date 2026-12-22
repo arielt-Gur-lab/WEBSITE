@@ -78,7 +78,7 @@ export default async function JoinPage() {
           <div>
             <h1 className="font-serif text-4xl font-bold md:text-5xl">Join Our Team</h1>
             <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
-              Opportunities to work at the forefront of plant pathology research.
+              Opportunities to work with our lab on plant pathology research.
             </p>
           </div>
         </div>
