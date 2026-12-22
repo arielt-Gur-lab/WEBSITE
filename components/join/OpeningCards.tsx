@@ -1,6 +1,3 @@
-"use client"
-
-import { useState } from "react"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
 
 interface Opening {
@@ -15,52 +12,25 @@ interface OpeningCardsProps {
 }
 
 export default function OpeningCards({ openings }: OpeningCardsProps) {
-  const [hovered, setHovered] = useState<number | null>(null)
-
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {openings.map((op, i) => (
-        <div
-          key={i}
-          onMouseEnter={() => setHovered(i)}
-          onMouseLeave={() => setHovered(null)}
-          className={`
-            border rounded-lg overflow-hidden transition-all duration-200 ease-out
-            ${hovered === i ? "ring-2 ring-primary/50 shadow-md" : "hover:border-muted-foreground/30"}
-          `}
-        >
-          <div
-            className={`
-              transition-all duration-200 ease-out
-              ${hovered === i ? "p-4" : "px-4 py-2"}
-            `}
-          >
-            <div className="font-semibold text-foreground">{op.title}</div>
-            {hovered === i ? (
-              <div className="mt-4 space-y-3 animate-in fade-in duration-200">
-                <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <MarkdownContent>{op.text}</MarkdownContent>
-                </div>
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  {op.requirements && (
-                    <p>
-                      <strong className="text-foreground">Requirements:</strong> {op.requirements}
-                    </p>
-                  )}
-                  {op.startDate && (
-                    <p>
-                      <strong className="text-foreground">Start date:</strong> {op.startDate}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="text-sm text-muted-foreground truncate mt-0.5">
-                {op.startDate && <span>{op.startDate}</span>}
-              </div>
+        <article key={i} className="rounded-lg border bg-background p-4">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+            <h3 className="font-semibold text-foreground">{op.title}</h3>
+            {op.startDate && (
+              <p className="text-sm text-muted-foreground">{op.startDate}</p>
             )}
           </div>
-        </div>
+          <div className="mt-3 prose prose-sm dark:prose-invert max-w-none">
+            <MarkdownContent>{op.text}</MarkdownContent>
+          </div>
+          {op.requirements && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              <strong className="text-foreground">Requirements:</strong> {op.requirements}
+            </p>
+          )}
+        </article>
       ))}
     </div>
   )
