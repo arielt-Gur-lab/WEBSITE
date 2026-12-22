@@ -12,6 +12,7 @@ import AccessibilityToolbar from "@/components/shared/AccessibilityToolbar"
 import ColorPaletteProvider from "@/components/shared/ColorPaletteProvider"
 import { getSiteSettings } from "@/lib/db/queries"
 import { COMING_SOON_HEADER } from "@/lib/coming-soon"
+import { DEFAULT_SITE_ICON, DEFAULT_SITE_LOGO, resolveSiteAssetUrl } from "@/lib/site-brand"
 
 const inter = localFont({
   src: "./fonts/inter-latin-variable.woff2",
@@ -29,9 +30,18 @@ const merriweather = localFont({
   display: "swap",
 })
 
-export const metadata: Metadata = {
-  title: "Plant Pathology Lab - Shamir Research Institute",
-  description: "Research in plant pathology, molecular diagnostics, biological control, and disease epidemiology",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
+  const icon = resolveSiteAssetUrl(settings.site_icon_url, DEFAULT_SITE_ICON)
+  return {
+    title: "Plant Pathology Lab - Shamir Research Institute",
+    description: "Research in plant pathology, molecular diagnostics, biological control, and disease epidemiology",
+    icons: {
+      icon: [{ url: icon }],
+      shortcut: [{ url: icon }],
+      apple: [{ url: icon }],
+    },
+  }
 }
 
 export default async function RootLayout({
@@ -60,6 +70,7 @@ export default async function RootLayout({
 
   const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
   const contactEmail = settings?.contact_email || "liorgur@gri.org.il"
+  const logoUrl = resolveSiteAssetUrl(settings?.site_logo_url, DEFAULT_SITE_LOGO)
   const announcementEnabled = settings?.announcement_enabled === "true"
   const announcementText = settings?.announcement_text || ""
   const navbarLeafSeparatorEnabled = settings?.navbar_leaf_separator_enabled !== "false"
@@ -75,19 +86,19 @@ export default async function RootLayout({
         >
           Skip to main content
         </a>
-        <Header />
+        <Header logoUrl={logoUrl} />
         {announcementEnabled && announcementText.trim() && navbarLeafSeparatorEnabled && (
           <>
             <div className="relative z-[4]">
               <AnnouncementBanner text={announcementText.trim()} />
             </div>
             <div
-              className="h-10 -mt-[20px] -mb-[20px] w-full relative z-[5] pointer-events-none"
+              className="h-[120px] -mt-[60px] -mb-[60px] w-full relative z-[5] pointer-events-none"
               style={{
                 backgroundImage: "url(/leaf-rows-repeat.png)",
                 backgroundRepeat: "repeat-x",
                 backgroundPosition: "center",
-                backgroundSize: "auto 40px",
+                backgroundSize: "auto 120px",
                 opacity: 0.85,
               }}
               aria-hidden="true"
@@ -99,12 +110,12 @@ export default async function RootLayout({
         )}
         {!announcementEnabled && navbarLeafSeparatorEnabled && (
           <div
-            className="h-10 mt-[0px] -mb-[20px] w-full relative z-[5] pointer-events-none"
+            className="h-[120px] mt-[0px] -mb-[60px] w-full relative z-[5] pointer-events-none"
             style={{
               backgroundImage: "url(/leaf-rows-repeat.png)",
               backgroundRepeat: "repeat-x",
               backgroundPosition: "center",
-              backgroundSize: "auto 40px",
+              backgroundSize: "auto 120px",
               opacity: 0.85,
             }}
             aria-hidden="true"
@@ -114,7 +125,7 @@ export default async function RootLayout({
         <main id="main-content" className="flex-1" tabIndex={-1}>
           {children}
         </main>
-        <Footer contactEmail={contactEmail} />
+        <Footer contactEmail={contactEmail} logoUrl={logoUrl} />
         <AccessibilityToolbar />
         <Toaster />
         <ScrollToTop />

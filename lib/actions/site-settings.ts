@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAdminAction } from "./admin-log"
 import { getAdminAuth, canManageSiteSettings } from "@/lib/auth/admin-roles"
+import { DEFAULT_SITE_ICON, DEFAULT_SITE_LOGO, resolveSiteAssetUrl } from "@/lib/site-brand"
 
 export type SiteSettingKey =
   | "contact_email"
@@ -25,6 +26,8 @@ export type SiteSettingKey =
   | "color_palette"
   | "network_theme_border_color"
   | "network_project_border_color"
+  | "site_logo_url"
+  | "site_icon_url"
 
 export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   const supabase = await createClient()
@@ -42,10 +45,17 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
     return { error: "Forbidden" }
   }
 
+  const storedValue =
+    key === "site_logo_url"
+      ? resolveSiteAssetUrl(value, DEFAULT_SITE_LOGO)
+      : key === "site_icon_url"
+        ? resolveSiteAssetUrl(value, DEFAULT_SITE_ICON)
+        : value
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any)
     .from("site_settings")
-    .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
+    .upsert({ key, value: storedValue, updated_at: new Date().toISOString() }, { onConflict: "key" })
 
   if (error) {
     return { error: error.message }
@@ -59,5 +69,6 @@ export async function updateSiteSetting(key: SiteSettingKey, value: string) {
   })
 
   revalidatePath("/", "layout")
+  revalidatePath("/coming-soon")
   return {}
 }

@@ -55,7 +55,7 @@ export default function ThemeIconBar({ themes }: ThemeIconBarProps) {
                     ? "border-primary ring-4 ring-primary/20 scale-110"
                     : "border-border group-hover:border-primary/60 group-hover:scale-105"
                 }
-                bg-white
+                bg-card
               `}
             >
               <img

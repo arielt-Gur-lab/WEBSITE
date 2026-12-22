@@ -8,7 +8,7 @@ export default function LeafSeparator({ className = '', vertical = false }: Leaf
   if (vertical) {
     return (
       <div
-        className={`shrink-0 w-16 lg:w-24 self-stretch min-h-[240px] ${className}`}
+        className={`shrink-0 w-48 lg:w-72 self-stretch min-h-[720px] ${className}`}
         style={{
           backgroundImage: 'url(/leaf-rows.png)',
           backgroundRepeat: 'no-repeat',
@@ -26,7 +26,7 @@ export default function LeafSeparator({ className = '', vertical = false }: Leaf
     <div
       className={`w-full my-8 ${className}`}
       style={{
-        height: '80px',
+        height: '240px',
         backgroundImage: 'url(/leaf-rows.png)',
         backgroundRepeat: 'no-repeat',
         backgroundPosition: 'center center',

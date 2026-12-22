@@ -1,12 +1,10 @@
 import type { Metadata } from "next"
-import PageHeader from "@/components/shared/PageHeader"
 import ContentSection from "@/components/shared/ContentSection"
 import { Button } from "@/components/ui/button"
 import { MarkdownContent } from "@/components/shared/MarkdownContent"
-import DnaColumnSeparator from "@/components/shared/DnaColumnSeparator"
-import DnaSeparator from "@/components/shared/DnaSeparator"
 import OpeningCards from "@/components/join/OpeningCards"
 import { getSiteSettings } from "@/lib/db/queries"
+import { DEFAULT_SITE_LOGO, resolveSiteAssetUrl } from "@/lib/site-brand"
 
 export const revalidate = 3600
 
@@ -41,12 +39,21 @@ We welcome inquiries from prospective students and postdocs at any time. Even if
 
 const DEFAULT_EMAIL = "liorgur@gri.org.il"
 
+/** Keep the lab logo in the page header, even if older Join copy still embeds it. */
+function withoutEmbeddedLogo(content: string) {
+  return content
+    .replace(/<img\b[^>]*>/gi, "")
+    .replace(/!\[[^\]]*]\([^)]+\)/g, "")
+    .trim()
+}
+
 export default async function JoinPage() {
   const settings = (await getSiteSettings().catch(() => ({}))) as Record<string, string>
-  const joinWhy = settings?.join_why || DEFAULT_JOIN_WHY
+  const joinWhy = withoutEmbeddedLogo(settings?.join_why || DEFAULT_JOIN_WHY)
   const joinBeforeApply = settings?.join_before_apply || DEFAULT_BEFORE_APPLY
   const contactEmail = settings?.contact_email || DEFAULT_EMAIL
   const joinOpeningsEnabled = settings?.join_openings_enabled !== "false"
+  const logoUrl = resolveSiteAssetUrl(settings?.site_logo_url, DEFAULT_SITE_LOGO)
 
   let openings: { title: string; text: string; requirements: string; startDate: string }[] =
     DEFAULT_OPENINGS
@@ -61,57 +68,70 @@ export default async function JoinPage() {
 
   return (
     <>
-      <PageHeader
-        title="Join Our Team"
-        description="Opportunities to work at the forefront of plant pathology research."
-      />
+      <div className="border-b bg-muted/50 py-10 md:py-12">
+        <div className="container mx-auto flex items-center gap-4 px-4 sm:gap-5">
+          <img
+            src={logoUrl}
+            alt="Plant Pathology Lab Logo"
+            className="h-16 w-16 shrink-0 object-contain sm:h-24 sm:w-24"
+          />
+          <div>
+            <h1 className="font-serif text-4xl font-bold md:text-5xl">Join Our Team</h1>
+            <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
+              Opportunities to work at the forefront of plant pathology research.
+            </p>
+          </div>
+        </div>
+      </div>
 
       <ContentSection>
-        <div className="max-w-5xl space-y-10">
+        <div className="mx-auto max-w-5xl space-y-8">
           {joinOpeningsEnabled ? (
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 lg:gap-8 items-start">
-              <div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+              <section className="rounded-lg border bg-card p-6 shadow-sm">
                 <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
                 <div className="prose prose-lg dark:prose-invert max-w-none">
                   <MarkdownContent>{joinWhy}</MarkdownContent>
                 </div>
-              </div>
+              </section>
 
-              <DnaColumnSeparator className="hidden lg:block" />
-              <DnaSeparator className="lg:hidden my-6" />
-
-              <div>
+              <section className="rounded-lg border bg-card p-6 shadow-sm">
                 <h2 className="font-serif text-2xl font-bold mb-4">Current Openings</h2>
                 <OpeningCards openings={openings} />
-              </div>
+              </section>
             </div>
           ) : (
-            <div>
+            <section className="rounded-lg border bg-card p-6 shadow-sm">
               <h2 className="font-serif text-2xl font-bold mb-4">Why Join Our Lab?</h2>
               <div className="prose prose-lg dark:prose-invert max-w-none">
                 <MarkdownContent>{joinWhy}</MarkdownContent>
               </div>
-            </div>
+            </section>
           )}
 
-          <div className="prose prose-lg dark:prose-invert max-w-none">
-            <MarkdownContent>{joinBeforeApply}</MarkdownContent>
-          </div>
+          <section className="rounded-lg border bg-muted/40 p-6">
+            <div className="prose prose-lg dark:prose-invert max-w-none">
+              <MarkdownContent>{joinBeforeApply}</MarkdownContent>
+            </div>
 
-          <div className="bg-muted/50 p-6 rounded-lg">
-            <h3 className="font-semibold mb-2">Apply or Inquire</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Send your CV, cover letter, and references to:
-            </p>
-            <p className="font-medium mb-4">
-              <a href={`mailto:${contactEmail}`} className="text-primary hover:underline">
-                {contactEmail}
-              </a>
-            </p>
-            <Button asChild>
-              <a href="/contact">Contact Us</a>
-            </Button>
-          </div>
+            <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="font-semibold">Apply or Inquire</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Send your CV, cover letter, and references to:
+                </p>
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="mt-1 inline-block font-medium text-primary hover:underline"
+                >
+                  {contactEmail}
+                </a>
+              </div>
+              <Button asChild>
+                <a href="/contact">Contact Us</a>
+              </Button>
+            </div>
+          </section>
         </div>
       </ContentSection>
     </>

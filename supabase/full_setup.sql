@@ -470,6 +470,12 @@ INSERT INTO site_settings (key, value, updated_at) VALUES
   ('navbar_leaf_separator_enabled', 'true', NOW())
 ON CONFLICT (key) DO NOTHING;
 
+-- === 043: Site logo and browser icon ===
+INSERT INTO site_settings (key, value, updated_at) VALUES
+  ('site_logo_url', '/lab-logo.png', NOW()),
+  ('site_icon_url', '/favicon.ico', NOW())
+ON CONFLICT (key) DO NOTHING;
+
 -- === 015: Join openings enabled ===
 INSERT INTO site_settings (key, value, updated_at) VALUES
   ('join_openings_enabled', 'true', NOW())
@@ -499,3 +505,6 @@ ALTER TABLE projects ADD COLUMN IF NOT EXISTS grant_url TEXT;
 -- === 020: Projects and capabilities visibility toggle ===
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;
 ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false;
+
+-- === 024: Capabilities display order ===
+ALTER TABLE capabilities ADD COLUMN IF NOT EXISTS display_order INT DEFAULT 0;

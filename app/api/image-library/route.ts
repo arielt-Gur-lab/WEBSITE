@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/service"
 import { getAdminAuth } from "@/lib/auth/admin-roles"
 import { listAllUploadedImageItems } from "@/lib/storage/uploads"
 
-const PUBLIC_IMAGE_EXT = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]
+const PUBLIC_IMAGE_EXT = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"]
 
 export type ImageLibraryItem = {
   url: string
